@@ -36,8 +36,9 @@ Un conjunto de jugadores de una organización que puede competir en varios torne
 _Evitar_: club, franquicia
 
 **Jugador**:
-Una persona de una organización que juega al básquet. Conserva su historial entre torneos y equipos.
-_Evitar_: atleta, deportista
+Una persona en su rol de jugador dentro de una organización. Si juega en dos organizaciones, es un jugador en cada
+una, pero sigue siendo la misma persona.
+_Evitar_: atleta, deportista, ficha
 
 **Inscripción**:
 El alta de un equipo en un torneo, o de un jugador en el plantel de un equipo para un torneo, con fecha de alta y de baja.
@@ -90,7 +91,47 @@ _Evitar_: standings, clasificación
 Los jugadores con mejores números de un torneo en cada estadística.
 _Evitar_: rankings, top
 
+## Personas
+
+**Persona**:
+Un ser humano, que existe una sola vez en toda la plataforma y se identifica por su documento. Puede ser jugador,
+entrenador o delegado en una o más organizaciones.
+_Evitar_: perfil, individuo, ficha
+
+**Documento**:
+El tipo y número de identificación de una persona (DNI, pasaporte u otro). Es obligatorio para los jugadores y nunca
+se muestra en público.
+_Evitar_: DNI (como nombre genérico), identificación
+
+**Perfil de carrera**:
+Las estadísticas de una persona sumando todas las organizaciones y torneos en los que jugó.
+_Evitar_: historial, trayectoria
+
+**Menor**:
+Una persona menor de 18 años. En público se muestra con nombre e inicial del apellido, sin fecha de nacimiento, sin
+foto y sin perfil de carrera.
+_Evitar_: juvenil, chico
+
+**Consentimiento**:
+La constancia, registrada por la organización con su fecha, de que el padre, la madre o el tutor de un menor autorizó
+su inscripción.
+_Evitar_: autorización, permiso
+
+**Invitación**:
+El link o código que una organización envía para que un usuario se vincule con su persona. Es la única forma de
+reclamar una persona.
+_Evitar_: reclamo, solicitud
+
+**Fusión**:
+La unión de dos personas que resultaron ser el mismo ser humano. Todo lo de ambas pasa a una sola y queda registrado
+quién la hizo.
+_Evitar_: merge, unificación
+
 ## Usuarios y roles
+
+**Usuario**:
+Una cuenta para iniciar sesión. Puede estar vinculada a una persona.
+_Evitar_: cuenta, login
 
 **Membresía**:
 El vínculo de un usuario con una organización y el rol que cumple en ella. Un usuario puede tener membresías en varias

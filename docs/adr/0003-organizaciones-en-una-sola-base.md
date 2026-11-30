@@ -15,3 +15,5 @@ cada ruta.
 
 Si una consulta se escribe por fuera de la dependencia, puede filtrar datos de otra organización. Por eso los tests
 deben cubrir el acceso cruzado entre organizaciones.
+
+La persona es la única excepción: es global a la plataforma (ADR 0006).

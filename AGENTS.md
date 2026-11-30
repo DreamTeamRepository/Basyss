@@ -32,10 +32,12 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
 
   | Glosario | Código |
   | --- | --- |
-  | Organización · Membresía | `Organization` · `Membership` |
-  | Torneo · Fase · Reglamento | `Tournament` · `Stage` · `Ruleset` |
+  | Organización · Membresía · Usuario | `Organization` · `Membership` · `User` |
+  | Persona · Documento · Consentimiento · Invitación · Fusión | `Person` · `IdDocument` · `GuardianConsent` · `Invitation` · `PersonMerge` |
+  | Temporada · Torneo · Categoría · Fase · Reglamento | `Season` · `Tournament` · `Category` · `Stage` · `Ruleset` |
   | Equipo · Jugador · Inscripción · Plantel | `Team` · `Player` · `Registration` · `Roster` |
-  | Partido · Jugada · Reloj de juego | `Game` · `Play` · `GameClock` |
+  | Partido · Jugada · Reloj de juego · Carga | `Game` · `Play` · `GameClock` · `ScoringLease` |
+  | Programado · En juego · Finalizado · Cerrado | `scheduled` · `live` · `final` · `closed` |
   | Planilla · Tabla de posiciones · Líderes | `BoxScore` · `Standings` · `Leaders` |
   | Administrador de la plataforma · Administrador | `PlatformAdmin` · `OrgAdmin` |
   | Planillero · Delegado · Entrenador | `Scorekeeper` · `Delegate` · `Coach` |
