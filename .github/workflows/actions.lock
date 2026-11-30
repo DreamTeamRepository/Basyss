@@ -22,9 +22,7 @@ workflows:
         - 'actions/setup-python@v7.1.0'
         - 'astral-sh/setup-uv@v10.3.2'
         - 'pnpm/action-setup@v6.1.1'
-        - 'pre-commit-ci/lite-action@v1.2.0'
         - 're-actors/alls-green@v1.3.0'
-        - 'tiangolo/pr-push@0.0.4'
     '.github/workflows/test-backend.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
@@ -86,21 +84,11 @@ dependencies:
         commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
         owner_id: 21320719
         repo_id: 262289747
-    'pre-commit-ci/lite-action@v1.2.0':
-        ref: 'v1.2.0'
-        commit: 'sha1-062bca0919bc9d6e66755cc05074b70c77e111fc'
-        owner_id: 64617429
-        repo_id: 560608915
     're-actors/alls-green@v1.3.0':
         ref: 'v1.3.0'
         commit: 'sha1-b5b5b37504aa4183270bd3d855c52a67f212be35'
         owner_id: 46427759
         repo_id: 434447646
-    'tiangolo/pr-push@0.0.4':
-        ref: '0.0.4'
-        commit: 'sha1-f336b3817f32ea9b8273a8c15f8ecb739ac38167'
-        owner_id: 1326112
-        repo_id: 1327025554
     'zizmorcore/zizmor-action@v0.8.1':
         ref: 'v0.8.1'
         commit: 'sha1-45d7276c9ca790aabd705e31ca99c6185c3e76dd'
