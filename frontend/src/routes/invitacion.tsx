@@ -260,6 +260,7 @@ function NewUser({ token, invitation }: InvitationContentProps) {
   return (
     <Form {...form}>
       <form
+        noValidate
         onSubmit={form.handleSubmit(onSubmit)}
         className="grid gap-4"
         aria-label="Crear tu cuenta"

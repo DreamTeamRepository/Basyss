@@ -90,7 +90,10 @@ const InviteMember = ({ orgSlug }: { orgSlug: string }) => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))}>
+          <form
+            noValidate
+            onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
+          >
             <div className="grid gap-4 py-4">
               <FormField
                 control={form.control}
