@@ -189,7 +189,7 @@ entrenador, delegado o árbitro en una o más organizaciones.
 _Evitar_: perfil, individuo, ficha
 
 **Documento**:
-El tipo y número de identificación de una persona (DNI, pasaporte u otro). Es obligatorio para los jugadores y nunca
+El tipo y número de identificación de una persona (DNI, pasaporte u otro). Es obligatorio para toda persona y nunca
 se muestra en público.
 _Evitar_: DNI (como nombre genérico), identificación
 

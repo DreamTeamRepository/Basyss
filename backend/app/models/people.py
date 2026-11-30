@@ -59,9 +59,11 @@ class Person(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     first_name: str = Field(max_length=100)
     last_name: str = Field(max_length=100)
-    birth_date: date | None = None
-    document_type: DocumentType | None = Field(default=None, sa_type=String(20))
-    document_number: str | None = Field(default=None, max_length=30)
+    # Obligatorios para toda persona, sea cual sea su rol: la misma persona puede ser
+    # jugador en un torneo y entrenador en otro.
+    birth_date: date
+    document_type: DocumentType = Field(sa_type=String(20))
+    document_number: str = Field(max_length=30)
     photo_key: str | None = Field(default=None, max_length=255)
     # El usuario que reclamó esta persona (por invitación).
     user_id: uuid.UUID | None = Field(
@@ -156,18 +158,15 @@ class IdentityCorrection(SQLModel, table=True):
 class IdentityFields(SQLModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
-    birth_date: date | None = None
-    document_type: DocumentType | None = None
-    document_number: str | None = Field(default=None, max_length=30)
+    birth_date: date
+    document_type: DocumentType
+    document_number: str = Field(min_length=1, max_length=30)
 
     @model_validator(mode="after")
     def _document(self) -> Self:
-        if bool(self.document_type) != bool(self.document_number):
-            raise ValueError("Indicá el tipo y el número de documento")
-        if self.document_type and self.document_number:
-            self.document_number = normalize_document(
-                self.document_type, self.document_number
-            )
+        self.document_number = normalize_document(
+            self.document_type, self.document_number
+        )
         return self
 
 
@@ -194,16 +193,6 @@ class OrgPersonCreate(IdentityFields):
     contact_email: EmailStr | None = None
     contact_phone: str | None = Field(default=None, max_length=50)
 
-    @model_validator(mode="after")
-    def _players_need_identity(self) -> Self:
-        if PersonRole.PLAYER in self.roles and not (
-            self.document_number and self.birth_date
-        ):
-            raise ValueError(
-                "Para un jugador, el documento y la fecha de nacimiento son obligatorios"
-            )
-        return self
-
 
 class OrgPersonUpdate(IdentityUpdate):
     roles: list[PersonRole] | None = Field(default=None, min_length=1)
@@ -217,8 +206,9 @@ class OrgPersonPublic(SQLModel):
     person_id: uuid.UUID
     first_name: str
     last_name: str
-    birth_date: date | None
-    is_minor: bool | None
+    birth_date: date
+    is_minor: bool
+    # Solo los ven el administrador y los delegados de la organización.
     document_type: DocumentType | None
     document_number: str | None
     photo_url: str | None
@@ -280,9 +270,9 @@ class PersonPublic(SQLModel):
     id: uuid.UUID
     first_name: str
     last_name: str
-    birth_date: date | None
-    document_type: DocumentType | None
-    document_number: str | None
+    birth_date: date
+    document_type: DocumentType
+    document_number: str
     photo_url: str | None
     claimed: bool
     organization_count: int

@@ -79,13 +79,17 @@ def test_create_player(
     "overrides",
     [
         {"document_type": None, "document_number": None},
+        {"document_number": None},
         {"birth_date": None},
         {"document_number": "12"},
         {"document_type": "passport", "document_number": "AB-?"},
         {"roles": []},
+        # Documento y nacimiento son obligatorios para cualquier rol.
+        {"roles": ["coach"], "document_type": None, "document_number": None},
+        {"roles": ["referee"], "birth_date": None},
     ],
 )
-def test_player_validations(
+def test_identity_validations(
     client: TestClient, org_admin: tuple[str, dict[str, str]], overrides: dict[str, Any]
 ) -> None:
     slug, headers = org_admin
@@ -95,28 +99,18 @@ def test_player_validations(
     assert r.status_code == 422
 
 
-def test_coach_without_document(
+def test_same_person_with_several_roles(
     client: TestClient, org_admin: tuple[str, dict[str, str]]
 ) -> None:
     slug, headers = org_admin
-    body = create(
-        client,
-        slug,
-        headers,
-        roles=["coach"],
-        document_type=None,
-        document_number=None,
-        birth_date=None,
-    )
-    assert body["roles"] == ["coach"]
-    assert body["is_minor"] is None
-    # Pasarlo a jugador exige documento y fecha de nacimiento.
+    body = create(client, slug, headers, roles=["coach"])
     r = client.patch(
         f"{API}/orgs/{slug}/people/{body['person_id']}",
         headers=headers,
         json={"roles": ["coach", "player"]},
     )
-    assert r.status_code == 400
+    assert r.status_code == 200
+    assert r.json()["roles"] == ["coach", "player"]
 
 
 def test_same_document_twice_in_same_org(
@@ -243,8 +237,6 @@ def test_list_filters(
         headers,
         last_name="Romero",
         roles=["referee"],
-        document_type=None,
-        document_number=None,
     )
     r = client.get(f"{API}/orgs/{slug}/people?role=referee", headers=headers)
     assert [p["last_name"] for p in r.json()["data"]] == ["Romero"]

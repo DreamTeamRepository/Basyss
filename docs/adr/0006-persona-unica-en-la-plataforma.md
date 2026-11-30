@@ -9,7 +9,8 @@ Es la única excepción al ADR 0003: la persona no pertenece a ninguna organizac
 
 ## Reglas que sostienen la decisión
 
-- **Documento obligatorio** para los jugadores. Al cargar un documento que ya existe, el jugador se vincula con esa
+- **Documento y fecha de nacimiento obligatorios** para toda persona, cualquiera sea su rol: la misma persona puede
+  ser jugador en un torneo y entrenador en otro. Al cargar un documento que ya existe, se vincula con esa
   persona. La identidad (nombre, nacimiento, documento, foto) es una sola y la ven todas las organizaciones donde está
   la persona; lo privado de cada organización (contacto, consentimiento) y en qué otras organizaciones está, nunca. El
   documento nunca se muestra en público.

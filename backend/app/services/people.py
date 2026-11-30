@@ -66,9 +66,7 @@ def _today() -> date:
     return get_datetime_utc().date()
 
 
-def is_minor(person: Person, today: date | None = None) -> bool | None:
-    if person.birth_date is None:
-        return None
+def is_minor(person: Person, today: date | None = None) -> bool:
     return age_on(person.birth_date, today or _today()) < ADULT_AGE
 
 
@@ -214,9 +212,7 @@ def create_org_person(
 ) -> tuple[OrgPerson, Person]:
     """Carga una persona en la organización. Si el documento ya existe, la vincula a esa
     persona (y se conserva su identidad)."""
-    person = None
-    if data.document_type and data.document_number:
-        person = _find_by_document(session, data.document_type, data.document_number)
+    person = _find_by_document(session, data.document_type, data.document_number)
     if person:
         if organization.id in _organization_ids(session, person.id):
             raise ConflictError("Esa persona ya está cargada en la organización")
@@ -252,12 +248,11 @@ def _identity_changes(data: IdentityUpdate) -> dict[str, Any]:
 
 
 def _apply_identity(session: Session, person: Person, changes: dict[str, Any]) -> None:
-    document_type = changes.get("document_type", person.document_type)
-    document_number = changes.get("document_number", person.document_number)
-    if ("document_type" in changes or "document_number" in changes) and document_type:
-        if not document_number:
-            raise DomainError("Indicá el tipo y el número de documento")
-        other = _find_by_document(session, DocumentType(document_type), document_number)
+    # IdentityUpdate exige el tipo y el número de documento juntos.
+    if "document_type" in changes:
+        other = _find_by_document(
+            session, DocumentType(changes["document_type"]), changes["document_number"]
+        )
         if other and other.id != person.id:
             raise ConflictError(
                 "Ya hay otra persona con ese documento: si son la misma, pedí una fusión"
@@ -268,15 +263,6 @@ def _apply_identity(session: Session, person: Person, changes: dict[str, Any]) -
         setattr(person, key, value)
     person.updated_at = get_datetime_utc()
     session.add(person)
-
-
-def _check_player_identity(person: Person, roles: list[PersonRole]) -> None:
-    if PersonRole.PLAYER in roles and not (
-        person.document_number and person.birth_date
-    ):
-        raise DomainError(
-            "Para un jugador, el documento y la fecha de nacimiento son obligatorios"
-        )
 
 
 def update_org_person(
@@ -302,8 +288,6 @@ def update_org_person(
         )
     if "contact_phone" in provided:
         org_person.contact_phone = data.contact_phone
-    roles = data.roles if data.roles is not None else _roles(session, org_person)
-    _check_player_identity(person, roles)
     if data.roles is not None:
         _set_roles(session, org_person, data.roles)
     session.add(org_person)
@@ -562,7 +546,7 @@ def merge_people(
     snapshot = source.model_dump(mode="json", warnings=False)
     user_id = source.user_id
     target.photo_key = target.photo_key or source.photo_key
-    target.birth_date = target.birth_date or source.birth_date
+
     session.delete(source)
     session.flush()
     if user_id and not target.user_id:
