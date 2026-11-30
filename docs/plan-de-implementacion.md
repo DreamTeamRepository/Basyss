@@ -80,7 +80,8 @@ La persona única (ADR 0006).
   esa persona sin mostrar los datos que cargó otra organización.
 - Jugador, entrenador, delegado y árbitro como roles de una persona dentro de una organización.
 - Menores: fecha de nacimiento, consentimiento con fecha y las reglas de lo que se muestra en público.
-- Fotos: almacenamiento con una interfaz común, disco local en desarrollo y DigitalOcean Spaces en producción.
+- Fotos: almacenamiento con una interfaz común (`app/core/storage.py`) y disco local en desarrollo. La implementación
+  para DigitalOcean Spaces va en la etapa 5, junto con el deploy.
 - Reclamar una persona por invitación, y fusión de duplicados (solo el administrador de la plataforma) con registro.
 - Reglas de quién edita los datos de identidad.
 

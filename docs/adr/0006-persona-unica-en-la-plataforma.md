@@ -10,15 +10,19 @@ Es la única excepción al ADR 0003: la persona no pertenece a ninguna organizac
 ## Reglas que sostienen la decisión
 
 - **Documento obligatorio** para los jugadores. Al cargar un documento que ya existe, el jugador se vincula con esa
-  persona sin mostrarle a la organización ningún dato que no haya cargado ella. El documento nunca se muestra en
-  público.
+  persona. La identidad (nombre, nacimiento, documento, foto) es una sola y la ven todas las organizaciones donde está
+  la persona; lo privado de cada organización (contacto, consentimiento) y en qué otras organizaciones está, nunca. El
+  documento nunca se muestra en público.
+- **Datos privados por rol**: dentro de la organización, el documento y el contacto los ven el administrador y los
+  delegados; planilleros, entrenadores y árbitros ven la identidad sin esos datos.
 - **Datos de identidad**: los edita la organización mientras la persona sea solo suya. Cuando aparece en una segunda
   organización o un usuario la reclama, solo los editan la persona y el administrador de la plataforma; las
   organizaciones piden correcciones.
 - **Menores**: en público, nombre e inicial del apellido, sin fecha de nacimiento, foto ni perfil de carrera. Se
   inscriben con consentimiento registrado.
 - **Reclamar una persona** solo por invitación de una organización donde figura.
-- **Fusión** de personas duplicadas a cargo del administrador de la plataforma, con registro.
+- **Fusión** de personas duplicadas a cargo del administrador de la plataforma, con registro. Cada tabla nueva que
+  apunte a una persona se suma a `merge_people` (`app/services/people.py`).
 
 ## Opciones consideradas
 

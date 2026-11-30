@@ -188,6 +188,10 @@ class Invitation(SQLModel, table=True):
     invited_by_id: uuid.UUID | None = Field(
         default=None, foreign_key="user.id", ondelete="SET NULL"
     )
+    # Si está, al aceptar el usuario queda vinculado a esa persona (reclamo, ADR 0006).
+    person_id: uuid.UUID | None = Field(
+        default=None, foreign_key="person.id", ondelete="CASCADE"
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
     expires_at: datetime
     accepted_at: datetime | None = None

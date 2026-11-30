@@ -217,6 +217,11 @@ La unión de dos personas que resultaron ser el mismo ser humano. Todo lo de amb
 quién la hizo.
 _Evitar_: merge, unificación
 
+**Pedido de corrección**:
+El pedido de una organización para cambiar datos de identidad de una persona que ya no puede editar. Lo aprueba o
+rechaza el administrador de la plataforma.
+_Evitar_: reclamo, ticket
+
 ## Usuarios y roles
 
 **Usuario**:
