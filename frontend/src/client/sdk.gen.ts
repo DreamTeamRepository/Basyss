@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -97,6 +97,20 @@ export class LoginService {
 }
 
 export class UsersService {
+    /**
+     * Read My Organizations
+     *
+     * Las organizaciones del usuario actual, con sus roles.
+     */
+    public static readMyOrganizations<ThrowOnError extends boolean = true>(options?: Options<usersReadMyOrganizationsData, ThrowOnError>) {
+        return (options?.client ?? client).get<usersReadMyOrganizationsResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/users/me/organizations',
+            ...options
+        });
+    }
+    
     /**
      * Read Users
      *
@@ -263,6 +277,185 @@ export class UtilsService {
             responseType: 'json',
             url: '/api/v1/utils/health-check/',
             ...options
+        });
+    }
+}
+
+export class OrganizationsService {
+    /**
+     * Read Organizations
+     *
+     * Todas las organizaciones (administrador de la plataforma).
+     */
+    public static readOrganizations<ThrowOnError extends boolean = true>(options?: Options<organizationsReadOrganizationsData, ThrowOnError>) {
+        return (options?.client ?? client).get<organizationsReadOrganizationsResponses, organizationsReadOrganizationsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Organization
+     *
+     * Crea una organización y, si se indica, invita a su primer administrador.
+     */
+    public static createOrganization<ThrowOnError extends boolean = true>(options: Options<organizationsCreateOrganizationData, ThrowOnError>) {
+        return (options.client ?? client).post<organizationsCreateOrganizationResponses, organizationsCreateOrganizationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Update Organization Platform
+     *
+     * Cambia nombre, plan o estado de una organización (administrador de la plataforma).
+     */
+    public static updateOrganizationPlatform<ThrowOnError extends boolean = true>(options: Options<organizationsUpdateOrganizationPlatformData, ThrowOnError>) {
+        return (options.client ?? client).patch<organizationsUpdateOrganizationPlatformResponses, organizationsUpdateOrganizationPlatformErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/organizations/{organization_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class OrgsService {
+    /**
+     * Read Organization
+     *
+     * La organización, con los roles del usuario actual en ella.
+     */
+    public static readOrganization<ThrowOnError extends boolean = true>(options: Options<orgsReadOrganizationData, ThrowOnError>) {
+        return (options.client ?? client).get<orgsReadOrganizationResponses, orgsReadOrganizationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Organization
+     */
+    public static updateOrganization<ThrowOnError extends boolean = true>(options: Options<orgsUpdateOrganizationData, ThrowOnError>) {
+        return (options.client ?? client).patch<orgsUpdateOrganizationResponses, orgsUpdateOrganizationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Members
+     */
+    public static readMembers<ThrowOnError extends boolean = true>(options: Options<orgsReadMembersData, ThrowOnError>) {
+        return (options.client ?? client).get<orgsReadMembersResponses, orgsReadMembersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/members',
+            ...options
+        });
+    }
+    
+    /**
+     * Delete Member
+     */
+    public static deleteMember<ThrowOnError extends boolean = true>(options: Options<orgsDeleteMemberData, ThrowOnError>) {
+        return (options.client ?? client).delete<orgsDeleteMemberResponses, orgsDeleteMemberErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/members/{membership_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Invitations
+     */
+    public static readInvitations<ThrowOnError extends boolean = true>(options: Options<orgsReadInvitationsData, ThrowOnError>) {
+        return (options.client ?? client).get<orgsReadInvitationsResponses, orgsReadInvitationsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/invitations',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Invitation
+     */
+    public static createInvitation<ThrowOnError extends boolean = true>(options: Options<orgsCreateInvitationData, ThrowOnError>) {
+        return (options.client ?? client).post<orgsCreateInvitationResponses, orgsCreateInvitationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/invitations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Invitation
+     */
+    public static deleteInvitation<ThrowOnError extends boolean = true>(options: Options<orgsDeleteInvitationData, ThrowOnError>) {
+        return (options.client ?? client).delete<orgsDeleteInvitationResponses, orgsDeleteInvitationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/invitations/{invitation_id}',
+            ...options
+        });
+    }
+}
+
+export class InvitationsService {
+    /**
+     * Read Invitation
+     */
+    public static readInvitation<ThrowOnError extends boolean = true>(options: Options<invitationsReadInvitationData, ThrowOnError>) {
+        return (options.client ?? client).get<invitationsReadInvitationResponses, invitationsReadInvitationErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/invitations/{token}',
+            ...options
+        });
+    }
+    
+    /**
+     * Accept Invitation
+     *
+     * Acepta la invitación y devuelve un token de acceso para entrar directo.
+     */
+    public static acceptInvitation<ThrowOnError extends boolean = true>(options: Options<invitationsAcceptInvitationData, ThrowOnError>) {
+        return (options.client ?? client).post<invitationsAcceptInvitationResponses, invitationsAcceptInvitationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/invitations/{token}/accept',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }

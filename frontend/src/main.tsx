@@ -19,11 +19,24 @@ client.setConfig({
   auth: () => localStorage.getItem("access_token") || "",
 })
 
+// Solo una sesión vencida o inválida cierra la sesión. Otros 403 ("No tenés permisos",
+// "Ingresá con … para aceptar la invitación") los muestra cada pantalla.
+const isInvalidSession = (error: Error) => {
+  if (!(error instanceof AxiosError)) return false
+  const status = error.response?.status
+  const data: unknown = error.response?.data
+  const detail =
+    typeof data === "object" && data !== null && "detail" in data
+      ? data.detail
+      : undefined
+  return (
+    status === 401 ||
+    (status === 403 && detail === "Could not validate credentials")
+  )
+}
+
 const handleApiError = (error: Error) => {
-  if (
-    error instanceof AxiosError &&
-    [401, 403].includes(error.response?.status ?? 0)
-  ) {
+  if (isInvalidSession(error)) {
     localStorage.removeItem("access_token")
     window.location.href = "/login"
   }

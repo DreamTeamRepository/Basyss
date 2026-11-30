@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 
 import {
@@ -14,8 +14,14 @@ const isLoggedIn = () => {
   return localStorage.getItem("access_token") !== null
 }
 
+type LoginVariables = AccessToken & {
+  /** Ruta interna a la que volver después de ingresar. */
+  redirectTo?: string
+}
+
 const useAuth = () => {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
 
   const { data: user } = useQuery<UserPublic | null, Error>({
@@ -24,7 +30,7 @@ const useAuth = () => {
     enabled: isLoggedIn(),
   })
 
-  const login = async (data: AccessToken) => {
+  const login = async ({ redirectTo: _, ...data }: LoginVariables) => {
     const response = await LoginService.loginAccessToken({
       body: data,
     })
@@ -33,15 +39,21 @@ const useAuth = () => {
 
   const loginMutation = useMutation({
     mutationFn: login,
-    onSuccess: () => {
-      navigate({ to: "/" })
+    onSuccess: (_data, { redirectTo }) => {
+      // Que no quede nada cargado de una sesión anterior.
+      queryClient.removeQueries()
+      navigate({ href: redirectTo ?? "/" })
     },
     onError: handleError.bind(showErrorToast),
   })
 
-  const logout = () => {
+  /**
+   * Cierra la sesión. Opcionalmente, deja el login listo para volver a `redirect`
+   * después de ingresar, con `email` ya completo.
+   */
+  const logout = (next?: { redirect?: string; email?: string }) => {
     localStorage.removeItem("access_token")
-    navigate({ to: "/login" })
+    navigate({ to: "/login", search: next ?? {} })
   }
 
   return {

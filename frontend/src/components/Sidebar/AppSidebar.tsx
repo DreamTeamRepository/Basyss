@@ -1,4 +1,4 @@
-import { Home, Users } from "lucide-react"
+import { Building2, Home, LayoutDashboard, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -9,17 +9,41 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import { useCurrentOrganization } from "@/hooks/useOrganizations"
+import { canManageOrganization } from "@/lib/roles"
 import { type Item, Main } from "./Main"
+import { OrgSwitcher } from "./OrgSwitcher"
 import { User } from "./User"
 
 const baseItems: Item[] = [{ icon: Home, title: "Inicio", path: "/" }]
 
+const platformItems: Item[] = [
+  { icon: Building2, title: "Organizaciones", path: "/plataforma" },
+  { icon: Users, title: "Usuarios", path: "/admin" },
+]
+
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
+  const { organization } = useCurrentOrganization()
 
-  const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Usuarios", path: "/admin" }]
-    : baseItems
+  const organizationItems: Item[] = organization
+    ? [
+        {
+          icon: LayoutDashboard,
+          title: "Inicio",
+          path: `/${organization.slug}`,
+        },
+        ...(canManageOrganization(organization.roles, currentUser)
+          ? [
+              {
+                icon: Users,
+                title: "Miembros",
+                path: `/${organization.slug}/miembros`,
+              },
+            ]
+          : []),
+      ]
+    : []
 
   return (
     <Sidebar collapsible="icon">
@@ -27,7 +51,16 @@ export function AppSidebar() {
         <Logo variant="responsive" />
       </SidebarHeader>
       <SidebarContent>
-        <Main items={items} />
+        <div className="px-2">
+          <OrgSwitcher current={organization} />
+        </div>
+        {organization && (
+          <Main label="Organización" items={organizationItems} />
+        )}
+        <Main label="General" items={baseItems} />
+        {currentUser?.is_superuser && (
+          <Main label="Plataforma" items={platformItems} />
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SidebarAppearance />
