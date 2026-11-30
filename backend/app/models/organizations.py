@@ -1,0 +1,239 @@
+"""Organizaciones, planes, membresías e invitaciones (ADR 0003 y 0005)."""
+
+import re
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from pydantic import EmailStr, field_validator
+from sqlalchemy import JSON, Column, String, UniqueConstraint
+from sqlmodel import Field, SQLModel
+
+from app.models.common import get_datetime_utc
+
+SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+
+# Slugs que chocan con rutas propias de la app (ADR 0005).
+RESERVED_SLUGS = frozenset(
+    {
+        "admin",
+        "api",
+        "assets",
+        "docs",
+        "invitacion",
+        "login",
+        "mesa",
+        "plataforma",
+        "recover-password",
+        "reset-password",
+        "settings",
+        "static",
+    }
+)
+
+
+class Feature(StrEnum):
+    """Funciones que un plan puede habilitar."""
+
+    PUBLIC_SITE = "public_site"
+    PLAYER_STATS = "player_stats"
+    LIVE = "live"
+    ADVANCED_STATS = "advanced_stats"
+
+
+class OrgRole(StrEnum):
+    ORG_ADMIN = "org_admin"
+    SCOREKEEPER = "scorekeeper"
+    DELEGATE = "delegate"
+    COACH = "coach"
+    REFEREE = "referee"
+    PLAYER = "player"
+
+
+# --- Plan ---------------------------------------------------------------------
+
+
+class Plan(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    code: str = Field(unique=True, index=True, max_length=50)
+    name: str = Field(max_length=100)
+    features: list[str] = Field(
+        default_factory=list, sa_column=Column(JSON, nullable=False)
+    )
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class PlanPublic(SQLModel):
+    code: str
+    name: str
+    features: list[Feature]
+
+
+# --- Organización -------------------------------------------------------------
+
+
+def _validate_slug(value: str) -> str:
+    if not re.fullmatch(SLUG_PATTERN, value):
+        raise ValueError(
+            "Usá solo minúsculas, números y guiones, sin guiones al principio ni al final"
+        )
+    if value in RESERVED_SLUGS:
+        raise ValueError("Ese identificador está reservado")
+    return value
+
+
+class OrganizationBase(SQLModel):
+    name: str = Field(min_length=1, max_length=255)
+    slug: str = Field(min_length=2, max_length=63)
+
+
+class Organization(OrganizationBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    slug: str = Field(unique=True, index=True, max_length=63)
+    plan_id: uuid.UUID = Field(foreign_key="plan.id", nullable=False)
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class OrganizationCreate(OrganizationBase):
+    plan_code: str = "gratis"
+    # Si se indica, se invita a esa persona como administradora de la organización.
+    admin_email: EmailStr | None = None
+
+    @field_validator("slug")
+    @classmethod
+    def _slug_not_reserved(cls, value: str) -> str:
+        return _validate_slug(value)
+
+
+class OrganizationUpdate(SQLModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+
+
+class OrganizationPlatformUpdate(OrganizationUpdate):
+    plan_code: str | None = None
+    is_active: bool | None = None
+
+
+class OrganizationPublic(OrganizationBase):
+    id: uuid.UUID
+    is_active: bool
+    created_at: datetime
+    plan: PlanPublic
+
+
+class OrganizationsPublic(SQLModel):
+    data: list[OrganizationPublic]
+    count: int
+
+
+class MyOrganization(OrganizationPublic):
+    """Una organización vista por el usuario actual, con sus roles en ella."""
+
+    roles: list[OrgRole]
+
+
+# --- Membresía ----------------------------------------------------------------
+
+
+class Membership(SQLModel, table=True):
+    __table_args__ = (
+        UniqueConstraint("user_id", "organization_id", "role", name="uq_membership"),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    user_id: uuid.UUID = Field(
+        foreign_key="user.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    role: OrgRole = Field(sa_type=String(30))
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class MemberPublic(SQLModel):
+    membership_id: uuid.UUID
+    user_id: uuid.UUID
+    email: EmailStr
+    full_name: str | None
+    role: OrgRole
+    created_at: datetime
+
+
+class MembersPublic(SQLModel):
+    data: list[MemberPublic]
+    count: int
+
+
+# --- Invitación ---------------------------------------------------------------
+
+
+class InvitationStatus(StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REVOKED = "revoked"
+    EXPIRED = "expired"
+
+
+class Invitation(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    organization_id: uuid.UUID = Field(
+        foreign_key="organization.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    email: str = Field(max_length=255, index=True)
+    role: OrgRole = Field(sa_type=String(30))
+    # Se guarda el hash del token, nunca el token.
+    token_hash: str = Field(unique=True, index=True, max_length=64)
+    invited_by_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+    expires_at: datetime
+    accepted_at: datetime | None = None
+    revoked_at: datetime | None = None
+
+    def status(self, now: datetime) -> InvitationStatus:
+        if self.accepted_at:
+            return InvitationStatus.ACCEPTED
+        if self.revoked_at:
+            return InvitationStatus.REVOKED
+        if self.expires_at <= now:
+            return InvitationStatus.EXPIRED
+        return InvitationStatus.PENDING
+
+
+class InvitationCreate(SQLModel):
+    email: EmailStr = Field(max_length=255)
+    role: OrgRole
+
+
+class InvitationPublic(SQLModel):
+    id: uuid.UUID
+    email: str
+    role: OrgRole
+    status: InvitationStatus
+    created_at: datetime
+    expires_at: datetime
+
+
+class InvitationsPublic(SQLModel):
+    data: list[InvitationPublic]
+    count: int
+
+
+class InvitationPreview(SQLModel):
+    """Lo que ve quien abre el link de una invitación, antes de aceptarla."""
+
+    organization_name: str
+    organization_slug: str
+    email: str
+    role: OrgRole
+    status: InvitationStatus
+    user_exists: bool
+
+
+class InvitationAccept(SQLModel):
+    # Solo hacen falta si el email todavía no tiene cuenta.
+    full_name: str | None = Field(default=None, min_length=1, max_length=255)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
