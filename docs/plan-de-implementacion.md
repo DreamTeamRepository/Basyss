@@ -1,0 +1,151 @@
+# Plan de implementación
+
+Etapas en orden. Cada una deja la app funcionando, con tests, y se puede mostrar. Las decisiones de fondo están en
+`docs/adr/` y el vocabulario en `GLOSSARY.md`; este plan solo ordena el trabajo.
+
+Reglas para todas las etapas:
+
+- Una rama por etapa (`etapa-N-nombre`). Se integra con build, lint y tests en verde.
+- Cada recurso de una organización lleva su test de acceso cruzado (ADR 0003).
+- Después de cambiar modelos o rutas: migración de Alembic y cliente del frontend regenerado.
+- Las pantallas se escriben en español rioplatense desde el primer día.
+- Si una etapa obliga a cambiar una decisión, primero se actualiza el ADR.
+
+## Etapa 0 · Limpieza del template
+
+Sacar lo que el template trae de ejemplo y preparar el terreno.
+
+- Borrar "Items" en todas sus capas: modelo, rutas, tests, migración nueva, pantallas, tests E2E y cliente.
+- Cerrar el registro abierto (`/signup`): los usuarios entran por invitación (etapa 1).
+- Nombre del proyecto, título, logo provisorio y pantallas del template (login, recuperar contraseña, ajustes)
+  traducidas al español.
+- `development.md` con el camino que usamos hoy: Postgres y Mailpit instalados en Windows, sin Docker.
+- Repo en GitHub y CI corriendo (tests del backend, lint y pre-commit).
+
+**Terminada cuando**: no queda rastro de Items, `/signup` no existe y el CI está en verde.
+
+## Etapa 1 · Organizaciones, planes y acceso
+
+La columna vertebral multi-organización (ADR 0003 y 0005).
+
+- `Organization` (con slug), `Plan` (las funciones que habilita; todos gratis) y `Membership` (usuario + organización
+  + rol).
+- El superusuario del template pasa a ser el administrador de la plataforma, que crea organizaciones.
+- La dependencia de FastAPI que resuelve la organización desde el slug de la ruta y el rol del usuario. Es el único
+  camino de acceso a los datos de una organización.
+- Invitaciones por email (Mailpit en desarrollo) para sumar usuarios con un rol.
+- Frontend: rutas `/<organización>/...`, selector de organización y pantalla de miembros e invitaciones.
+
+**Terminada cuando**: dos organizaciones de prueba no ven nada la una de la otra (con tests), y un usuario invitado
+entra con el rol correcto.
+
+## Etapa 2 · Personas
+
+La persona única (ADR 0006).
+
+- `Person` con su documento obligatorio y único para los jugadores. Al cargar un documento que ya existe, se vincula a
+  esa persona sin mostrar los datos que cargó otra organización.
+- Jugador, entrenador, delegado y árbitro como roles de una persona dentro de una organización.
+- Menores: fecha de nacimiento, consentimiento con fecha y las reglas de lo que se muestra en público.
+- Fotos: almacenamiento con una interfaz común, disco local en desarrollo y DigitalOcean Spaces en producción.
+- Reclamar una persona por invitación, y fusión de duplicados (solo el administrador de la plataforma) con registro.
+- Reglas de quién edita los datos de identidad.
+
+**Terminada cuando**: la misma persona cargada por dos organizaciones queda como una sola, cada organización ve solo
+lo suyo, y una fusión mueve todo sin perder nada.
+
+## Etapa 3 · Torneos y fixture
+
+La estructura de la competencia (ADR 0008).
+
+- `Season`, `Category`, `Tournament` y `Ruleset`: los valores FIBA por defecto y solo lo que cambia cada torneo,
+  incluido el máximo de la alineación (12, o la cantidad elegida hasta el total del plantel).
+- Equipos, inscripción de equipos en torneos y planteles con fecha de alta y de baja (los carga el delegado).
+- Sedes.
+- Fases de liga con fechas y generador de fixture (método del círculo, con fecha libre); fases de playoffs con
+  cuadros armados por rango de posiciones y cupos del tipo "posición N de tal fase".
+- Programación de partidos: fecha y hora, sede, árbitros y planillero.
+
+**Terminada cuando**: se puede armar, de punta a punta, un torneo con fase regular y playoffs con Copa de Oro, Copa de
+Plata y Play-in.
+
+## Etapa 4 · Resultados y tabla de posiciones
+
+El primer nivel de detalle: solo resultado (ADR 0002).
+
+- Estados del partido (programado → en juego → finalizado → cerrado), con el cierre a cargo del administrador y el
+  registro de las correcciones.
+- Carga del resultado, con parciales por cuarto opcionales; W.O. y derrota por default según FIBA.
+- La tabla de posiciones como proyección que se puede reconstruir, con el desempate del Apéndice D de FIBA y el
+  criterio que definió cada posición. Tests con los casos del apéndice.
+- Los playoffs avanzan solos: se completan los cupos, con el reacomodo de cada cuadro.
+- Páginas públicas v1: inicio de la organización, fixture, tabla y partido (resultado).
+
+**Terminada cuando**: un torneo completo se juega cargando solo resultados, y la tabla y los cuadros coinciden con un
+caso resuelto a mano.
+
+## Etapa 5 · Primer deploy
+
+La organización piloto en producción con lo que ya hay.
+
+- Droplet de DigitalOcean, Docker Compose y Traefik, en el subdominio de phyros.net (ADR 0007).
+- Imágenes construidas en GitHub Actions (no hace falta Docker local), deploy con `deploy-docker-compose.yml`.
+- Backups diarios de Postgres, Spaces para los archivos, secretos fuera del repo.
+- Vista previa para WhatsApp (Open Graph) en las páginas públicas.
+
+**Terminada cuando**: la organización piloto tiene su fixture y su tabla publicados en phyros.net y se pueden compartir
+por WhatsApp con vista previa.
+
+## Etapa 6 · Planilla posterior, líderes y jugadores
+
+El segundo nivel de detalle.
+
+- Alineación del partido: jugadores, titulares, capitán y entrenador, con el máximo del reglamento.
+- Carga de la planilla al terminar: los totales de cada jugador. Un partido puede subir de nivel desde "solo
+  resultado".
+- Proyecciones de estadísticas por partido, torneo y organización; valoración FIBA; MVP del partido, de la fecha y del
+  torneo; líderes con el mínimo de partidos del reglamento.
+- Públicas: planilla del partido, líderes, página de equipo y página de jugador (diferencial frente a basquetone).
+
+**Terminada cuando**: los líderes y la valoración de un torneo coinciden con un cálculo a mano sobre planillas de
+prueba.
+
+## Etapa 7 · Mesa en vivo (con conexión)
+
+El tercer nivel de detalle, primero con conexión (ADR 0009).
+
+- `Play` append-only con el catálogo de FIBA LiveStats, jugadas vinculadas, etiquetas y posición x/y opcional.
+- Identidad UUIDv7 del dispositivo, orden por período + reloj + clave fraccional, anulaciones y reemplazos.
+- Titulares de cada período, reloj de juego y carga de un solo dispositivo.
+- Proyecciones a partir de las jugadas: planilla, minutos, +/-, quintetos, posesiones y eficiencia, con el comando para
+  reconstruir.
+- Pantalla `/mesa` pensada para tablet: un gesto por jugada ("doble convertido → ¿asistencia?").
+
+**Terminada cuando**: un partido real cargado en la mesa da la misma planilla que la planilla en papel de ese partido.
+
+## Etapa 8 · Sin conexión
+
+La mesa funciona sin red (ADR 0004 y 0009).
+
+- PWA instalable para `/mesa`, con la cola de salida en IndexedDB (Dexie), sin vencimiento y sin Background Sync.
+- Endpoint por lotes idempotente con número de secuencia del servidor; reloj de juego en el dispositivo.
+- Traspaso de la carga a otro dispositivo, con un permiso que vence.
+
+**Terminada cuando**: un partido cargado con el wifi cortado a la mitad termina completo y sin jugadas duplicadas.
+
+## Etapa 9 · En vivo para el público
+
+- SSE con LISTEN/NOTIFY de Postgres y lectura de novedades desde un cursor.
+- Página "En vivo" y jugada a jugada con filtros (solo tantos, por cuarto).
+
+**Terminada cuando**: alguien siguiendo el partido desde el celular ve cada jugada en segundos, con el backend
+corriendo en varios procesos.
+
+## Etapa 10 · Diferenciales
+
+- Perfil de carrera entre organizaciones (solo mayores).
+- Estadísticas avanzadas públicas: quintetos y eficiencia.
+- Sitemap por organización.
+- Temporadas anteriores navegables.
+- Funciones habilitadas según el plan de cada organización.
+- Mapa de tiros, aprovechando la posición x/y que ya se guarda.
