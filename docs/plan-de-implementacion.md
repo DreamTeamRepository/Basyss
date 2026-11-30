@@ -11,6 +11,39 @@ Reglas para todas las etapas:
 - Las pantallas se escriben en español rioplatense desde el primer día.
 - Si una etapa obliga a cambiar una decisión, primero se actualiza el ADR.
 
+## Organización piloto
+
+**Liga Empresarial de Básquet**. Se juega en la cancha de Sociedad Sportiva Devoto (SSD), en Devoto, Córdoba.
+
+La última edición terminó el 24/11/2026, con 7 equipos:
+- **Fase regular**: todos contra todos.
+- **Copa de Oro (1° a 4°)**: semifinales 1-4 y 2-3, final y partido por el tercer puesto.
+- **Copa de Plata (5° a 7°)**: triangular.
+
+Antes eran 8 equipos, con la Copa de Plata igual a la de Oro.
+
+| Puesto final | Equipo (sigla) |
+| --- | --- |
+| 1 | Maxikiosco Tato (MKT) |
+| 2 | Tiro y Gimnasia (TyG) |
+| 3 | Río Uruguay Seguros (RUS) |
+| 4 | Aberturas Martoglio |
+| 5 | MSCar |
+| 6 | Balcap |
+| 7 | RN19 |
+
+### Semilla de desarrollo
+
+A partir de la etapa 4, el entorno de desarrollo arranca con esta liga cargada: la sede, los 7 equipos, el torneo con su
+formato y planteles de jugadores inventados.
+
+- **Resultados aleatorios en cada arranque**: los marcadores (y, desde la etapa 6, las planillas) son aleatorios y
+  cambian cada vez que se reinicia el sistema. Los ganadores de cada partido se eligen de modo que se reproduzcan los
+  puestos finales reales.
+- **Solo en desarrollo**: la semilla borra y vuelve a crear los datos de la organización piloto. Nunca corre en
+  producción.
+- **Datos inventados**: los nombres de jugadores, documentos y fotos son inventados y no corresponden a nadie real.
+
 ## Etapa 0 · Limpieza del template
 
 Sacar lo que el template trae de ejemplo y preparar el terreno.
@@ -62,12 +95,14 @@ La estructura de la competencia (ADR 0008).
   incluido el máximo de la alineación (12, o la cantidad elegida hasta el total del plantel).
 - Equipos, inscripción de equipos en torneos y planteles con fecha de alta y de baja (los carga el delegado).
 - Sedes.
-- Fases de liga con fechas y generador de fixture (método del círculo, con fecha libre); fases de playoffs con
-  cuadros armados por rango de posiciones y cupos del tipo "posición N de tal fase".
+- Fases con uno o más cuadros: todos contra todos (una o dos ruedas, generador de fixture con el método del círculo y
+  fecha libre) o eliminación (cruces a uno o al mejor de N, reacomodo, tercer puesto opcional). Cupos del tipo
+  "posición N de tal cuadro".
 - Programación de partidos: fecha y hora, sede, árbitros y planillero.
 
-**Terminada cuando**: se puede armar, de punta a punta, un torneo con fase regular y playoffs con Copa de Oro, Copa de
-Plata y Play-in.
+**Terminada cuando**: se pueden armar, de punta a punta, los dos formatos de la Liga Empresarial: el actual (7
+equipos; Copa de Oro 1° a 4° con semis, final y tercer puesto; Copa de Plata 5° a 7° en triangular) y el anterior (8
+equipos, con Copa de Oro y Copa de Plata de 4 equipos cada una).
 
 ## Etapa 4 · Resultados y tabla de posiciones
 
@@ -80,6 +115,7 @@ El primer nivel de detalle: solo resultado (ADR 0002).
   criterio que definió cada posición. Tests con los casos del apéndice.
 - Los playoffs avanzan solos: se completan los cupos, con el reacomodo de cada cuadro.
 - Páginas públicas v1: inicio de la organización, fixture, tabla y partido (resultado).
+- Semilla de desarrollo de la organización piloto (ver "Semilla de desarrollo").
 
 **Terminada cuando**: un torneo completo se juega cargando solo resultados, y la tabla y los cuadros coinciden con un
 caso resuelto a mano.
@@ -106,6 +142,7 @@ El segundo nivel de detalle.
 - Proyecciones de estadísticas por partido, torneo y organización; valoración FIBA; MVP del partido, de la fecha y del
   torneo; líderes con el mínimo de partidos del reglamento.
 - Públicas: planilla del partido, líderes, página de equipo y página de jugador (diferencial frente a basquetone).
+- La semilla de desarrollo suma alineaciones y planillas aleatorias para todos los partidos.
 
 **Terminada cuando**: los líderes y la valoración de un torneo coinciden con un cálculo a mano sobre planillas de
 prueba.

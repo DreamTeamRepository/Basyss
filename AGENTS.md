@@ -41,7 +41,7 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
   | Organización · Plan · Membresía · Usuario | `Organization` · `Plan` · `Membership` · `User` |
   | Persona · Documento · Consentimiento · Invitación · Fusión | `Person` · `IdDocument` · `GuardianConsent` · `Invitation` · `PersonMerge` |
   | Temporada · Torneo · Categoría · Fase · Reglamento | `Season` · `Tournament` · `Category` · `Stage` · `Ruleset` |
-  | Fecha · Cuadro · Reacomodo · Sede | `Round` · `Bracket` · `Reseeding` · `Venue` |
+  | Cuadro (todos contra todos · eliminación) · Fecha · Reacomodo · Tercer puesto · Sede | `Group` (`round_robin` · `knockout`) · `Round` · `Reseeding` · `third_place` · `Venue` |
   | Equipo · Jugador · Inscripción · Plantel | `Team` · `Player` · `Registration` · `Roster` |
   | Partido · Alineación · Titulares · Jugada · Reloj de juego · Carga | `Game` · `Lineup` · `Starters` · `Play` · `GameClock` · `ScoringLease` |
   | Programado · En juego · Finalizado · Cerrado | `scheduled` · `live` · `final` · `closed` |

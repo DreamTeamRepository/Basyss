@@ -34,22 +34,28 @@ lo que el torneo decide.
 _Evitar_: configuración, reglas
 
 **Fase**:
-Una etapa de un torneo con su propio formato: de liga (todos contra todos) o de playoffs (cruces eliminatorios).
+Una etapa de un torneo, formada por uno o más cuadros que se juegan en paralelo. Ejemplo: la fase regular (un cuadro
+con todos los equipos) y la fase final (Copa de Oro y Copa de Plata).
 _Evitar_: etapa, instancia, ronda
 
+**Cuadro**:
+Un grupo de equipos dentro de una fase, con su propio formato: todos contra todos (a una o dos ruedas, como un
+triangular) o eliminación (con partido por el tercer puesto opcional). Sus equipos son todos los inscriptos o un rango
+de posiciones de un cuadro anterior, por ejemplo Copa de Oro (1° a 4°) y Copa de Plata (5° a 7°).
+_Evitar_: llave, bracket, grupo, zona, copa (como término del sistema)
+
 **Fecha**:
-Un grupo de partidos de una fase de liga que se juegan en la misma vuelta, por ejemplo "Fecha 7".
+Un grupo de partidos de un cuadro todos contra todos que se juegan en la misma vuelta, por ejemplo "Fecha 7".
 _Evitar_: jornada, ronda
 
-**Cuadro**:
-Una llave de playoffs dentro de una fase, armada con un rango de posiciones de la fase anterior. Una fase puede tener
-varios, por ejemplo Copa de Oro (1° a 6°), Copa de Plata (7° a 9°) y Play-in (10° y 11°).
-_Evitar_: llave, bracket, copa (como término del sistema)
-
 **Reacomodo**:
-La regla que define los cruces de la ronda siguiente de un cuadro: fija desde el principio o el mejor clasificado contra
-el peor.
+La regla que define los cruces de la ronda siguiente de un cuadro de eliminación: fija desde el principio o el mejor
+clasificado contra el peor.
 _Evitar_: reseeding, re-sembrado
+
+**Partido por el tercer puesto**:
+El partido opcional de un cuadro de eliminación entre los perdedores de las semifinales.
+_Evitar_: tercer lugar, consuelo
 
 **Equipo**:
 Un conjunto de jugadores de una organización que puede competir en varios torneos.
@@ -166,8 +172,8 @@ El jugador con mayor valoración de un partido, de una fecha o de un torneo.
 _Evitar_: figura, jugador del partido
 
 **Tabla de posiciones**:
-El orden de los equipos de una fase de liga según sus resultados, desempatado según FIBA, con el criterio que definió
-cada posición.
+El orden de los equipos de un cuadro todos contra todos según sus resultados, desempatado según FIBA, con el criterio
+que definió cada posición.
 _Evitar_: standings, clasificación
 
 **Líderes**:
