@@ -1,11 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
-import { useTheme } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import icon from "/assets/images/basquetapp-icon.svg"
-import iconLight from "/assets/images/basquetapp-icon-light.svg"
-import logo from "/assets/images/basquetapp-logo.svg"
-import logoLight from "/assets/images/basquetapp-logo-light.svg"
 
 interface LogoProps {
   variant?: "full" | "icon" | "responsive"
@@ -13,48 +9,43 @@ interface LogoProps {
   asLink?: boolean
 }
 
+/** Marca provisoria: la pelota y el nombre en la voz de marca (Archivo condensada). */
 export function Logo({
   variant = "full",
   className,
   asLink = true,
 }: LogoProps) {
-  const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === "dark"
-
-  const fullLogo = isDark ? logoLight : logo
-  const iconLogo = isDark ? iconLight : icon
-
-  const content =
-    variant === "responsive" ? (
-      <>
-        <img
-          src={fullLogo}
-          alt="BasquetApp"
+  const content = (
+    <span
+      className={cn(
+        "inline-flex items-center gap-2 text-current",
+        variant === "full" && "h-6",
+        className,
+      )}
+    >
+      <img src={icon} alt="" aria-hidden className="size-6 shrink-0" />
+      {variant !== "icon" && (
+        <span
+          aria-hidden
           className={cn(
-            "h-6 w-auto group-data-[collapsible=icon]:hidden",
-            className,
+            "type-display text-[1.375rem] leading-none tracking-[0.01em]",
+            variant === "responsive" && "group-data-[collapsible=icon]:hidden",
           )}
-        />
-        <img
-          src={iconLogo}
-          alt="BasquetApp"
-          className={cn(
-            "size-5 hidden group-data-[collapsible=icon]:block",
-            className,
-          )}
-        />
-      </>
-    ) : (
-      <img
-        src={variant === "full" ? fullLogo : iconLogo}
-        alt="BasquetApp"
-        className={cn(variant === "full" ? "h-6 w-auto" : "size-5", className)}
-      />
-    )
+        >
+          Basquet<span className="text-primary">App</span>
+        </span>
+      )}
+      <span className="sr-only">BasquetApp</span>
+    </span>
+  )
 
   if (!asLink) {
     return content
   }
 
-  return <Link to="/">{content}</Link>
+  return (
+    <Link to="/" className="rounded-sm">
+      {content}
+    </Link>
+  )
 }

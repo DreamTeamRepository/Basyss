@@ -89,7 +89,7 @@ export const getInvitationColumns = (
     cell: ({ row }) => {
       const { status } = row.original
       return (
-        <Badge variant={status === "pending" ? "default" : "outline"}>
+        <Badge variant={status === "pending" ? "warning" : "outline"}>
           {INVITATION_STATUS_LABELS[status]}
         </Badge>
       )
