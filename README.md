@@ -10,5 +10,5 @@ Bun.
 - Vocabulario del dominio: [GLOSSARY.md](./GLOSSARY.md)
 - Decisiones de arquitectura: [docs/adr/](./docs/adr/)
 - Desarrollo local: [development.md](./development.md)
-- Deploy: [deployment.md](./deployment.md) (FastAPI Cloud) o [deployment-docker-compose.md](./deployment-docker-compose.md)
+- Deploy: [deployment-docker-compose.md](./deployment-docker-compose.md) (Droplet de DigitalOcean, ADR 0007)
 - Backend: [backend/README.md](./backend/README.md) · Frontend: [frontend/README.md](./frontend/README.md)

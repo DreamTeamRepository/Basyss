@@ -5,4 +5,4 @@ del template), bajo un subdominio de phyros.net (ADR 0005). Postgres corre en el
 
 Se eligió sobre FastAPI Cloud para controlar Postgres (LISTEN/NOTIFY para el tiempo real, backups) y tener todo en un
 solo lugar. Las consecuencias: los backups, las actualizaciones del sistema y el monitoreo son nuestros. El workflow
-`deploy.yml` (FastAPI Cloud) queda sin usar; el que corresponde es `deploy-docker-compose.yml`.
+de FastAPI Cloud del template se eliminó; el deploy es `deploy-docker-compose.yml`.
