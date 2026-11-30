@@ -1,0 +1,10 @@
+packages:
+  - frontend
+  - packages/*
+
+# Versiones publicadas hace al menos 7 días (en minutos).
+minimumReleaseAge: 10080
+
+onlyBuiltDependencies:
+  - '@swc/core'
+  - esbuild

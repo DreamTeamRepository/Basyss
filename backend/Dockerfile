@@ -1,19 +1,22 @@
-FROM oven/bun:1 AS frontend-build
+FROM node:26-slim AS frontend-build
+
+RUN npm install -g pnpm@10.28.1
 
 WORKDIR /app
 
-COPY package.json bun.lock /app/
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml /app/
 COPY frontend/package.json /app/frontend/
+COPY packages/react-email/package.json /app/packages/react-email/
 
-WORKDIR /app/frontend
-
-RUN bun install
+RUN pnpm install --frozen-lockfile --filter frontend...
 
 COPY ./frontend /app/frontend
 
+WORKDIR /app/frontend
+
 ARG VITE_API_URL=
 
-RUN bun run build
+RUN pnpm build
 
 
 FROM python:3.14

@@ -1,0 +1,41 @@
+# AGENTS.md · BasquetApp
+
+Seguimiento y estadísticas de torneos de básquet, multi-organización. Parte de
+[full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template): FastAPI + SQLModel + Alembic +
+Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, emails en `packages/react-email/`.
+
+## Antes de tocar el dominio
+
+- `GLOSSARY.md` define el vocabulario (organización, torneo, partido, jugada, planilla, planillero). Usá esos términos en
+  el código, la UI y las conversaciones; si un concepto nuevo no está, se suma al glosario primero.
+- `docs/adr/` guarda las decisiones difíciles de revertir. Leelos antes de cambiar la arquitectura, y sumá uno cuando
+  tomes una decisión de ese tipo.
+
+## Comandos
+
+- Frontend: pnpm (nunca npm, yarn ni bun; ver ADR 0001). Dependencias nuevas con versión exacta (`pnpm add -E`) y al
+  menos 7 días publicadas (`minimumReleaseAge` en `pnpm-workspace.yaml`).
+- Backend: uv, desde `backend/` (`uv sync`, `uv run fastapi dev`, `uv run bash scripts/test.sh`).
+- Después de cambiar modelos o rutas del backend, regenerá el cliente del frontend con `bash scripts/generate-client.sh`:
+  `frontend/src/client/` es generado y no se edita a mano.
+- Cambios en modelos de la base: siempre con una migración de Alembic.
+- Cómo levantar todo: `development.md`.
+
+## Convenciones
+
+- Las estadísticas se calculan a partir de las jugadas (ADR 0002). Cualquier total guardado es un derivado que se puede
+  reconstruir.
+- Todo dato de un torneo pertenece a una organización. El acceso pasa siempre por la dependencia que resuelve la
+  organización y el rol (ADR 0003), y cada recurso nuevo lleva un test de acceso cruzado entre organizaciones.
+- Cada jugada lleva un ID generado en el dispositivo, y crearla es idempotente (ADR 0004).
+- El código va en inglés y la interfaz en español rioplatense. Equivalencias con el glosario:
+
+  | Glosario | Código |
+  | --- | --- |
+  | Organización · Membresía | `Organization` · `Membership` |
+  | Torneo · Fase · Reglamento | `Tournament` · `Stage` · `Ruleset` |
+  | Equipo · Jugador · Inscripción · Plantel | `Team` · `Player` · `Registration` · `Roster` |
+  | Partido · Jugada · Reloj de juego | `Game` · `Play` · `GameClock` |
+  | Planilla · Tabla de posiciones · Líderes | `BoxScore` · `Standings` · `Leaders` |
+  | Administrador de la plataforma · Administrador | `PlatformAdmin` · `OrgAdmin` |
+  | Planillero · Delegado · Entrenador | `Scorekeeper` · `Delegate` · `Coach` |

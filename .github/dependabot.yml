@@ -31,8 +31,8 @@ updates:
       python-packages:
         patterns:
           - "*"
-  # bun
-  - package-ecosystem: bun
+  # npm (pnpm)
+  - package-ecosystem: npm
     directory: /
     schedule:
       interval: "monthly"
