@@ -2,8 +2,8 @@
 
 Las reglas de juego y de clasificación siguen el reglamento FIBA salvo que el torneo lo cambie explícitamente. El
 reglamento de cada torneo guarda solo lo que difiere de FIBA: duración de cuartos y suplementarios, faltas, puntos por
-resultado, jugadores por alineación (12 como FIBA, o la cantidad que elija el torneo, hasta 15) y mínimo de partidos
-para los líderes.
+resultado, jugadores por alineación (12 como FIBA por defecto, o una cantidad propia entre 1 y el total del plantel
+del equipo; por ejemplo, los 20 inscriptos para una final) y mínimo de partidos para los líderes.
 
 Un torneo es una serie de fases. Una fase de liga agrupa sus partidos en fechas y produce una tabla de posiciones; una
 fase de playoffs tiene uno o más cuadros, cada uno armado con un rango de posiciones de la fase anterior (Copa de Oro,

@@ -105,7 +105,8 @@ _Evitar_: modo de carga, tipo de partido
 
 **Alineación**:
 Los jugadores de cada equipo que van a un partido, tomados de su plantel, con los titulares, el capitán y el
-entrenador. El máximo de jugadores lo fija el reglamento: 12 como FIBA, o la cantidad que elija el torneo.
+entrenador. El máximo lo fija el reglamento: 12 como FIBA (por defecto), o la cantidad que elija el torneo, que puede
+llegar a todo el plantel del equipo.
 _Evitar_: lista, convocados, planilla (para la lista previa)
 
 **Titulares**:
@@ -125,8 +126,30 @@ _Evitar_: cronómetro, tiempo
 
 **Jugada**:
 Un hecho del partido con su cuarto y su tiempo de juego: un tiro (convertido o errado), un rebote, una asistencia, un
-robo, una pérdida, una tapa, una falta o un cambio.
+robo, una pérdida, una tapa, una falta o un cambio. Una jugada cargada no se edita ni se borra.
 _Evitar_: evento, acción, play
+
+**Jugada vinculada**:
+Una jugada que describe a otra: la asistencia o la tapa de un tiro, el rebote de un tiro errado, el robo de una pérdida,
+la falta recibida de una falta.
+_Evitar_: sub-jugada, detalle
+
+**Anulación**:
+Una jugada que deja sin efecto a otra cargada por error. Corregir es anular y, si hace falta, cargar la jugada correcta.
+_Evitar_: borrado, edición, deshacer
+
+**Etiqueta**:
+Un dato opcional que califica una jugada: contraataque, segunda oportunidad, después de pérdida, en la pintura.
+_Evitar_: tag, calificador
+
+**Quinteto**:
+Los cinco jugadores de un equipo que están juntos en cancha durante un tramo del partido.
+_Evitar_: formación, lineup
+
+**Posesión**:
+Un tramo en que un equipo tiene la pelota, según la definición de Oliver: un rebote ofensivo no abre una posesión
+nueva.
+_Evitar_: ataque, ofensiva
 
 **Planilla**:
 Las estadísticas de cada jugador y de cada equipo en un partido, con el formato de la planilla FIBA. Sale de las jugadas

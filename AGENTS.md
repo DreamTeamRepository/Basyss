@@ -32,7 +32,8 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
 - Fotos y escudos van a DigitalOcean Spaces, no al disco del servidor. Las fotos de menores no se muestran en público.
 - Todo dato de un torneo pertenece a una organización. El acceso pasa siempre por la dependencia que resuelve la
   organización y el rol (ADR 0003), y cada recurso nuevo lleva un test de acceso cruzado entre organizaciones.
-- Cada jugada lleva un ID generado en el dispositivo, y crearla es idempotente (ADR 0004).
+- Las jugadas son append-only: nunca se editan ni se borran. Corregir es cargar una anulación o un reemplazo. Cada
+  jugada lleva un ID generado en el dispositivo y crearla es idempotente (ADR 0004 y 0009).
 - El código va en inglés y la interfaz en español rioplatense. Equivalencias con el glosario:
 
   | Glosario | Código |
