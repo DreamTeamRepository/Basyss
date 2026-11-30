@@ -1,4 +1,5 @@
 import warnings
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import (
@@ -51,6 +52,10 @@ class Settings(BaseSettings):
         return self
 
     INVITATION_EXPIRE_DAYS: int = 7
+
+    # Archivos subidos (fotos y escudos) en disco local; ver app/core/storage.py.
+    MEDIA_DIR: str = str(Path(__file__).resolve().parents[2] / "media")
+    MEDIA_URL: str = "/media"
 
     SMTP_TLS: bool = True
     SMTP_SSL: bool = False

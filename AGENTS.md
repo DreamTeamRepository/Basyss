@@ -44,7 +44,8 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
   | Glosario | Código |
   | --- | --- |
   | Organización · Plan · Membresía · Usuario | `Organization` · `Plan` · `Membership` · `User` |
-  | Persona · Documento · Consentimiento · Invitación · Fusión | `Person` · `IdDocument` · `GuardianConsent` · `Invitation` · `PersonMerge` |
+  | Persona · Documento · Invitación · Fusión · Pedido de corrección | `Person` · `document_type`/`document_number` · `Invitation` · `PersonMerge` · `IdentityCorrection` |
+  | Persona en la organización · Rol (jugador, entrenador, delegado, árbitro) · Consentimiento | `OrgPerson` · `OrgPersonRole` (`PersonRole`) · `guardian_consent_at` |
   | Temporada · Torneo · Categoría · Fase · Reglamento | `Season` · `Tournament` · `Category` · `Stage` · `Ruleset` |
   | Cuadro (todos contra todos · eliminación) · Fecha · Reacomodo · Tercer puesto · Sede | `Group` (`round_robin` · `knockout`) · `Round` · `Reseeding` · `third_place` · `Venue` |
   | Equipo · Jugador · Inscripción · Plantel | `Team` · `Player` · `Registration` · `Roster` |

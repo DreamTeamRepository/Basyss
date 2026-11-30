@@ -25,12 +25,14 @@ from app.models import (
     OrganizationPublic,
     OrganizationUpdate,
     OrgRole,
+    Person,
     Plan,
     PlanPublic,
     User,
     UserCreate,
     get_datetime_utc,
 )
+from app.services import people
 from app.utils import generate_invitation_email, send_email
 
 # --- Organizaciones ---------------------------------------------------------------
@@ -220,13 +222,16 @@ def invite(
     email: str,
     role: OrgRole,
     invited_by: User,
+    person_id: uuid.UUID | None = None,
 ) -> tuple[Invitation, str]:
     """Crea la invitación y manda el email. Devuelve la invitación y el token en claro,
-    que solo viaja en el link del email."""
+    que solo viaja en el link del email. Con person_id, es una invitación a reclamar esa
+    persona (ADR 0006)."""
     email = email.lower()
     user = crud.get_user_by_email(session=session, email=email)
     if (
         user
+        and person_id is None
         and session.exec(
             select(Membership).where(
                 Membership.organization_id == organization.id,
@@ -258,6 +263,7 @@ def invite(
         role=role,
         token_hash=_hash_token(token),
         invited_by_id=invited_by.id,
+        person_id=person_id,
         expires_at=now + timedelta(days=settings.INVITATION_EXPIRE_DAYS),
     )
     session.add(invitation)
@@ -346,11 +352,17 @@ def accept_invitation(
             raise ForbiddenError(
                 f"Ingresá con {invitation.email} para aceptar la invitación"
             )
+        if invitation.person_id:
+            people.check_claimable(session, invitation.person_id, user)
     else:
         if not data.full_name or not data.password:
             raise DomainError(
                 "Completá tu nombre y una contraseña para crear la cuenta"
             )
+        if invitation.person_id:
+            person = session.get(Person, invitation.person_id)
+            if person and person.user_id:
+                raise ConflictError("Esa persona ya fue reclamada por otra cuenta")
         user = crud.create_user(
             session=session,
             user_create=UserCreate(
@@ -361,6 +373,10 @@ def accept_invitation(
         )
 
     add_membership(session, organization=organization, user=user, role=invitation.role)
+    if invitation.person_id:
+        person = session.get(Person, invitation.person_id)
+        if person:
+            people.link_user(session, person, user)
     invitation.accepted_at = get_datetime_utc()
     session.add(invitation)
     session.commit()
