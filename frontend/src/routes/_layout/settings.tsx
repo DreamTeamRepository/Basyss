@@ -1,7 +1,11 @@
+import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
 import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
+import MyPerson, {
+  myPersonQueryOptions,
+} from "@/components/UserSettings/MyPerson"
 import UserInformation from "@/components/UserSettings/UserInformation"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
@@ -25,9 +29,22 @@ export const Route = createFileRoute("/_layout/settings")({
 
 function UserSettings() {
   const { user: currentUser } = useAuth()
-  const finalTabs = currentUser?.is_superuser
+  // La pestaña de la persona aparece solo si la cuenta reclamó una (si no, 404).
+  const { data: myPerson } = useQuery(myPersonQueryOptions())
+  const baseTabs = currentUser?.is_superuser
     ? tabsConfig.slice(0, 3)
     : tabsConfig
+  const finalTabs = myPerson
+    ? [
+        baseTabs[0],
+        {
+          value: "my-person",
+          title: "Mi perfil de jugador",
+          component: MyPerson,
+        },
+        ...baseTabs.slice(1),
+      ]
+    : baseTabs
 
   if (!currentUser) {
     return null

@@ -4,7 +4,8 @@ export function extractErrorMessage(err: Error): string {
   if (err instanceof AxiosError) {
     const errDetail = (err.response?.data as any)?.detail
     if (Array.isArray(errDetail) && errDetail.length > 0) {
-      return errDetail[0].msg
+      // Los validadores de Pydantic anteponen "Value error, " al mensaje.
+      return String(errDetail[0].msg).replace(/^Value error, /, "")
     }
     if (typeof errDetail === "string") {
       return errDetail

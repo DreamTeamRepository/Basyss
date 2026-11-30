@@ -17,10 +17,15 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutOrgSlugRouteImport } from './routes/_layout/$orgSlug'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
-import { Route as LayoutPlataformaRouteImport } from './routes/_layout/plataforma'
+import { Route as LayoutPlataformaRouteRouteImport } from './routes/_layout/plataforma/route'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutOrgSlugIndexRouteImport } from './routes/_layout/$orgSlug/index'
 import { Route as LayoutOrgSlugMiembrosRouteImport } from './routes/_layout/$orgSlug/miembros'
+import { Route as LayoutPlataformaIndexRouteImport } from './routes/_layout/plataforma/index'
+import { Route as LayoutPlataformaCorreccionesRouteImport } from './routes/_layout/plataforma/correcciones'
+import { Route as LayoutPlataformaPersonasRouteImport } from './routes/_layout/plataforma/personas'
+import { Route as LayoutOrgSlugPersonasIndexRouteImport } from './routes/_layout/$orgSlug/personas/index'
+import { Route as LayoutOrgSlugPersonasPersonIdRouteImport } from './routes/_layout/$orgSlug/personas/$personId'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -61,7 +66,7 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutPlataformaRoute = LayoutPlataformaRouteImport.update({
+const LayoutPlataformaRouteRoute = LayoutPlataformaRouteRouteImport.update({
   id: '/plataforma',
   path: '/plataforma',
   getParentRoute: () => LayoutRoute,
@@ -81,6 +86,35 @@ const LayoutOrgSlugMiembrosRoute = LayoutOrgSlugMiembrosRouteImport.update({
   path: '/miembros',
   getParentRoute: () => LayoutOrgSlugRoute,
 } as any)
+const LayoutPlataformaIndexRoute = LayoutPlataformaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LayoutPlataformaRouteRoute,
+} as any)
+const LayoutPlataformaCorreccionesRoute =
+  LayoutPlataformaCorreccionesRouteImport.update({
+    id: '/correcciones',
+    path: '/correcciones',
+    getParentRoute: () => LayoutPlataformaRouteRoute,
+  } as any)
+const LayoutPlataformaPersonasRoute =
+  LayoutPlataformaPersonasRouteImport.update({
+    id: '/personas',
+    path: '/personas',
+    getParentRoute: () => LayoutPlataformaRouteRoute,
+  } as any)
+const LayoutOrgSlugPersonasIndexRoute =
+  LayoutOrgSlugPersonasIndexRouteImport.update({
+    id: '/personas/',
+    path: '/personas/',
+    getParentRoute: () => LayoutOrgSlugRoute,
+  } as any)
+const LayoutOrgSlugPersonasPersonIdRoute =
+  LayoutOrgSlugPersonasPersonIdRouteImport.update({
+    id: '/personas/$personId',
+    path: '/personas/$personId',
+    getParentRoute: () => LayoutOrgSlugRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
@@ -88,12 +122,17 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/plataforma': typeof LayoutPlataformaRouteRouteWithChildren
   '/$orgSlug': typeof LayoutOrgSlugRouteWithChildren
   '/admin': typeof LayoutAdminRoute
-  '/plataforma': typeof LayoutPlataformaRoute
   '/settings': typeof LayoutSettingsRoute
   '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
+  '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
+  '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/$orgSlug/': typeof LayoutOrgSlugIndexRoute
+  '/plataforma/': typeof LayoutPlataformaIndexRoute
+  '/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
+  '/$orgSlug/personas/': typeof LayoutOrgSlugPersonasIndexRoute
 }
 export interface FileRoutesByTo {
   '/invitacion': typeof InvitacionRoute
@@ -101,11 +140,15 @@ export interface FileRoutesByTo {
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof LayoutAdminRoute
-  '/plataforma': typeof LayoutPlataformaRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
   '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
+  '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
+  '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/$orgSlug': typeof LayoutOrgSlugIndexRoute
+  '/plataforma': typeof LayoutPlataformaIndexRoute
+  '/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
+  '/$orgSlug/personas': typeof LayoutOrgSlugPersonasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,13 +157,18 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_layout/plataforma': typeof LayoutPlataformaRouteRouteWithChildren
   '/_layout/$orgSlug': typeof LayoutOrgSlugRouteWithChildren
   '/_layout/admin': typeof LayoutAdminRoute
-  '/_layout/plataforma': typeof LayoutPlataformaRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
+  '/_layout/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
+  '/_layout/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/_layout/$orgSlug/': typeof LayoutOrgSlugIndexRoute
+  '/_layout/plataforma/': typeof LayoutPlataformaIndexRoute
+  '/_layout/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
+  '/_layout/$orgSlug/personas/': typeof LayoutOrgSlugPersonasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -130,12 +178,17 @@ export interface FileRouteTypes {
     | '/login'
     | '/recover-password'
     | '/reset-password'
+    | '/plataforma'
     | '/$orgSlug'
     | '/admin'
-    | '/plataforma'
     | '/settings'
     | '/$orgSlug/miembros'
+    | '/plataforma/correcciones'
+    | '/plataforma/personas'
     | '/$orgSlug/'
+    | '/plataforma/'
+    | '/$orgSlug/personas/$personId'
+    | '/$orgSlug/personas/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/invitacion'
@@ -143,11 +196,15 @@ export interface FileRouteTypes {
     | '/recover-password'
     | '/reset-password'
     | '/admin'
-    | '/plataforma'
     | '/settings'
     | '/'
     | '/$orgSlug/miembros'
+    | '/plataforma/correcciones'
+    | '/plataforma/personas'
     | '/$orgSlug'
+    | '/plataforma'
+    | '/$orgSlug/personas/$personId'
+    | '/$orgSlug/personas'
   id:
     | '__root__'
     | '/_layout'
@@ -155,13 +212,18 @@ export interface FileRouteTypes {
     | '/login'
     | '/recover-password'
     | '/reset-password'
+    | '/_layout/plataforma'
     | '/_layout/$orgSlug'
     | '/_layout/admin'
-    | '/_layout/plataforma'
     | '/_layout/settings'
     | '/_layout/'
     | '/_layout/$orgSlug/miembros'
+    | '/_layout/plataforma/correcciones'
+    | '/_layout/plataforma/personas'
     | '/_layout/$orgSlug/'
+    | '/_layout/plataforma/'
+    | '/_layout/$orgSlug/personas/$personId'
+    | '/_layout/$orgSlug/personas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -234,7 +296,7 @@ declare module '@tanstack/react-router' {
       id: '/_layout/plataforma'
       path: '/plataforma'
       fullPath: '/plataforma'
-      preLoaderRoute: typeof LayoutPlataformaRouteImport
+      preLoaderRoute: typeof LayoutPlataformaRouteRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/settings': {
@@ -258,17 +320,73 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutOrgSlugMiembrosRouteImport
       parentRoute: typeof LayoutOrgSlugRoute
     }
+    '/_layout/plataforma/': {
+      id: '/_layout/plataforma/'
+      path: '/'
+      fullPath: '/plataforma/'
+      preLoaderRoute: typeof LayoutPlataformaIndexRouteImport
+      parentRoute: typeof LayoutPlataformaRouteRoute
+    }
+    '/_layout/plataforma/correcciones': {
+      id: '/_layout/plataforma/correcciones'
+      path: '/correcciones'
+      fullPath: '/plataforma/correcciones'
+      preLoaderRoute: typeof LayoutPlataformaCorreccionesRouteImport
+      parentRoute: typeof LayoutPlataformaRouteRoute
+    }
+    '/_layout/plataforma/personas': {
+      id: '/_layout/plataforma/personas'
+      path: '/personas'
+      fullPath: '/plataforma/personas'
+      preLoaderRoute: typeof LayoutPlataformaPersonasRouteImport
+      parentRoute: typeof LayoutPlataformaRouteRoute
+    }
+    '/_layout/$orgSlug/personas/': {
+      id: '/_layout/$orgSlug/personas/'
+      path: '/personas'
+      fullPath: '/$orgSlug/personas/'
+      preLoaderRoute: typeof LayoutOrgSlugPersonasIndexRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
+    '/_layout/$orgSlug/personas/$personId': {
+      id: '/_layout/$orgSlug/personas/$personId'
+      path: '/personas/$personId'
+      fullPath: '/$orgSlug/personas/$personId'
+      preLoaderRoute: typeof LayoutOrgSlugPersonasPersonIdRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
   }
 }
+
+interface LayoutPlataformaRouteRouteChildren {
+  LayoutPlataformaCorreccionesRoute: typeof LayoutPlataformaCorreccionesRoute
+  LayoutPlataformaPersonasRoute: typeof LayoutPlataformaPersonasRoute
+  LayoutPlataformaIndexRoute: typeof LayoutPlataformaIndexRoute
+}
+
+const LayoutPlataformaRouteRouteChildren: LayoutPlataformaRouteRouteChildren = {
+  LayoutPlataformaCorreccionesRoute: LayoutPlataformaCorreccionesRoute,
+  LayoutPlataformaPersonasRoute: LayoutPlataformaPersonasRoute,
+  LayoutPlataformaIndexRoute: LayoutPlataformaIndexRoute,
+}
+
+const LayoutPlataformaRouteRouteWithChildren =
+  LayoutPlataformaRouteRoute._addFileChildren(
+    LayoutPlataformaRouteRouteChildren,
+  )
 
 interface LayoutOrgSlugRouteChildren {
   LayoutOrgSlugMiembrosRoute: typeof LayoutOrgSlugMiembrosRoute
   LayoutOrgSlugIndexRoute: typeof LayoutOrgSlugIndexRoute
+  LayoutOrgSlugPersonasPersonIdRoute: typeof LayoutOrgSlugPersonasPersonIdRoute
+  LayoutOrgSlugPersonasIndexRoute: typeof LayoutOrgSlugPersonasIndexRoute
 }
 
 const LayoutOrgSlugRouteChildren: LayoutOrgSlugRouteChildren = {
   LayoutOrgSlugMiembrosRoute: LayoutOrgSlugMiembrosRoute,
   LayoutOrgSlugIndexRoute: LayoutOrgSlugIndexRoute,
+  LayoutOrgSlugPersonasPersonIdRoute: LayoutOrgSlugPersonasPersonIdRoute,
+  LayoutOrgSlugPersonasIndexRoute: LayoutOrgSlugPersonasIndexRoute,
 }
 
 const LayoutOrgSlugRouteWithChildren = LayoutOrgSlugRoute._addFileChildren(
@@ -276,17 +394,17 @@ const LayoutOrgSlugRouteWithChildren = LayoutOrgSlugRoute._addFileChildren(
 )
 
 interface LayoutRouteChildren {
+  LayoutPlataformaRouteRoute: typeof LayoutPlataformaRouteRouteWithChildren
   LayoutOrgSlugRoute: typeof LayoutOrgSlugRouteWithChildren
   LayoutAdminRoute: typeof LayoutAdminRoute
-  LayoutPlataformaRoute: typeof LayoutPlataformaRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
+  LayoutPlataformaRouteRoute: LayoutPlataformaRouteRouteWithChildren,
   LayoutOrgSlugRoute: LayoutOrgSlugRouteWithChildren,
   LayoutAdminRoute: LayoutAdminRoute,
-  LayoutPlataformaRoute: LayoutPlataformaRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }
