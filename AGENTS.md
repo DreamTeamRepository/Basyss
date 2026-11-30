@@ -15,7 +15,10 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
 
 - Frontend: pnpm (nunca npm, yarn ni bun; ver ADR 0001). Dependencias nuevas con versión exacta (`pnpm add -E`) y al
   menos 7 días publicadas (`minimumReleaseAge` en `pnpm-workspace.yaml`).
-- Backend: uv, desde `backend/` (`uv sync`, `uv run fastapi dev`, `uv run bash scripts/test.sh`).
+- Backend: uv, desde `backend/` (`uv sync`, `uv run fastapi dev`, `uv run bash scripts/test.sh`). Los tests usan su
+  propia base (`<base>_test`, la recrean en cada corrida) y el CI exige 90 % de cobertura.
+- Estructura del backend: modelos en `app/models/` (un archivo por área), lógica en `app/services/` (lanza los errores
+  de `app/errors.py`, que `app/main.py` traduce a HTTP) y rutas finas en `app/api/routes/`.
 - Después de cambiar modelos o rutas del backend, regenerá el cliente del frontend con `bash scripts/generate-client.sh`:
   `frontend/src/client/` es generado y no se edita a mano.
 - Cambios en modelos de la base: siempre con una migración de Alembic.
@@ -30,8 +33,10 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
 - Las funciones que dependen del plan de la organización se consultan contra el plan, nunca con condiciones sueltas en
   las pantallas.
 - Fotos y escudos van a DigitalOcean Spaces, no al disco del servidor. Las fotos de menores no se muestran en público.
-- Todo dato de un torneo pertenece a una organización. El acceso pasa siempre por la dependencia que resuelve la
-  organización y el rol (ADR 0003), y cada recurso nuevo lleva un test de acceso cruzado entre organizaciones.
+- Todo dato de un torneo pertenece a una organización. Las rutas van bajo `/orgs/{org_slug}` y dependen de
+  `OrgContextDep`, `require_org_roles(...)` o `require_feature(...)` (`app/api/deps.py`, ADR 0003); los servicios
+  reciben la organización del contexto y nunca confían en un id de otra. Cada recurso nuevo lleva un test de acceso
+  cruzado entre organizaciones (ver `tests/api/routes/test_organizations.py`).
 - Las jugadas son append-only: nunca se editan ni se borran. Corregir es cargar una anulación o un reemplazo. Cada
   jugada lleva un ID generado en el dispositivo y crearla es idempotente (ADR 0004 y 0009).
 - El código va en inglés y la interfaz en español rioplatense. Equivalencias con el glosario:

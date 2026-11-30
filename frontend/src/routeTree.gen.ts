@@ -10,15 +10,25 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
+import { Route as LayoutOrgSlugRouteImport } from './routes/_layout/$orgSlug'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
+import { Route as LayoutPlataformaRouteImport } from './routes/_layout/plataforma'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutOrgSlugIndexRouteImport } from './routes/_layout/$orgSlug/index'
+import { Route as LayoutOrgSlugMiembrosRouteImport } from './routes/_layout/$orgSlug/miembros'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitacionRoute = InvitacionRouteImport.update({
+  id: '/invitacion',
+  path: '/invitacion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -41,9 +51,19 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutOrgSlugRoute = LayoutOrgSlugRouteImport.update({
+  id: '/$orgSlug',
+  path: '/$orgSlug',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutAdminRoute = LayoutAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutPlataformaRoute = LayoutPlataformaRouteImport.update({
+  id: '/plataforma',
+  path: '/plataforma',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
@@ -51,63 +71,102 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutOrgSlugIndexRoute = LayoutOrgSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LayoutOrgSlugRoute,
+} as any)
+const LayoutOrgSlugMiembrosRoute = LayoutOrgSlugMiembrosRouteImport.update({
+  id: '/miembros',
+  path: '/miembros',
+  getParentRoute: () => LayoutOrgSlugRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/$orgSlug': typeof LayoutOrgSlugRouteWithChildren
   '/admin': typeof LayoutAdminRoute
+  '/plataforma': typeof LayoutPlataformaRoute
   '/settings': typeof LayoutSettingsRoute
+  '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
+  '/$orgSlug/': typeof LayoutOrgSlugIndexRoute
 }
 export interface FileRoutesByTo {
+  '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof LayoutAdminRoute
+  '/plataforma': typeof LayoutPlataformaRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
+  '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
+  '/$orgSlug': typeof LayoutOrgSlugIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_layout/$orgSlug': typeof LayoutOrgSlugRouteWithChildren
   '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/plataforma': typeof LayoutPlataformaRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
+  '/_layout/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
+  '/_layout/$orgSlug/': typeof LayoutOrgSlugIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/invitacion'
     | '/login'
     | '/recover-password'
     | '/reset-password'
+    | '/$orgSlug'
     | '/admin'
+    | '/plataforma'
     | '/settings'
+    | '/$orgSlug/miembros'
+    | '/$orgSlug/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/invitacion'
     | '/login'
     | '/recover-password'
     | '/reset-password'
     | '/admin'
+    | '/plataforma'
     | '/settings'
     | '/'
+    | '/$orgSlug/miembros'
+    | '/$orgSlug'
   id:
     | '__root__'
     | '/_layout'
+    | '/invitacion'
     | '/login'
     | '/recover-password'
     | '/reset-password'
+    | '/_layout/$orgSlug'
     | '/_layout/admin'
+    | '/_layout/plataforma'
     | '/_layout/settings'
     | '/_layout/'
+    | '/_layout/$orgSlug/miembros'
+    | '/_layout/$orgSlug/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  InvitacionRoute: typeof InvitacionRoute
   LoginRoute: typeof LoginRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -120,6 +179,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitacion': {
+      id: '/invitacion'
+      path: '/invitacion'
+      fullPath: '/invitacion'
+      preLoaderRoute: typeof InvitacionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -150,11 +216,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutIndexRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/$orgSlug': {
+      id: '/_layout/$orgSlug'
+      path: '/$orgSlug'
+      fullPath: '/$orgSlug'
+      preLoaderRoute: typeof LayoutOrgSlugRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/admin': {
       id: '/_layout/admin'
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof LayoutAdminRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/plataforma': {
+      id: '/_layout/plataforma'
+      path: '/plataforma'
+      fullPath: '/plataforma'
+      preLoaderRoute: typeof LayoutPlataformaRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/settings': {
@@ -164,17 +244,49 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/$orgSlug/': {
+      id: '/_layout/$orgSlug/'
+      path: '/'
+      fullPath: '/$orgSlug/'
+      preLoaderRoute: typeof LayoutOrgSlugIndexRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
+    '/_layout/$orgSlug/miembros': {
+      id: '/_layout/$orgSlug/miembros'
+      path: '/miembros'
+      fullPath: '/$orgSlug/miembros'
+      preLoaderRoute: typeof LayoutOrgSlugMiembrosRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
   }
 }
 
+interface LayoutOrgSlugRouteChildren {
+  LayoutOrgSlugMiembrosRoute: typeof LayoutOrgSlugMiembrosRoute
+  LayoutOrgSlugIndexRoute: typeof LayoutOrgSlugIndexRoute
+}
+
+const LayoutOrgSlugRouteChildren: LayoutOrgSlugRouteChildren = {
+  LayoutOrgSlugMiembrosRoute: LayoutOrgSlugMiembrosRoute,
+  LayoutOrgSlugIndexRoute: LayoutOrgSlugIndexRoute,
+}
+
+const LayoutOrgSlugRouteWithChildren = LayoutOrgSlugRoute._addFileChildren(
+  LayoutOrgSlugRouteChildren,
+)
+
 interface LayoutRouteChildren {
+  LayoutOrgSlugRoute: typeof LayoutOrgSlugRouteWithChildren
   LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutPlataformaRoute: typeof LayoutPlataformaRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
+  LayoutOrgSlugRoute: LayoutOrgSlugRouteWithChildren,
   LayoutAdminRoute: LayoutAdminRoute,
+  LayoutPlataformaRoute: LayoutPlataformaRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }
@@ -184,6 +296,7 @@ const LayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  InvitacionRoute: InvitacionRoute,
   LoginRoute: LoginRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,

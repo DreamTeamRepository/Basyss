@@ -1,0 +1,53 @@
+import { Link as RouterLink } from "@tanstack/react-router"
+import type { ColumnDef } from "@tanstack/react-table"
+
+import type { OrganizationPublic } from "@/client"
+import type { DataTableFeatures } from "@/components/Common/DataTable"
+import { Badge } from "@/components/ui/badge"
+import ToggleOrganization from "./ToggleOrganization"
+
+export const columns: ColumnDef<DataTableFeatures, OrganizationPublic>[] = [
+  {
+    accessorKey: "name",
+    header: "Nombre",
+    cell: ({ row }) => (
+      <RouterLink
+        to="/$orgSlug"
+        params={{ orgSlug: row.original.slug }}
+        className="font-medium underline-offset-4 hover:underline"
+      >
+        {row.original.name}
+      </RouterLink>
+    ),
+  },
+  {
+    accessorKey: "slug",
+    header: "Identificador",
+    cell: ({ row }) => (
+      <span className="text-muted-foreground">/{row.original.slug}</span>
+    ),
+  },
+  {
+    id: "plan",
+    header: "Plan",
+    cell: ({ row }) => row.original.plan.name,
+  },
+  {
+    accessorKey: "is_active",
+    header: "Estado",
+    cell: ({ row }) => (
+      <Badge variant={row.original.is_active ? "default" : "outline"}>
+        {row.original.is_active ? "Activa" : "Inactiva"}
+      </Badge>
+    ),
+  },
+  {
+    id: "actions",
+    header: () => <span className="sr-only">Acciones</span>,
+    cell: ({ row }) => (
+      <div className="flex justify-end">
+        <ToggleOrganization organization={row.original} />
+      </div>
+    ),
+  },
+]

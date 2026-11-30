@@ -33,9 +33,11 @@ En Windows:
 - Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.
 - Si `pnpm` responde "pnpm is not installed for this Node.js version", está agarrando el shim de nvm: poné primero en
   el PATH la carpeta del pnpm de winget.
+- Si `uv run fastapi dev` se cae con `UnicodeEncodeError`, la consola no está en UTF-8: definí `PYTHONUTF8=1` y
+  `PYTHONIOENCODING=utf-8` antes de levantarlo.
 
-Ojo: los tests del backend usan la misma base `app` y al terminar borran los usuarios (comportamiento del template).
-Después de correrlos, `uv run bash scripts/prestart.sh` vuelve a crear el administrador.
+Los tests del backend usan su propia base (`app_test`), que borran y vuelven a crear en cada corrida: no tocan los
+datos de desarrollo.
 
 ## Local Development
 

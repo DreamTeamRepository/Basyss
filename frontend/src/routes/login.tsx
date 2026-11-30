@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import { safeRedirect } from "@/lib/redirect"
 
 const formSchema = z.object({
   username: z.email({ message: "El email no es válido" }),
@@ -32,12 +33,20 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>
 
+const searchSchema = z.object({
+  /** Ruta interna a la que volver después de ingresar. */
+  redirect: z.string().optional().catch(undefined),
+  /** Email con el que completar el formulario, por ejemplo desde una invitación. */
+  email: z.string().optional().catch(undefined),
+})
+
 export const Route = createFileRoute("/login")({
   component: Login,
-  beforeLoad: async () => {
+  validateSearch: searchSchema,
+  beforeLoad: async ({ search }) => {
     if (isLoggedIn()) {
       throw redirect({
-        to: "/",
+        href: safeRedirect(search.redirect) ?? "/",
       })
     }
   },
@@ -52,19 +61,23 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const { loginMutation } = useAuth()
+  const search = Route.useSearch()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     mode: "onBlur",
     criteriaMode: "all",
     defaultValues: {
-      username: "",
+      username: search.email ?? "",
       password: "",
     },
   })
 
   const onSubmit = (data: FormData) => {
     if (loginMutation.isPending) return
-    loginMutation.mutate(data)
+    loginMutation.mutate({
+      ...data,
+      redirectTo: safeRedirect(search.redirect),
+    })
   }
 
   return (

@@ -1,12 +1,10 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 
 from pydantic import EmailStr
 from sqlmodel import Field, SQLModel
 
-
-def get_datetime_utc() -> datetime:
-    return datetime.now(UTC)
+from app.models.common import get_datetime_utc
 
 
 # Shared properties

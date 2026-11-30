@@ -96,8 +96,23 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Cerrar sesión" }).click()
   await page.waitForURL("/login")
 
+  // Sin sesión, una ruta protegida lleva al login recordando a dónde volver.
   await page.goto("/settings")
-  await page.waitForURL("/login")
+  await page.waitForURL("/login?redirect=%2Fsettings")
+})
+
+test("After logging in, returns to the protected route", async ({ page }) => {
+  await page.goto("/login?redirect=%2Fsettings")
+  await fillForm(page, firstSuperuser, firstSuperuserPassword)
+  await page.getByRole("button", { name: "Ingresar" }).click()
+  await page.waitForURL("/settings")
+})
+
+test("Ignores external redirects after logging in", async ({ page }) => {
+  await page.goto("/login?redirect=%2F%2Fevil.example.com")
+  await fillForm(page, firstSuperuser, firstSuperuserPassword)
+  await page.getByRole("button", { name: "Ingresar" }).click()
+  await page.waitForURL("/")
 })
 
 test("Redirects to /login when token is wrong", async ({ page }) => {

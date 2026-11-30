@@ -102,6 +102,37 @@ def generate_new_account_email(
     return EmailData(html_content=html_content, subject=subject)
 
 
+ROLE_LABELS = {
+    "org_admin": "administrador",
+    "scorekeeper": "planillero",
+    "delegate": "delegado",
+    "coach": "entrenador",
+    "referee": "árbitro",
+    "player": "jugador",
+}
+
+
+def generate_invitation_email(
+    email_to: str, organization_name: str, role: str, token: str
+) -> EmailData:
+    project_name = settings.PROJECT_NAME
+    role_label = ROLE_LABELS.get(role, role)
+    subject = f"{project_name} - Te invitaron a {organization_name}"
+    link = f"{settings.FRONTEND_HOST}/invitacion?token={token}"
+    html_content = render_email_template(
+        template_name="invitation.html",
+        context={
+            "project_name": project_name,
+            "organization_name": organization_name,
+            "role": role_label,
+            "email": email_to,
+            "link": link,
+            "valid_days": settings.INVITATION_EXPIRE_DAYS,
+        },
+    )
+    return EmailData(html_content=html_content, subject=subject)
+
+
 def generate_password_reset_token(email: str) -> str:
     delta = timedelta(hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS)
     now = datetime.now(UTC)

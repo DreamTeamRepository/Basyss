@@ -1,0 +1,367 @@
+"""Organizaciones, membresías e invitaciones (ADR 0003)."""
+
+import hashlib
+import secrets
+import uuid
+from datetime import timedelta
+
+from sqlmodel import Session, col, func, select
+
+from app import crud
+from app.core.config import settings
+from app.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
+from app.models import (
+    Invitation,
+    InvitationAccept,
+    InvitationPreview,
+    InvitationPublic,
+    InvitationStatus,
+    MemberPublic,
+    Membership,
+    MyOrganization,
+    Organization,
+    OrganizationCreate,
+    OrganizationPlatformUpdate,
+    OrganizationPublic,
+    OrganizationUpdate,
+    OrgRole,
+    Plan,
+    PlanPublic,
+    User,
+    UserCreate,
+    get_datetime_utc,
+)
+from app.utils import generate_invitation_email, send_email
+
+# --- Organizaciones ---------------------------------------------------------------
+
+
+def _get_plan_by_code(session: Session, code: str) -> Plan:
+    plan = session.exec(select(Plan).where(Plan.code == code)).first()
+    if not plan:
+        raise NotFoundError("Ese plan no existe")
+    return plan
+
+
+def to_public(session: Session, organization: Organization) -> OrganizationPublic:
+    plan = session.get(Plan, organization.plan_id)
+    assert plan
+    return OrganizationPublic(
+        id=organization.id,
+        name=organization.name,
+        slug=organization.slug,
+        is_active=organization.is_active,
+        created_at=organization.created_at,
+        plan=PlanPublic.model_validate(plan, from_attributes=True),
+    )
+
+
+def create_organization(
+    session: Session, data: OrganizationCreate, created_by: User
+) -> Organization:
+    if session.exec(select(Organization).where(Organization.slug == data.slug)).first():
+        raise ConflictError("Ya hay una organización con ese identificador")
+    plan = _get_plan_by_code(session, data.plan_code)
+    organization = Organization(name=data.name, slug=data.slug, plan_id=plan.id)
+    session.add(organization)
+    session.commit()
+    session.refresh(organization)
+    if data.admin_email:
+        invite(
+            session,
+            organization=organization,
+            email=str(data.admin_email),
+            role=OrgRole.ORG_ADMIN,
+            invited_by=created_by,
+        )
+    return organization
+
+
+def update_organization(
+    session: Session,
+    organization: Organization,
+    data: OrganizationUpdate | OrganizationPlatformUpdate,
+) -> Organization:
+    if data.name is not None:
+        organization.name = data.name
+    if isinstance(data, OrganizationPlatformUpdate):
+        if data.plan_code is not None:
+            organization.plan_id = _get_plan_by_code(session, data.plan_code).id
+        if data.is_active is not None:
+            organization.is_active = data.is_active
+    session.add(organization)
+    session.commit()
+    session.refresh(organization)
+    return organization
+
+
+def list_organizations(
+    session: Session, skip: int = 0, limit: int = 100
+) -> tuple[list[Organization], int]:
+    count = session.exec(select(func.count()).select_from(Organization)).one()
+    organizations = session.exec(
+        select(Organization).order_by(col(Organization.name)).offset(skip).limit(limit)
+    ).all()
+    return list(organizations), count
+
+
+def my_organizations(session: Session, user: User) -> list[MyOrganization]:
+    """Las organizaciones del usuario con sus roles. El administrador de la plataforma
+    ve todas las activas."""
+    rows = session.exec(
+        select(Membership.organization_id, Membership.role).where(
+            Membership.user_id == user.id
+        )
+    ).all()
+    roles: dict[uuid.UUID, list[OrgRole]] = {}
+    for organization_id, role in rows:
+        roles.setdefault(organization_id, []).append(OrgRole(role))
+
+    query = select(Organization).where(col(Organization.is_active))
+    if not user.is_superuser:
+        query = query.where(col(Organization.id).in_(roles.keys()))
+    organizations = session.exec(query.order_by(col(Organization.name))).all()
+    return [
+        MyOrganization(
+            **to_public(session, organization).model_dump(),
+            roles=sorted(roles.get(organization.id, [])),
+        )
+        for organization in organizations
+    ]
+
+
+# --- Miembros -----------------------------------------------------------------------
+
+
+def list_members(session: Session, organization: Organization) -> list[MemberPublic]:
+    rows = session.exec(
+        select(Membership, User)
+        .join(User, col(User.id) == col(Membership.user_id))
+        .where(Membership.organization_id == organization.id)
+        .order_by(col(User.email), col(Membership.role))
+    ).all()
+    return [
+        MemberPublic(
+            membership_id=membership.id,
+            user_id=user.id,
+            email=user.email,
+            full_name=user.full_name,
+            role=membership.role,
+            created_at=membership.created_at,
+        )
+        for membership, user in rows
+    ]
+
+
+def remove_member(
+    session: Session, organization: Organization, membership_id: uuid.UUID
+) -> None:
+    membership = session.get(Membership, membership_id)
+    if not membership or membership.organization_id != organization.id:
+        raise NotFoundError("Ese miembro no existe")
+    if membership.role == OrgRole.ORG_ADMIN:
+        admins = session.exec(
+            select(func.count())
+            .select_from(Membership)
+            .where(
+                Membership.organization_id == organization.id,
+                Membership.role == OrgRole.ORG_ADMIN,
+            )
+        ).one()
+        if admins <= 1:
+            raise ConflictError(
+                "La organización tiene que tener al menos un administrador"
+            )
+    session.delete(membership)
+    session.commit()
+
+
+def add_membership(
+    session: Session, *, organization: Organization, user: User, role: OrgRole
+) -> Membership:
+    existing = session.exec(
+        select(Membership).where(
+            Membership.organization_id == organization.id,
+            Membership.user_id == user.id,
+            Membership.role == role,
+        )
+    ).first()
+    if existing:
+        return existing
+    membership = Membership(organization_id=organization.id, user_id=user.id, role=role)
+    session.add(membership)
+    session.commit()
+    session.refresh(membership)
+    return membership
+
+
+# --- Invitaciones -----------------------------------------------------------------
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def invitation_public(invitation: Invitation) -> InvitationPublic:
+    return InvitationPublic(
+        id=invitation.id,
+        email=invitation.email,
+        role=invitation.role,
+        status=invitation.status(get_datetime_utc()),
+        created_at=invitation.created_at,
+        expires_at=invitation.expires_at,
+    )
+
+
+def invite(
+    session: Session,
+    *,
+    organization: Organization,
+    email: str,
+    role: OrgRole,
+    invited_by: User,
+) -> tuple[Invitation, str]:
+    """Crea la invitación y manda el email. Devuelve la invitación y el token en claro,
+    que solo viaja en el link del email."""
+    email = email.lower()
+    user = crud.get_user_by_email(session=session, email=email)
+    if (
+        user
+        and session.exec(
+            select(Membership).where(
+                Membership.organization_id == organization.id,
+                Membership.user_id == user.id,
+                Membership.role == role,
+            )
+        ).first()
+    ):
+        raise ConflictError("Esa persona ya tiene ese rol en la organización")
+
+    now = get_datetime_utc()
+    # Reenviar reemplaza a la invitación pendiente anterior del mismo email y rol.
+    for previous in session.exec(
+        select(Invitation).where(
+            Invitation.organization_id == organization.id,
+            Invitation.email == email,
+            Invitation.role == role,
+            col(Invitation.accepted_at).is_(None),
+            col(Invitation.revoked_at).is_(None),
+        )
+    ).all():
+        previous.revoked_at = now
+        session.add(previous)
+
+    token = secrets.token_urlsafe(32)
+    invitation = Invitation(
+        organization_id=organization.id,
+        email=email,
+        role=role,
+        token_hash=_hash_token(token),
+        invited_by_id=invited_by.id,
+        expires_at=now + timedelta(days=settings.INVITATION_EXPIRE_DAYS),
+    )
+    session.add(invitation)
+    session.commit()
+    session.refresh(invitation)
+
+    if settings.emails_enabled:
+        email_data = generate_invitation_email(
+            email_to=email,
+            organization_name=organization.name,
+            role=role,
+            token=token,
+        )
+        send_email(
+            email_to=email,
+            subject=email_data.subject,
+            html_content=email_data.html_content,
+        )
+    return invitation, token
+
+
+def list_invitations(session: Session, organization: Organization) -> list[Invitation]:
+    return list(
+        session.exec(
+            select(Invitation)
+            .where(Invitation.organization_id == organization.id)
+            .order_by(col(Invitation.created_at).desc())
+        ).all()
+    )
+
+
+def revoke_invitation(
+    session: Session, organization: Organization, invitation_id: uuid.UUID
+) -> None:
+    invitation = session.get(Invitation, invitation_id)
+    if not invitation or invitation.organization_id != organization.id:
+        raise NotFoundError("Esa invitación no existe")
+    if invitation.status(get_datetime_utc()) != InvitationStatus.PENDING:
+        raise ConflictError("La invitación ya no está pendiente")
+    invitation.revoked_at = get_datetime_utc()
+    session.add(invitation)
+    session.commit()
+
+
+def _get_invitation_by_token(session: Session, token: str) -> Invitation:
+    invitation = session.exec(
+        select(Invitation).where(Invitation.token_hash == _hash_token(token))
+    ).first()
+    if not invitation:
+        raise NotFoundError("La invitación no existe")
+    return invitation
+
+
+def preview_invitation(session: Session, token: str) -> InvitationPreview:
+    invitation = _get_invitation_by_token(session, token)
+    organization = session.get(Organization, invitation.organization_id)
+    assert organization
+    return InvitationPreview(
+        organization_name=organization.name,
+        organization_slug=organization.slug,
+        email=invitation.email,
+        role=invitation.role,
+        status=invitation.status(get_datetime_utc()),
+        user_exists=crud.get_user_by_email(session=session, email=invitation.email)
+        is not None,
+    )
+
+
+def accept_invitation(
+    session: Session, token: str, data: InvitationAccept, current_user: User | None
+) -> User:
+    """Acepta la invitación y devuelve el usuario que queda como miembro.
+
+    - Si el email ya tiene cuenta, hay que estar logueado con esa cuenta.
+    - Si no, se crea la cuenta con el nombre y la contraseña que se mandan.
+    """
+    invitation = _get_invitation_by_token(session, token)
+    if invitation.status(get_datetime_utc()) != InvitationStatus.PENDING:
+        raise DomainError("La invitación ya no es válida")
+    organization = session.get(Organization, invitation.organization_id)
+    assert organization
+
+    user = crud.get_user_by_email(session=session, email=invitation.email)
+    if user:
+        if not current_user or current_user.id != user.id:
+            raise ForbiddenError(
+                f"Ingresá con {invitation.email} para aceptar la invitación"
+            )
+    else:
+        if not data.full_name or not data.password:
+            raise DomainError(
+                "Completá tu nombre y una contraseña para crear la cuenta"
+            )
+        user = crud.create_user(
+            session=session,
+            user_create=UserCreate(
+                email=invitation.email,
+                full_name=data.full_name,
+                password=data.password,
+            ),
+        )
+
+    add_membership(session, organization=organization, user=user, role=invitation.role)
+    invitation.accepted_at = get_datetime_utc()
+    session.add(invitation)
+    session.commit()
+    return user

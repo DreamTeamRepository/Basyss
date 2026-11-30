@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     PROJECT_NAME: str
     SENTRY_DSN: HttpUrl | None = None
     DATABASE_URL: PostgresDsn
+    # Con TESTING=1 (lo pone tests/conftest.py) se usa una base aparte, "<base>_test",
+    # que los tests recrean en cada corrida sin tocar la de desarrollo.
+    TESTING: bool = False
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
@@ -38,6 +41,16 @@ class Settings(BaseSettings):
             if database_url.startswith(scheme):
                 return database_url.replace(scheme, "postgresql+psycopg://", 1)
         return database_url
+
+    @model_validator(mode="after")
+    def _use_test_database(self) -> Self:
+        if self.TESTING:
+            base, _, name = str(self.DATABASE_URL).rpartition("/")
+            if not name.endswith("_test"):
+                self.DATABASE_URL = PostgresDsn(f"{base}/{name}_test")
+        return self
+
+    INVITATION_EXPIRE_DAYS: int = 7
 
     SMTP_TLS: bool = True
     SMTP_SSL: bool = False

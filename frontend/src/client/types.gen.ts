@@ -35,6 +35,13 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * Feature
+ *
+ * Funciones que un plan puede habilitar.
+ */
+export type Feature = 'public_site' | 'player_stats' | 'live' | 'advanced_stats';
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -45,6 +52,141 @@ export type HTTPValidationError = {
 };
 
 /**
+ * InvitationAccept
+ */
+export type InvitationAccept = {
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Password
+     */
+    password?: string | null;
+};
+
+/**
+ * InvitationCreate
+ */
+export type InvitationCreate = {
+    /**
+     * Email
+     */
+    email: string;
+    role: OrgRole;
+};
+
+/**
+ * InvitationPreview
+ *
+ * Lo que ve quien abre el link de una invitación, antes de aceptarla.
+ */
+export type InvitationPreview = {
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Email
+     */
+    email: string;
+    role: OrgRole;
+    status: InvitationStatus;
+    /**
+     * User Exists
+     */
+    user_exists: boolean;
+};
+
+/**
+ * InvitationPublic
+ */
+export type InvitationPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Email
+     */
+    email: string;
+    role: OrgRole;
+    status: InvitationStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+};
+
+/**
+ * InvitationStatus
+ */
+export type InvitationStatus = 'pending' | 'accepted' | 'revoked' | 'expired';
+
+/**
+ * InvitationsPublic
+ */
+export type InvitationsPublic = {
+    /**
+     * Data
+     */
+    data: Array<InvitationPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * MemberPublic
+ */
+export type MemberPublic = {
+    /**
+     * Membership Id
+     */
+    membership_id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Full Name
+     */
+    full_name: string | null;
+    role: OrgRole;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * MembersPublic
+ */
+export type MembersPublic = {
+    /**
+     * Data
+     */
+    data: Array<MemberPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -52,6 +194,39 @@ export type Message = {
      * Message
      */
     message: string;
+};
+
+/**
+ * MyOrganization
+ *
+ * Una organización vista por el usuario actual, con sus roles en ella.
+ */
+export type MyOrganization = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    plan: PlanPublic;
+    /**
+     * Roles
+     */
+    roles: Array<OrgRole>;
 };
 
 /**
@@ -66,6 +241,120 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * OrgRole
+ */
+export type OrgRole = 'org_admin' | 'scorekeeper' | 'delegate' | 'coach' | 'referee' | 'player';
+
+/**
+ * OrganizationCreate
+ */
+export type OrganizationCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Plan Code
+     */
+    plan_code?: string;
+    /**
+     * Admin Email
+     */
+    admin_email?: string | null;
+};
+
+/**
+ * OrganizationPlatformUpdate
+ */
+export type OrganizationPlatformUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Plan Code
+     */
+    plan_code?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+};
+
+/**
+ * OrganizationPublic
+ */
+export type OrganizationPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    plan: PlanPublic;
+};
+
+/**
+ * OrganizationUpdate
+ */
+export type OrganizationUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+};
+
+/**
+ * OrganizationsPublic
+ */
+export type OrganizationsPublic = {
+    /**
+     * Data
+     */
+    data: Array<OrganizationPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * PlanPublic
+ */
+export type PlanPublic = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Features
+     */
+    features: Array<Feature>;
 };
 
 /**
@@ -382,6 +671,24 @@ export type loginRecoverPasswordHtmlContentResponses = {
 
 export type loginRecoverPasswordHtmlContentResponse = loginRecoverPasswordHtmlContentResponses[keyof loginRecoverPasswordHtmlContentResponses];
 
+export type usersReadMyOrganizationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/organizations';
+};
+
+export type usersReadMyOrganizationsResponses = {
+    /**
+     * Response Users-Read My Organizations
+     *
+     * Successful Response
+     */
+    200: Array<MyOrganization>;
+};
+
+export type usersReadMyOrganizationsResponse = usersReadMyOrganizationsResponses[keyof usersReadMyOrganizationsResponses];
+
 export type usersReadUsersData = {
     body?: never;
     path?: never;
@@ -660,6 +967,373 @@ export type utilsHealthCheckResponses = {
 };
 
 export type utilsHealthCheckResponse = utilsHealthCheckResponses[keyof utilsHealthCheckResponses];
+
+export type organizationsReadOrganizationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/organizations/';
+};
+
+export type organizationsReadOrganizationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsReadOrganizationsError = organizationsReadOrganizationsErrors[keyof organizationsReadOrganizationsErrors];
+
+export type organizationsReadOrganizationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationsPublic;
+};
+
+export type organizationsReadOrganizationsResponse = organizationsReadOrganizationsResponses[keyof organizationsReadOrganizationsResponses];
+
+export type organizationsCreateOrganizationData = {
+    body: OrganizationCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organizations/';
+};
+
+export type organizationsCreateOrganizationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsCreateOrganizationError = organizationsCreateOrganizationErrors[keyof organizationsCreateOrganizationErrors];
+
+export type organizationsCreateOrganizationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationPublic;
+};
+
+export type organizationsCreateOrganizationResponse = organizationsCreateOrganizationResponses[keyof organizationsCreateOrganizationResponses];
+
+export type organizationsUpdateOrganizationPlatformData = {
+    body: OrganizationPlatformUpdate;
+    path: {
+        /**
+         * Organization Id
+         */
+        organization_id: string;
+    };
+    query?: never;
+    url: '/api/v1/organizations/{organization_id}';
+};
+
+export type organizationsUpdateOrganizationPlatformErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type organizationsUpdateOrganizationPlatformError = organizationsUpdateOrganizationPlatformErrors[keyof organizationsUpdateOrganizationPlatformErrors];
+
+export type organizationsUpdateOrganizationPlatformResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationPublic;
+};
+
+export type organizationsUpdateOrganizationPlatformResponse = organizationsUpdateOrganizationPlatformResponses[keyof organizationsUpdateOrganizationPlatformResponses];
+
+export type orgsReadOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}';
+};
+
+export type orgsReadOrganizationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsReadOrganizationError = orgsReadOrganizationErrors[keyof orgsReadOrganizationErrors];
+
+export type orgsReadOrganizationResponses = {
+    /**
+     * Successful Response
+     */
+    200: MyOrganization;
+};
+
+export type orgsReadOrganizationResponse = orgsReadOrganizationResponses[keyof orgsReadOrganizationResponses];
+
+export type orgsUpdateOrganizationData = {
+    body: OrganizationUpdate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}';
+};
+
+export type orgsUpdateOrganizationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsUpdateOrganizationError = orgsUpdateOrganizationErrors[keyof orgsUpdateOrganizationErrors];
+
+export type orgsUpdateOrganizationResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrganizationPublic;
+};
+
+export type orgsUpdateOrganizationResponse = orgsUpdateOrganizationResponses[keyof orgsUpdateOrganizationResponses];
+
+export type orgsReadMembersData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/members';
+};
+
+export type orgsReadMembersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsReadMembersError = orgsReadMembersErrors[keyof orgsReadMembersErrors];
+
+export type orgsReadMembersResponses = {
+    /**
+     * Successful Response
+     */
+    200: MembersPublic;
+};
+
+export type orgsReadMembersResponse = orgsReadMembersResponses[keyof orgsReadMembersResponses];
+
+export type orgsDeleteMemberData = {
+    body?: never;
+    path: {
+        /**
+         * Membership Id
+         */
+        membership_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/members/{membership_id}';
+};
+
+export type orgsDeleteMemberErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsDeleteMemberError = orgsDeleteMemberErrors[keyof orgsDeleteMemberErrors];
+
+export type orgsDeleteMemberResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type orgsDeleteMemberResponse = orgsDeleteMemberResponses[keyof orgsDeleteMemberResponses];
+
+export type orgsReadInvitationsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/invitations';
+};
+
+export type orgsReadInvitationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsReadInvitationsError = orgsReadInvitationsErrors[keyof orgsReadInvitationsErrors];
+
+export type orgsReadInvitationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvitationsPublic;
+};
+
+export type orgsReadInvitationsResponse = orgsReadInvitationsResponses[keyof orgsReadInvitationsResponses];
+
+export type orgsCreateInvitationData = {
+    body: InvitationCreate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/invitations';
+};
+
+export type orgsCreateInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsCreateInvitationError = orgsCreateInvitationErrors[keyof orgsCreateInvitationErrors];
+
+export type orgsCreateInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvitationPublic;
+};
+
+export type orgsCreateInvitationResponse = orgsCreateInvitationResponses[keyof orgsCreateInvitationResponses];
+
+export type orgsDeleteInvitationData = {
+    body?: never;
+    path: {
+        /**
+         * Invitation Id
+         */
+        invitation_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/invitations/{invitation_id}';
+};
+
+export type orgsDeleteInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsDeleteInvitationError = orgsDeleteInvitationErrors[keyof orgsDeleteInvitationErrors];
+
+export type orgsDeleteInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type orgsDeleteInvitationResponse = orgsDeleteInvitationResponses[keyof orgsDeleteInvitationResponses];
+
+export type invitationsReadInvitationData = {
+    body?: never;
+    path: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    query?: never;
+    url: '/api/v1/invitations/{token}';
+};
+
+export type invitationsReadInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type invitationsReadInvitationError = invitationsReadInvitationErrors[keyof invitationsReadInvitationErrors];
+
+export type invitationsReadInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvitationPreview;
+};
+
+export type invitationsReadInvitationResponse = invitationsReadInvitationResponses[keyof invitationsReadInvitationResponses];
+
+export type invitationsAcceptInvitationData = {
+    body: InvitationAccept;
+    path: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    query?: never;
+    url: '/api/v1/invitations/{token}/accept';
+};
+
+export type invitationsAcceptInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type invitationsAcceptInvitationError = invitationsAcceptInvitationErrors[keyof invitationsAcceptInvitationErrors];
+
+export type invitationsAcceptInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    200: Token;
+};
+
+export type invitationsAcceptInvitationResponse = invitationsAcceptInvitationResponses[keyof invitationsAcceptInvitationResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
