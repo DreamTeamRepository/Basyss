@@ -9,9 +9,18 @@ partidos jugada por jugada y el público consulta resultados, planillas, tablas 
 La entidad que organiza torneos (una liga, una asociación, un club) y es dueña de todos sus datos.
 _Evitar_: tenant, cliente, cuenta
 
+**Temporada**:
+El período en que una organización agrupa sus torneos, por ejemplo 2027.
+_Evitar_: año, ciclo
+
 **Torneo**:
-Una competencia de una organización, con equipos inscriptos, un reglamento y una o más fases.
+Una competencia de una organización dentro de una temporada, para una categoría, con equipos inscriptos, un reglamento
+y una o más fases. Ejemplo: Apertura 2027 U17 masculino.
 _Evitar_: campeonato, copa, liga (cuando se habla de la competencia)
+
+**Categoría**:
+La división de un torneo por edad, nivel y rama, por ejemplo U13 femenino o Primera masculino.
+_Evitar_: división, serie
 
 **Fase**:
 Una etapa de un torneo con su propio formato: de liga (todos contra todos) o de playoffs (cruces eliminatorios).
@@ -39,8 +48,23 @@ Los jugadores inscriptos en un equipo para un torneo.
 _Evitar_: roster, lista de buena fe
 
 **Partido**:
-Un encuentro entre dos equipos dentro de una fase de un torneo.
+Un encuentro entre dos equipos dentro de una fase de un torneo. Pasa por cuatro estados: programado, en juego,
+finalizado y cerrado.
 _Evitar_: juego, encuentro, match
+
+**Partido finalizado**:
+Un partido terminado en la cancha. Ya cuenta para la tabla y los líderes, y el planillero todavía puede corregir
+jugadas.
+_Evitar_: terminado, jugado
+
+**Partido cerrado**:
+Un partido cuyo resultado confirmó el administrador. Desde ahí solo el administrador corrige jugadas, y cada corrección
+queda registrada.
+_Evitar_: homologado, aprobado, oficializado
+
+**Carga**:
+El derecho de un único dispositivo a registrar las jugadas de un partido. Se puede pasar a otro dispositivo.
+_Evitar_: sesión, control
 
 **Reloj de juego**:
 El tiempo que queda en el cuarto, que el planillero arranca y frena como en la mesa. Cada jugada toma el tiempo del reloj.
