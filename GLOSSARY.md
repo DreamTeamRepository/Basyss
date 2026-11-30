@@ -224,8 +224,8 @@ Una cuenta para iniciar sesión. Puede estar vinculada a una persona.
 _Evitar_: cuenta, login
 
 **Membresía**:
-El vínculo de un usuario con una organización y el rol que cumple en ella. Un usuario puede tener membresías en varias
-organizaciones, con un rol distinto en cada una.
+El vínculo de un usuario con una organización en un rol. Un usuario puede tener varias membresías en la misma
+organización (por ejemplo, delegado y jugador) y en varias organizaciones.
 _Evitar_: pertenencia, acceso
 
 **Administrador de la plataforma**:
