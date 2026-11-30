@@ -1,4 +1,41 @@
-# FastAPI Project - Development
+# BasquetApp · Desarrollo
+
+## Windows sin Docker (el camino actual)
+
+Mientras la notebook no tenga la virtualización activada, Postgres y Mailpit corren instalados en Windows.
+
+Requisitos, todos instalables con `winget`:
+- PostgreSQL 18 (`PostgreSQL.PostgreSQL.18`), corriendo como servicio en el puerto 5432, usuario `postgres` y la
+  contraseña de `POSTGRES_PASSWORD` en `.env`.
+- Mailpit (`axllent.mailpit`).
+- uv (`astral-sh.uv`), que trae Python 3.14.
+- pnpm 10.28.1 (`pnpm.pnpm`) y Node 26.
+
+Primera vez, desde la raíz del repo:
+
+```bash
+psql -U postgres -h localhost -c "CREATE DATABASE app;"
+pnpm install
+cd backend && uv sync && uv run bash scripts/prestart.sh
+```
+
+Cada día, en terminales separadas:
+
+```bash
+mailpit                              # emails en http://localhost:8025
+cd backend && uv run fastapi dev     # API en http://localhost:8000
+pnpm dev                             # frontend en http://localhost:5173
+```
+
+Para los tests del backend: `cd backend && uv run bash scripts/test.sh`.
+
+En Windows:
+- Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.
+- Si `pnpm` responde "pnpm is not installed for this Node.js version", está agarrando el shim de nvm: poné primero en
+  el PATH la carpeta del pnpm de winget.
+
+Ojo: los tests del backend usan la misma base `app` y al terminar borran los usuarios (comportamiento del template).
+Después de correrlos, `uv run bash scripts/prestart.sh` vuelve a crear el administrador.
 
 ## Local Development
 

@@ -6,25 +6,3 @@ dev = [
 
 [tool.uv.workspace]
 members = ["backend"]
-
-[tool.typos.files]
-extend-exclude = [
-    "uv.lock",
-    "pnpm-lock.yaml",
-    "backend/coverage/",
-    "backend/htmlcov/",
-    "backend/app/frontend/",
-    "frontend/dist/",
-    "frontend/public/assets/images/",
-]
-
-[tool.typos.default]
-extend-ignore-re = [
-    # GitHub usernames in @mentions
-    "@[a-zA-Z0-9](?:-?[a-zA-Z0-9])*",
-    # Name of the package in the PR title
-    "Bump certifi ",
-]
-
-[tool.typos.default.extend-identifiers]
-alls = "alls"

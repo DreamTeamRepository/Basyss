@@ -17,16 +17,12 @@ repos:
             )$
       - id: trailing-whitespace
         exclude: ^frontend/src/client/.*
-  - repo: https://github.com/crate-ci/typos
-    rev: 7f9d0819ca1c008ade73f4b41fa9d258d48f605b # frozen: v1.51.1
-    hooks:
-      - id: typos
-        args: [--force-exclude]
   - repo: local
     hooks:
       - id: local-biome-check
         name: biome check
         entry: pnpm lint
+        pass_filenames: false
         language: system
         types: [text]
         files: ^frontend/
