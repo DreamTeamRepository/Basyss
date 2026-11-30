@@ -23,8 +23,13 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
 
 ## Convenciones
 
-- Las estadísticas se calculan a partir de las jugadas (ADR 0002). Cualquier total guardado es un derivado que se puede
-  reconstruir.
+- Las reglas de juego y de clasificación son las de FIBA salvo que el reglamento del torneo diga otra cosa (ADR 0008).
+  Ante la duda sobre una regla, la referencia es FIBA, no otra app.
+- Las estadísticas salen de lo que registró el nivel de detalle de cada partido (ADR 0002). Las proyecciones
+  (planilla, tabla, líderes) se reconstruyen desde cero y nunca se editan a mano.
+- Las funciones que dependen del plan de la organización se consultan contra el plan, nunca con condiciones sueltas en
+  las pantallas.
+- Fotos y escudos van a DigitalOcean Spaces, no al disco del servidor. Las fotos de menores no se muestran en público.
 - Todo dato de un torneo pertenece a una organización. El acceso pasa siempre por la dependencia que resuelve la
   organización y el rol (ADR 0003), y cada recurso nuevo lleva un test de acceso cruzado entre organizaciones.
 - Cada jugada lleva un ID generado en el dispositivo, y crearla es idempotente (ADR 0004).
@@ -32,12 +37,14 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
 
   | Glosario | Código |
   | --- | --- |
-  | Organización · Membresía · Usuario | `Organization` · `Membership` · `User` |
+  | Organización · Plan · Membresía · Usuario | `Organization` · `Plan` · `Membership` · `User` |
   | Persona · Documento · Consentimiento · Invitación · Fusión | `Person` · `IdDocument` · `GuardianConsent` · `Invitation` · `PersonMerge` |
   | Temporada · Torneo · Categoría · Fase · Reglamento | `Season` · `Tournament` · `Category` · `Stage` · `Ruleset` |
+  | Fecha · Cuadro · Reacomodo · Sede | `Round` · `Bracket` · `Reseeding` · `Venue` |
   | Equipo · Jugador · Inscripción · Plantel | `Team` · `Player` · `Registration` · `Roster` |
-  | Partido · Jugada · Reloj de juego · Carga | `Game` · `Play` · `GameClock` · `ScoringLease` |
+  | Partido · Alineación · Titulares · Jugada · Reloj de juego · Carga | `Game` · `Lineup` · `Starters` · `Play` · `GameClock` · `ScoringLease` |
   | Programado · En juego · Finalizado · Cerrado | `scheduled` · `live` · `final` · `closed` |
-  | Planilla · Tabla de posiciones · Líderes | `BoxScore` · `Standings` · `Leaders` |
+  | W.O. · Derrota por default · Nivel de detalle | `forfeit` · `default_loss` · `DetailLevel` (`play_by_play` · `box_score` · `result_only`) |
+  | Planilla · Valoración · MVP · Tabla de posiciones · Líderes | `BoxScore` · `Efficiency` · `Mvp` · `Standings` · `Leaders` |
   | Administrador de la plataforma · Administrador | `PlatformAdmin` · `OrgAdmin` |
-  | Planillero · Delegado · Entrenador | `Scorekeeper` · `Delegate` · `Coach` |
+  | Planillero · Delegado · Entrenador · Árbitro | `Scorekeeper` · `Delegate` · `Coach` · `Referee` |
