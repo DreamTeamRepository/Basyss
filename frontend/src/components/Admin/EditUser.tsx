@@ -65,7 +65,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       email: user.email,

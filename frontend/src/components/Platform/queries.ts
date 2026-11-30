@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 
-import { OrganizationsService, PlatformService } from "@/client"
+import { PlatformService } from "@/client"
 
 export const platformPeopleKey = ["platformPeople"]
 
@@ -25,23 +25,6 @@ export const correctionsQueryOptions = (pendingOnly: boolean) =>
       (
         await PlatformService.readCorrections({
           query: { pending_only: pendingOnly },
-        })
-      ).data,
-  })
-
-/**
- * Todas las personas y organizaciones, para mostrar a quién y de dónde es cada pedido de
- * corrección (el pedido solo trae los ids).
- */
-export const allPeopleQueryOptions = () => platformPeopleQueryOptions("", 10000)
-
-export const allOrganizationsQueryOptions = () =>
-  queryOptions({
-    queryKey: ["organizations", "all"],
-    queryFn: async () =>
-      (
-        await OrganizationsService.readOrganizations({
-          query: { limit: 10000 },
         })
       ).data,
   })

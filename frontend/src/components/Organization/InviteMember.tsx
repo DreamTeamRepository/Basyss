@@ -52,7 +52,7 @@ const InviteMember = ({ orgSlug }: { orgSlug: string }) => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: { email: "" },
   })

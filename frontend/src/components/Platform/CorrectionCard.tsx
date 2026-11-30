@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Check, X } from "lucide-react"
 
 import {
-  type CorrectionPublic,
+  type CorrectionDetail,
   type DocumentType,
   type PersonPublic,
   PlatformService,
@@ -42,15 +42,15 @@ const documentType = (value: unknown): DocumentType | null =>
 
 /** Los cambios pedidos, dato por dato, contra lo que tiene hoy la persona. */
 const changeRows = (
-  changes: CorrectionPublic["changes"],
-  person: PersonPublic | undefined,
+  changes: CorrectionDetail["changes"],
+  person: PersonPublic,
 ): Row[] => {
   const rows: Row[] = []
   const firstName = text(changes.first_name)
   if (firstName) {
     rows.push({
       label: "Nombre",
-      current: person?.first_name ?? null,
+      current: person.first_name,
       requested: firstName,
     })
   }
@@ -58,7 +58,7 @@ const changeRows = (
   if (lastName) {
     rows.push({
       label: "Apellido",
-      current: person?.last_name ?? null,
+      current: person.last_name,
       requested: lastName,
     })
   }
@@ -66,7 +66,7 @@ const changeRows = (
   if (birthDate) {
     rows.push({
       label: "Fecha de nacimiento",
-      current: person ? formatDay(person.birth_date) : null,
+      current: formatDay(person.birth_date),
       requested: formatDay(birthDate),
     })
   }
@@ -77,9 +77,7 @@ const changeRows = (
   if (requestedDocument) {
     rows.push({
       label: "Documento",
-      current: person
-        ? formatDocument(person.document_type, person.document_number)
-        : null,
+      current: formatDocument(person.document_type, person.document_number),
       requested: requestedDocument,
     })
   }
@@ -87,21 +85,16 @@ const changeRows = (
 }
 
 interface CorrectionCardProps {
-  correction: CorrectionPublic
-  person: PersonPublic | undefined
-  organizationName: string | undefined
+  correction: CorrectionDetail
 }
 
-export const CorrectionCard = ({
-  correction,
-  person,
-  organizationName,
-}: CorrectionCardProps) => {
+export const CorrectionCard = ({ correction }: CorrectionCardProps) => {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const { person, organization_name: organizationName } = correction
   const pending = correction.resolved_at === null
   const rows = changeRows(correction.changes, person)
-  const name = person ? fullName(person) : "Persona sin datos"
+  const name = fullName(person)
   const titleId = `correction-${correction.id}`
 
   const mutation = useMutation({
@@ -132,12 +125,11 @@ export const CorrectionCard = ({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-3">
-          {person && <PersonAvatar person={person} />}
+          <PersonAvatar person={person} />
           <h2 id={titleId}>{name}</h2>
         </CardTitle>
         <CardDescription>
-          Lo pidió {organizationName ?? "una organización"} el{" "}
-          {formatDay(correction.created_at)}
+          Lo pidió {organizationName} el {formatDay(correction.created_at)}
         </CardDescription>
         {!pending && (
           <CardAction>

@@ -244,26 +244,6 @@ class CorrectionCreate(SQLModel):
         return value
 
 
-class CorrectionPublic(SQLModel):
-    id: uuid.UUID
-    person_id: uuid.UUID
-    organization_id: uuid.UUID
-    changes: dict[str, Any]
-    note: str | None
-    created_at: datetime
-    resolved_at: datetime | None
-    approved: bool | None
-
-
-class CorrectionsPublic(SQLModel):
-    data: list[CorrectionPublic]
-    count: int
-
-
-class CorrectionResolve(SQLModel):
-    approved: bool
-
-
 class PersonPublic(SQLModel):
     """Una persona vista por el administrador de la plataforma o por ella misma."""
 
@@ -277,6 +257,34 @@ class PersonPublic(SQLModel):
     claimed: bool
     organization_count: int
     created_at: datetime
+
+
+class CorrectionPublic(SQLModel):
+    id: uuid.UUID
+    person_id: uuid.UUID
+    organization_id: uuid.UUID
+    changes: dict[str, Any]
+    note: str | None
+    created_at: datetime
+    resolved_at: datetime | None
+    approved: bool | None
+
+
+class CorrectionDetail(CorrectionPublic):
+    """Un pedido de corrección visto por el administrador de la plataforma: con la
+    identidad actual de la persona y quién lo pidió."""
+
+    person: PersonPublic
+    organization_name: str
+
+
+class CorrectionsPublic(SQLModel):
+    data: list[CorrectionDetail]
+    count: int
+
+
+class CorrectionResolve(SQLModel):
+    approved: bool
 
 
 class PeoplePublic(SQLModel):

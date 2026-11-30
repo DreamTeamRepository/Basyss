@@ -248,7 +248,7 @@ function NewUser({ token, invitation }: InvitationContentProps) {
   const mutation = useAcceptInvitation(token, invitation)
   const form = useForm<NewUserForm>({
     resolver: zodResolver(newUserSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: { full_name: "", password: "", confirm_password: "" },
   })

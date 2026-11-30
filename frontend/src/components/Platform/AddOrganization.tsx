@@ -95,7 +95,7 @@ const AddOrganization = () => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: { name: "", slug: "", admin_email: "" },
   })

@@ -64,7 +64,7 @@ function Login() {
   const search = Route.useSearch()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       username: search.email ?? "",

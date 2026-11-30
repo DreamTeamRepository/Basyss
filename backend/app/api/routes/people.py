@@ -18,6 +18,7 @@ from app.models import (
     ClaimInvitationCreate,
     ConsentCreate,
     CorrectionCreate,
+    CorrectionDetail,
     CorrectionPublic,
     CorrectionResolve,
     CorrectionsPublic,
@@ -250,24 +251,27 @@ def merge_people(
 
 
 @platform_router.get("/corrections", response_model=CorrectionsPublic)
-def read_corrections(session: SessionDep, pending_only: bool = True) -> Any:
+def read_corrections(
+    session: SessionDep, storage: StorageDep, pending_only: bool = True
+) -> Any:
     corrections = service.list_corrections(session, pending_only)
     return CorrectionsPublic(
-        data=[
-            CorrectionPublic.model_validate(c, from_attributes=True)
-            for c in corrections
-        ],
+        data=[service.correction_detail(session, c, storage) for c in corrections],
         count=len(corrections),
     )
 
 
 @platform_router.post(
-    "/corrections/{correction_id}/resolve", response_model=CorrectionPublic
+    "/corrections/{correction_id}/resolve", response_model=CorrectionDetail
 )
 def resolve_correction(
-    session: SessionDep, correction_id: uuid.UUID, data: CorrectionResolve
+    session: SessionDep,
+    storage: StorageDep,
+    correction_id: uuid.UUID,
+    data: CorrectionResolve,
 ) -> Any:
-    return service.resolve_correction(session, correction_id, data.approved)
+    correction = service.resolve_correction(session, correction_id, data.approved)
+    return service.correction_detail(session, correction, storage)
 
 
 # --- La propia persona ---------------------------------------------------------------

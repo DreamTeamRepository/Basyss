@@ -25,6 +25,8 @@ from app.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from app.models import (
     ADULT_AGE,
     CorrectionCreate,
+    CorrectionDetail,
+    CorrectionPublic,
     DocumentType,
     IdentityCorrection,
     IdentityUpdate,
@@ -453,6 +455,21 @@ def person_public(session: Session, person: Person, storage: Storage) -> PersonP
         claimed=person.user_id is not None,
         organization_count=len(_organization_ids(session, person.id)),
         created_at=person.created_at,
+    )
+
+
+def correction_detail(
+    session: Session, correction: IdentityCorrection, storage: Storage
+) -> CorrectionDetail:
+    person = session.get(Person, correction.person_id)
+    organization = session.get(Organization, correction.organization_id)
+    assert person and organization  # FK con borrado en cascada
+    return CorrectionDetail(
+        **CorrectionPublic.model_validate(
+            correction, from_attributes=True
+        ).model_dump(),
+        person=person_public(session, person, storage),
+        organization_name=organization.name,
     )
 
 

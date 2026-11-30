@@ -36,7 +36,7 @@ const UserInformation = () => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       full_name: currentUser?.full_name ?? undefined,

@@ -379,7 +379,10 @@ def test_correction_flow(
     correction_id = r.json()["id"]
 
     r = client.get(f"{API}/platform/corrections", headers=superuser_token_headers)
-    assert correction_id in {c["id"] for c in r.json()["data"]}
+    listed = next(c for c in r.json()["data"] if c["id"] == correction_id)
+    assert listed["person"]["id"] == person_id
+    assert listed["person"]["birth_date"] == "1990-05-04"
+    assert listed["organization_name"] == org_b.name
     r = client.get(f"{API}/platform/corrections", headers=admin_b.headers)
     assert r.status_code == 403
 

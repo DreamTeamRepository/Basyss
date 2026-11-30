@@ -76,6 +76,54 @@ export type CorrectionCreate = {
 };
 
 /**
+ * CorrectionDetail
+ *
+ * Un pedido de corrección visto por el administrador de la plataforma: con la
+ * identidad actual de la persona y quién lo pidió.
+ */
+export type CorrectionDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Changes
+     */
+    changes: {
+        [key: string]: unknown;
+    };
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Resolved At
+     */
+    resolved_at: string | null;
+    /**
+     * Approved
+     */
+    approved: boolean | null;
+    person: PersonPublic;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+};
+
+/**
  * CorrectionPublic
  */
 export type CorrectionPublic = {
@@ -132,7 +180,7 @@ export type CorrectionsPublic = {
     /**
      * Data
      */
-    data: Array<CorrectionPublic>;
+    data: Array<CorrectionDetail>;
     /**
      * Count
      */
@@ -2269,7 +2317,7 @@ export type platformResolveCorrectionResponses = {
     /**
      * Successful Response
      */
-    200: CorrectionPublic;
+    200: CorrectionDetail;
 };
 
 export type platformResolveCorrectionResponse = platformResolveCorrectionResponses[keyof platformResolveCorrectionResponses];

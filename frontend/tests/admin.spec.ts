@@ -147,7 +147,7 @@ test.describe("Admin user management", () => {
     await page.getByRole("button", { name: "Agregar usuario" }).click()
 
     await page.getByPlaceholder("nombre@ejemplo.com").fill("invalid-email")
-    await page.getByPlaceholder("nombre@ejemplo.com").blur()
+    await page.getByRole("button", { name: "Guardar" }).click()
 
     await expect(page.getByText("El email no es válido")).toBeVisible()
   })
@@ -175,7 +175,7 @@ test.describe("Admin user management", () => {
     await page.getByPlaceholder("nombre@ejemplo.com").fill(randomEmail())
     await page.getByPlaceholder("Contraseña").first().fill(randomPassword())
     await page.getByPlaceholder("Contraseña").last().fill("different12345")
-    await page.getByPlaceholder("Contraseña").last().blur()
+    await page.getByRole("button", { name: "Guardar" }).click()
 
     await expect(page.getByText("Las contraseñas no coinciden")).toBeVisible()
   })
