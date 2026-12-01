@@ -326,8 +326,9 @@ Hecho el 1/12/2026: certificado hasta el 1/3/2027, `renew --dry-run` bien para l
 Desde afuera responde `Server: cloudflare` y la app; `api.charyss.com` siguió en 200.
 
 > Las rutas del frontend (`/login`, `/<organización>/sedes`) solo devuelven el `index.html` si el pedido acepta HTML
-> (`Accept: text/html`, como un navegador). Con otro `Accept` (`curl` pelado, algunos bots de vista previa) responden
-> `404` en JSON. No afecta a los navegadores; para WhatsApp lo resuelve #56.
+> (`Accept: text/html`, como un navegador). Con otro `Accept` (`curl` pelado) responden `404` en JSON. Los bots de vista
+> previa (WhatsApp, Facebook, Telegram...) se reconocen por el User-Agent y reciben la página con su Open Graph
+> (`app/services/previews.py`). Para probarlo: `curl -A "WhatsApp/2.23.20.0 A" https://basyss.phyros.net/x | grep og:`.
 
 ### 5.6 Backups
 
