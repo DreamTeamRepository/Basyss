@@ -11,6 +11,23 @@ Postgres en `backend/`, React + Vite + TanStack Router/Query en `frontend/`, ema
 - `docs/adr/` guarda las decisiones difíciles de revertir. Leelos antes de cambiar la arquitectura, y sumá uno cuando
   tomes una decisión de ese tipo.
 
+## Agent skills
+
+### Issue tracker
+
+Issues de GitHub: un milestone por etapa del plan, un spec por etapa (`[EN] Spec: ...`) y tareas `[EN.M] ...` con sus
+bloqueos. Para trabajar en paralelo, cada uno se asigna la tarea, abre una rama `eN.M-nombre` y un PR con
+`Closes #<n>`. Ver `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` y `wontfix`, más `spec`. Ver
+`docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Un solo contexto: `GLOSSARY.md` y `docs/adr/` en la raíz. Ver `docs/agents/domain.md`.
+
 ## Comandos
 
 - Frontend: pnpm (nunca npm, yarn ni bun; ver ADR 0001). Dependencias nuevas con versión exacta (`pnpm add -E`) y al
