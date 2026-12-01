@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { categoriesCreateCategoryData, categoriesCreateCategoryErrors, categoriesCreateCategoryResponses, categoriesDeleteCategoryData, categoriesDeleteCategoryErrors, categoriesDeleteCategoryResponses, categoriesReadCategoriesData, categoriesReadCategoriesErrors, categoriesReadCategoriesResponses, categoriesReadCategoryData, categoriesReadCategoryErrors, categoriesReadCategoryResponses, categoriesUpdateCategoryData, categoriesUpdateCategoryErrors, categoriesUpdateCategoryResponses, fixturesDeleteFixtureData, fixturesDeleteFixtureErrors, fixturesDeleteFixtureResponses, fixturesGenerateKnockoutFixtureData, fixturesGenerateKnockoutFixtureErrors, fixturesGenerateKnockoutFixtureResponses, fixturesReadFixtureData, fixturesReadFixtureErrors, fixturesReadFixtureResponses, groupsAddSlotsData, groupsAddSlotsErrors, groupsAddSlotsResponses, groupsDeleteGroupData, groupsDeleteGroupErrors, groupsDeleteGroupResponses, groupsDeleteSlotData, groupsDeleteSlotErrors, groupsDeleteSlotResponses, groupsReadGroupData, groupsReadGroupErrors, groupsReadGroupResponses, groupsReorderSlotsData, groupsReorderSlotsErrors, groupsReorderSlotsResponses, groupsUpdateGroupData, groupsUpdateGroupErrors, groupsUpdateGroupResponses, invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, registrationsCreateRegistrationsData, registrationsCreateRegistrationsErrors, registrationsCreateRegistrationsResponses, registrationsDeleteRegistrationData, registrationsDeleteRegistrationErrors, registrationsDeleteRegistrationResponses, registrationsReadRegistrationData, registrationsReadRegistrationErrors, registrationsReadRegistrationResponses, registrationsReadRegistrationsData, registrationsReadRegistrationsErrors, registrationsReadRegistrationsResponses, seasonsCreateSeasonData, seasonsCreateSeasonErrors, seasonsCreateSeasonResponses, seasonsDeleteSeasonData, seasonsDeleteSeasonErrors, seasonsDeleteSeasonResponses, seasonsReadSeasonData, seasonsReadSeasonErrors, seasonsReadSeasonResponses, seasonsReadSeasonsData, seasonsReadSeasonsErrors, seasonsReadSeasonsResponses, seasonsUpdateSeasonData, seasonsUpdateSeasonErrors, seasonsUpdateSeasonResponses, stagesCreateGroupData, stagesCreateGroupErrors, stagesCreateGroupResponses, stagesCreateStageData, stagesCreateStageErrors, stagesCreateStageResponses, stagesDeleteStageData, stagesDeleteStageErrors, stagesDeleteStageResponses, stagesReadStageData, stagesReadStageErrors, stagesReadStageResponses, stagesReadStagesData, stagesReadStagesErrors, stagesReadStagesResponses, stagesReorderStagesData, stagesReorderStagesErrors, stagesReorderStagesResponses, stagesUpdateStageData, stagesUpdateStageErrors, stagesUpdateStageResponses, teamsAddTeamDelegateData, teamsAddTeamDelegateErrors, teamsAddTeamDelegateResponses, teamsCreateTeamData, teamsCreateTeamErrors, teamsCreateTeamResponses, teamsDeleteTeamData, teamsDeleteTeamErrors, teamsDeleteTeamResponses, teamsReadTeamData, teamsReadTeamErrors, teamsReadTeamResponses, teamsReadTeamsData, teamsReadTeamsErrors, teamsReadTeamsResponses, teamsRemoveTeamDelegateData, teamsRemoveTeamDelegateErrors, teamsRemoveTeamDelegateResponses, teamsUpdateTeamData, teamsUpdateTeamErrors, teamsUpdateTeamResponses, tournamentsCreateTournamentData, tournamentsCreateTournamentErrors, tournamentsCreateTournamentResponses, tournamentsDeleteTournamentData, tournamentsDeleteTournamentErrors, tournamentsDeleteTournamentResponses, tournamentsReadTournamentData, tournamentsReadTournamentErrors, tournamentsReadTournamentResponses, tournamentsReadTournamentsData, tournamentsReadTournamentsErrors, tournamentsReadTournamentsResponses, tournamentsUpdateTournamentData, tournamentsUpdateTournamentErrors, tournamentsUpdateTournamentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, venuesCreateVenueData, venuesCreateVenueErrors, venuesCreateVenueResponses, venuesDeleteVenueData, venuesDeleteVenueErrors, venuesDeleteVenueResponses, venuesReadVenueData, venuesReadVenueErrors, venuesReadVenueResponses, venuesReadVenuesData, venuesReadVenuesErrors, venuesReadVenuesResponses, venuesUpdateVenueData, venuesUpdateVenueErrors, venuesUpdateVenueResponses } from './types.gen';
+import type { categoriesCreateCategoryData, categoriesCreateCategoryErrors, categoriesCreateCategoryResponses, categoriesDeleteCategoryData, categoriesDeleteCategoryErrors, categoriesDeleteCategoryResponses, categoriesReadCategoriesData, categoriesReadCategoriesErrors, categoriesReadCategoriesResponses, categoriesReadCategoryData, categoriesReadCategoryErrors, categoriesReadCategoryResponses, categoriesUpdateCategoryData, categoriesUpdateCategoryErrors, categoriesUpdateCategoryResponses, fixturesDeleteFixtureData, fixturesDeleteFixtureErrors, fixturesDeleteFixtureResponses, fixturesGenerateKnockoutFixtureData, fixturesGenerateKnockoutFixtureErrors, fixturesGenerateKnockoutFixtureResponses, fixturesReadFixtureData, fixturesReadFixtureErrors, fixturesReadFixtureResponses, groupsAddSlotsData, groupsAddSlotsErrors, groupsAddSlotsResponses, groupsDeleteGroupData, groupsDeleteGroupErrors, groupsDeleteGroupResponses, groupsDeleteSlotData, groupsDeleteSlotErrors, groupsDeleteSlotResponses, groupsReadGroupData, groupsReadGroupErrors, groupsReadGroupResponses, groupsReorderSlotsData, groupsReorderSlotsErrors, groupsReorderSlotsResponses, groupsUpdateGroupData, groupsUpdateGroupErrors, groupsUpdateGroupResponses, invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, registrationsCreateRegistrationsData, registrationsCreateRegistrationsErrors, registrationsCreateRegistrationsResponses, registrationsDeleteRegistrationData, registrationsDeleteRegistrationErrors, registrationsDeleteRegistrationResponses, registrationsReadRegistrationData, registrationsReadRegistrationErrors, registrationsReadRegistrationResponses, registrationsReadRegistrationsData, registrationsReadRegistrationsErrors, registrationsReadRegistrationsResponses, rosterCreateRosterEntriesData, rosterCreateRosterEntriesErrors, rosterCreateRosterEntriesResponses, rosterCreateRosterNewPlayerData, rosterCreateRosterNewPlayerErrors, rosterCreateRosterNewPlayerResponses, rosterDeleteRosterEntryData, rosterDeleteRosterEntryErrors, rosterDeleteRosterEntryResponses, rosterLeaveRosterData, rosterLeaveRosterErrors, rosterLeaveRosterResponses, rosterReadRosterData, rosterReadRosterErrors, rosterReadRosterResponses, rosterReadTeamRostersData, rosterReadTeamRostersErrors, rosterReadTeamRostersResponses, rosterUpdateRosterEntryData, rosterUpdateRosterEntryErrors, rosterUpdateRosterEntryResponses, seasonsCreateSeasonData, seasonsCreateSeasonErrors, seasonsCreateSeasonResponses, seasonsDeleteSeasonData, seasonsDeleteSeasonErrors, seasonsDeleteSeasonResponses, seasonsReadSeasonData, seasonsReadSeasonErrors, seasonsReadSeasonResponses, seasonsReadSeasonsData, seasonsReadSeasonsErrors, seasonsReadSeasonsResponses, seasonsUpdateSeasonData, seasonsUpdateSeasonErrors, seasonsUpdateSeasonResponses, stagesCreateGroupData, stagesCreateGroupErrors, stagesCreateGroupResponses, stagesCreateStageData, stagesCreateStageErrors, stagesCreateStageResponses, stagesDeleteStageData, stagesDeleteStageErrors, stagesDeleteStageResponses, stagesReadStageData, stagesReadStageErrors, stagesReadStageResponses, stagesReadStagesData, stagesReadStagesErrors, stagesReadStagesResponses, stagesReorderStagesData, stagesReorderStagesErrors, stagesReorderStagesResponses, stagesUpdateStageData, stagesUpdateStageErrors, stagesUpdateStageResponses, teamsAddTeamDelegateData, teamsAddTeamDelegateErrors, teamsAddTeamDelegateResponses, teamsCreateTeamData, teamsCreateTeamErrors, teamsCreateTeamResponses, teamsDeleteTeamData, teamsDeleteTeamErrors, teamsDeleteTeamResponses, teamsReadTeamData, teamsReadTeamErrors, teamsReadTeamResponses, teamsReadTeamsData, teamsReadTeamsErrors, teamsReadTeamsResponses, teamsRemoveTeamDelegateData, teamsRemoveTeamDelegateErrors, teamsRemoveTeamDelegateResponses, teamsUpdateTeamData, teamsUpdateTeamErrors, teamsUpdateTeamResponses, tournamentsCreateTournamentData, tournamentsCreateTournamentErrors, tournamentsCreateTournamentResponses, tournamentsDeleteTournamentData, tournamentsDeleteTournamentErrors, tournamentsDeleteTournamentResponses, tournamentsReadTournamentData, tournamentsReadTournamentErrors, tournamentsReadTournamentResponses, tournamentsReadTournamentsData, tournamentsReadTournamentsErrors, tournamentsReadTournamentsResponses, tournamentsUpdateTournamentData, tournamentsUpdateTournamentErrors, tournamentsUpdateTournamentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, venuesCreateVenueData, venuesCreateVenueErrors, venuesCreateVenueResponses, venuesDeleteVenueData, venuesDeleteVenueErrors, venuesDeleteVenueResponses, venuesReadVenueData, venuesReadVenueErrors, venuesReadVenueResponses, venuesReadVenuesData, venuesReadVenuesErrors, venuesReadVenuesResponses, venuesUpdateVenueData, venuesUpdateVenueErrors, venuesUpdateVenueResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -1163,6 +1163,125 @@ export class RegistrationsService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}',
+            ...options
+        });
+    }
+}
+
+export class RosterService {
+    /**
+     * Read Roster
+     *
+     * Los jugadores activos del plantel. Con `include_inactive=true`, también los de
+     * baja (después de los activos).
+     */
+    public static readRoster<ThrowOnError extends boolean = true>(options: Options<rosterReadRosterData, ThrowOnError>) {
+        return (options.client ?? client).get<rosterReadRosterResponses, rosterReadRosterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Roster Entries
+     *
+     * Da de alta uno o varios jugadores de la organización. Devuelve las entradas
+     * nuevas.
+     */
+    public static createRosterEntries<ThrowOnError extends boolean = true>(options: Options<rosterCreateRosterEntriesData, ThrowOnError>) {
+        return (options.client ?? client).post<rosterCreateRosterEntriesResponses, rosterCreateRosterEntriesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Create Roster New Player
+     *
+     * Carga a una persona como jugador de la organización y la da de alta en el
+     * plantel. Si su documento ya está en la plataforma, se vincula a esa persona y se
+     * conserva su identidad.
+     */
+    public static createRosterNewPlayer<ThrowOnError extends boolean = true>(options: Options<rosterCreateRosterNewPlayerData, ThrowOnError>) {
+        return (options.client ?? client).post<rosterCreateRosterNewPlayerResponses, rosterCreateRosterNewPlayerErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/new-player',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Roster Entry
+     *
+     * Borra una entrada cargada por error. Para un jugador que se fue, dalo de baja.
+     */
+    public static deleteRosterEntry<ThrowOnError extends boolean = true>(options: Options<rosterDeleteRosterEntryData, ThrowOnError>) {
+        return (options.client ?? client).delete<rosterDeleteRosterEntryResponses, rosterDeleteRosterEntryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Roster Entry
+     */
+    public static updateRosterEntry<ThrowOnError extends boolean = true>(options: Options<rosterUpdateRosterEntryData, ThrowOnError>) {
+        return (options.client ?? client).patch<rosterUpdateRosterEntryResponses, rosterUpdateRosterEntryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Leave Roster
+     *
+     * Da de baja al jugador (por defecto, hoy). Su paso por el plantel queda en el
+     * historial.
+     */
+    public static leaveRoster<ThrowOnError extends boolean = true>(options: Options<rosterLeaveRosterData, ThrowOnError>) {
+        return (options.client ?? client).post<rosterLeaveRosterResponses, rosterLeaveRosterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}/leave',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Team Rosters
+     *
+     * Los planteles del equipo: uno por torneo en el que está inscripto.
+     */
+    public static readTeamRosters<ThrowOnError extends boolean = true>(options: Options<rosterReadTeamRostersData, ThrowOnError>) {
+        return (options.client ?? client).get<rosterReadTeamRostersResponses, rosterReadTeamRostersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams/{team_id}/rosters',
             ...options
         });
     }

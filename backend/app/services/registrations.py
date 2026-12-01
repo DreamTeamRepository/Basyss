@@ -5,6 +5,7 @@ Reglas que sostiene este módulo:
   de otra organización no existe (404).
 - Un equipo se inscribe una sola vez por torneo (409).
 - Inscribir varios equipos es todo o nada: si uno no se puede, no se inscribe ninguno.
+- Dar de baja una inscripción borra su plantel.
 - No se da de baja una inscripción que ocupa un cupo de un cuadro (409).
 """
 
@@ -141,8 +142,7 @@ def delete_registration(
     registration = get_registration(
         session, organization, registration_id, tournament_id=tournament.id
     )
-    # TODO(E3.5): no dar de baja una inscripción con plantel cargado (ConflictError que
-    # diga qué tiene), o resolverlo acá.
+    # El plantel es del torneo: se borra con la inscripción (ondelete="CASCADE").
     team = session.get(Team, registration.team_id)
     assert team
     group_name = session.exec(

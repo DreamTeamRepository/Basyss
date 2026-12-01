@@ -1215,6 +1215,206 @@ export type RegistrationsPublic = {
 export type Reseeding = 'fixed' | 'best_vs_worst';
 
 /**
+ * RosterEntriesCreate
+ *
+ * Uno o varios jugadores, con la misma fecha de alta (por defecto, hoy).
+ */
+export type RosterEntriesCreate = {
+    /**
+     * Players
+     */
+    players: Array<RosterPlayerAdd>;
+    /**
+     * Joined On
+     */
+    joined_on?: string | null;
+};
+
+/**
+ * RosterEntriesPublic
+ */
+export type RosterEntriesPublic = {
+    /**
+     * Data
+     */
+    data: Array<RosterEntryPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * RosterEntryPublic
+ */
+export type RosterEntryPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Is Minor
+     */
+    is_minor: boolean;
+    /**
+     * Needs Consent
+     */
+    needs_consent: boolean;
+    /**
+     * Jersey Number
+     */
+    jersey_number: number | null;
+    /**
+     * Joined On
+     */
+    joined_on: string;
+    /**
+     * Left On
+     */
+    left_on: string | null;
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * RosterEntryUpdate
+ *
+ * Solo cambia lo que se manda. La camiseta en null la saca; una fecha en null no
+ * cambia nada (para volver a dar de alta a un jugador se crea otra entrada).
+ */
+export type RosterEntryUpdate = {
+    /**
+     * Jersey Number
+     */
+    jersey_number?: number | null;
+    /**
+     * Joined On
+     */
+    joined_on?: string | null;
+    /**
+     * Left On
+     */
+    left_on?: string | null;
+};
+
+/**
+ * RosterLeave
+ *
+ * La baja de un jugador del plantel (por defecto, hoy).
+ */
+export type RosterLeave = {
+    /**
+     * Left On
+     */
+    left_on?: string | null;
+};
+
+/**
+ * RosterNewPlayer
+ *
+ * Una persona que todavía no está en la organización: se carga con el rol jugador
+ * (si su documento ya existe, se vincula a esa persona) y entra al plantel.
+ */
+export type RosterNewPlayer = {
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+    document_type: DocumentType;
+    /**
+     * Document Number
+     */
+    document_number: string;
+    /**
+     * Contact Email
+     */
+    contact_email?: string | null;
+    /**
+     * Contact Phone
+     */
+    contact_phone?: string | null;
+    /**
+     * Jersey Number
+     */
+    jersey_number?: number | null;
+    /**
+     * Joined On
+     */
+    joined_on?: string | null;
+};
+
+/**
+ * RosterPlayerAdd
+ *
+ * Una persona de la organización, con rol jugador, para sumar al plantel.
+ */
+export type RosterPlayerAdd = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Jersey Number
+     */
+    jersey_number?: number | null;
+};
+
+/**
+ * RosterPublic
+ *
+ * El plantel de una inscripción.
+ */
+export type RosterPublic = {
+    registration: RegistrationPublic;
+    /**
+     * Can Manage
+     */
+    can_manage: boolean;
+    /**
+     * Data
+     */
+    data: Array<RosterEntryPublic>;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Active Count
+     */
+    active_count: number;
+};
+
+/**
  * RoundPublic
  */
 export type RoundPublic = {
@@ -1624,6 +1824,52 @@ export type TeamPublic = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * TeamRosterPublic
+ *
+ * Un plantel de un equipo: el torneo en el que está inscripto.
+ */
+export type TeamRosterPublic = {
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Category Name
+     */
+    category_name: string;
+    /**
+     * Active Count
+     */
+    active_count: number;
+};
+
+/**
+ * TeamRostersPublic
+ */
+export type TeamRostersPublic = {
+    /**
+     * Data
+     */
+    data: Array<TeamRosterPublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -4452,6 +4698,285 @@ export type registrationsReadRegistrationResponses = {
 };
 
 export type registrationsReadRegistrationResponse = registrationsReadRegistrationResponses[keyof registrationsReadRegistrationResponses];
+
+export type rosterReadRosterData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Include Inactive
+         */
+        include_inactive?: boolean;
+    };
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster';
+};
+
+export type rosterReadRosterErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterReadRosterError = rosterReadRosterErrors[keyof rosterReadRosterErrors];
+
+export type rosterReadRosterResponses = {
+    /**
+     * Successful Response
+     */
+    200: RosterPublic;
+};
+
+export type rosterReadRosterResponse = rosterReadRosterResponses[keyof rosterReadRosterResponses];
+
+export type rosterCreateRosterEntriesData = {
+    body: RosterEntriesCreate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster';
+};
+
+export type rosterCreateRosterEntriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterCreateRosterEntriesError = rosterCreateRosterEntriesErrors[keyof rosterCreateRosterEntriesErrors];
+
+export type rosterCreateRosterEntriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RosterEntriesPublic;
+};
+
+export type rosterCreateRosterEntriesResponse = rosterCreateRosterEntriesResponses[keyof rosterCreateRosterEntriesResponses];
+
+export type rosterCreateRosterNewPlayerData = {
+    body: RosterNewPlayer;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/new-player';
+};
+
+export type rosterCreateRosterNewPlayerErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterCreateRosterNewPlayerError = rosterCreateRosterNewPlayerErrors[keyof rosterCreateRosterNewPlayerErrors];
+
+export type rosterCreateRosterNewPlayerResponses = {
+    /**
+     * Successful Response
+     */
+    200: RosterEntryPublic;
+};
+
+export type rosterCreateRosterNewPlayerResponse = rosterCreateRosterNewPlayerResponses[keyof rosterCreateRosterNewPlayerResponses];
+
+export type rosterDeleteRosterEntryData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}';
+};
+
+export type rosterDeleteRosterEntryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterDeleteRosterEntryError = rosterDeleteRosterEntryErrors[keyof rosterDeleteRosterEntryErrors];
+
+export type rosterDeleteRosterEntryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type rosterDeleteRosterEntryResponse = rosterDeleteRosterEntryResponses[keyof rosterDeleteRosterEntryResponses];
+
+export type rosterUpdateRosterEntryData = {
+    body: RosterEntryUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}';
+};
+
+export type rosterUpdateRosterEntryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterUpdateRosterEntryError = rosterUpdateRosterEntryErrors[keyof rosterUpdateRosterEntryErrors];
+
+export type rosterUpdateRosterEntryResponses = {
+    /**
+     * Successful Response
+     */
+    200: RosterEntryPublic;
+};
+
+export type rosterUpdateRosterEntryResponse = rosterUpdateRosterEntryResponses[keyof rosterUpdateRosterEntryResponses];
+
+export type rosterLeaveRosterData = {
+    body: RosterLeave;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}/leave';
+};
+
+export type rosterLeaveRosterErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterLeaveRosterError = rosterLeaveRosterErrors[keyof rosterLeaveRosterErrors];
+
+export type rosterLeaveRosterResponses = {
+    /**
+     * Successful Response
+     */
+    200: RosterEntryPublic;
+};
+
+export type rosterLeaveRosterResponse = rosterLeaveRosterResponses[keyof rosterLeaveRosterResponses];
+
+export type rosterReadTeamRostersData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/rosters';
+};
+
+export type rosterReadTeamRostersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterReadTeamRostersError = rosterReadTeamRostersErrors[keyof rosterReadTeamRostersErrors];
+
+export type rosterReadTeamRostersResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamRostersPublic;
+};
+
+export type rosterReadTeamRostersResponse = rosterReadTeamRostersResponses[keyof rosterReadTeamRostersResponses];
 
 export type stagesReadStagesData = {
     body?: never;
