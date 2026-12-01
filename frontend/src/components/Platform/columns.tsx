@@ -36,7 +36,7 @@ export const columns: ColumnDef<DataTableFeatures, OrganizationPublic>[] = [
     accessorKey: "is_active",
     header: "Estado",
     cell: ({ row }) => (
-      <Badge variant={row.original.is_active ? "default" : "outline"}>
+      <Badge variant={row.original.is_active ? "success" : "outline"}>
         {row.original.is_active ? "Activa" : "Inactiva"}
       </Badge>
     ),
