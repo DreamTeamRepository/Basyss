@@ -63,9 +63,18 @@ test.describe("Sin sesión", () => {
 test("Invite shows a link to copy without emails", async ({
   page,
   request,
-  context,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  // En el CI la app corre en http://backend:8000, que no es un contexto seguro: ahí el
+  // navegador no tiene navigator.clipboard. Se reemplaza por un doble que guarda lo copiado.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          ;(window as unknown as { copied: string }).copied = text
+        },
+      },
+    })
+  })
   await withoutEmails(page)
   const link = "http://localhost:5173/invitacion?token=de-prueba"
   await page.route("**/api/v1/orgs/*/invitations", async (route) => {
@@ -91,7 +100,9 @@ test("Invite shows a link to copy without emails", async ({
   await expect(dialog.getByLabel(`Link para ${email}`)).toHaveValue(link)
   await dialog.getByRole("button", { name: "Copiar link" }).click()
   await expect(page.getByText("Link copiado")).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
+  expect(
+    await page.evaluate(() => (window as unknown as { copied: string }).copied),
+  ).toBe(link)
 
   await dialog.getByRole("button", { name: "Listo" }).click()
   await expect(dialog).not.toBeVisible()
