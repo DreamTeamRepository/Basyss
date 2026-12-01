@@ -5,7 +5,10 @@ Etapas en orden. Cada una deja la app funcionando, con tests, y se puede mostrar
 
 Reglas para todas las etapas:
 
-- Una rama por etapa (`etapa-N-nombre`). Se integra con build, lint y tests en verde.
+- Cada etapa es un milestone de GitHub con su spec (`[EN] Spec: ...`) y sus tareas (`[EN.M] ...`); ver
+  `docs/agents/issue-tracker.md`.
+- Una rama por tarea (`eN.M-nombre`) y un PR a `main` con `Closes #<n>`. Se integra con build, lint y tests en verde
+  y la aprobación de un revisor. Las etapas 0 a 2 se hicieron con una rama por etapa (`etapa-N-nombre`).
 - Cada recurso de una organización lleva su test de acceso cruzado (ADR 0003).
 - Después de cambiar modelos o rutas: migración de Alembic y cliente del frontend regenerado.
 - Las pantallas se escriben en español rioplatense desde el primer día.
@@ -80,7 +83,8 @@ La persona única (ADR 0006).
   esa persona sin mostrar los datos que cargó otra organización.
 - Jugador, entrenador, delegado y árbitro como roles de una persona dentro de una organización.
 - Menores: fecha de nacimiento, consentimiento con fecha y las reglas de lo que se muestra en público.
-- Fotos: almacenamiento con una interfaz común, disco local en desarrollo y DigitalOcean Spaces en producción.
+- Fotos: almacenamiento con una interfaz común (`app/core/storage.py`) y disco local en desarrollo. La implementación
+  para DigitalOcean Spaces va en la etapa 5, junto con el deploy.
 - Reclamar una persona por invitación, y fusión de duplicados (solo el administrador de la plataforma) con registro.
 - Reglas de quién edita los datos de identidad.
 

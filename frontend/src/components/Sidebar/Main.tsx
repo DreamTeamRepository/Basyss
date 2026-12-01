@@ -15,6 +15,8 @@ export type Item = {
   icon: LucideIcon
   title: string
   path: string
+  /** También queda marcado en las rutas que cuelgan de `path` (por ejemplo, una ficha). */
+  matchNested?: boolean
 }
 
 interface MainProps {
@@ -39,7 +41,10 @@ export function Main({ items, label }: MainProps) {
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {
-            const isActive = currentPath === item.path
+            const isActive =
+              currentPath === item.path ||
+              (item.matchNested === true &&
+                currentPath.startsWith(`${item.path}/`))
 
             return (
               <SidebarMenuItem key={item.title}>

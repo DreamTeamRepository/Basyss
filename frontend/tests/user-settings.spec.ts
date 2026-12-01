@@ -56,7 +56,7 @@ test.describe("Edit user profile", () => {
   }) => {
     await page.getByRole("button", { name: "Editar" }).click()
     await page.getByLabel("Email").fill("")
-    await page.locator("body").click()
+    await page.getByRole("button", { name: "Guardar" }).click()
 
     await expect(page.getByText("El email no es válido")).toBeVisible()
   })

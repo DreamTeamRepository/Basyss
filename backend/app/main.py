@@ -4,6 +4,7 @@ import sentry_sdk
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
 from app.api.main import api_router
@@ -41,4 +42,9 @@ def handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
 
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+# Fotos y escudos guardados en disco local (app/core/storage.py).
+Path(settings.MEDIA_DIR).mkdir(parents=True, exist_ok=True)
+app.mount(settings.MEDIA_URL, StaticFiles(directory=settings.MEDIA_DIR), name="media")
+
 app.frontend("/", directory=FRONTEND_DIR)

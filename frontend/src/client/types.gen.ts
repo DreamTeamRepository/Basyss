@@ -35,6 +35,164 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * Body_people-upload_photo
+ */
+export type Body_people_upload_photo = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * ClaimInvitationCreate
+ */
+export type ClaimInvitationCreate = {
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * ConsentCreate
+ */
+export type ConsentCreate = {
+    /**
+     * Guardian Name
+     */
+    guardian_name: string;
+};
+
+/**
+ * CorrectionCreate
+ */
+export type CorrectionCreate = {
+    changes: IdentityUpdate;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * CorrectionDetail
+ *
+ * Un pedido de corrección visto por el administrador de la plataforma: con la
+ * identidad actual de la persona y quién lo pidió.
+ */
+export type CorrectionDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Changes
+     */
+    changes: {
+        [key: string]: unknown;
+    };
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Resolved At
+     */
+    resolved_at: string | null;
+    /**
+     * Approved
+     */
+    approved: boolean | null;
+    person: PersonPublic;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+};
+
+/**
+ * CorrectionPublic
+ */
+export type CorrectionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Changes
+     */
+    changes: {
+        [key: string]: unknown;
+    };
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Resolved At
+     */
+    resolved_at: string | null;
+    /**
+     * Approved
+     */
+    approved: boolean | null;
+};
+
+/**
+ * CorrectionResolve
+ */
+export type CorrectionResolve = {
+    /**
+     * Approved
+     */
+    approved: boolean;
+};
+
+/**
+ * CorrectionsPublic
+ */
+export type CorrectionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<CorrectionDetail>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * DocumentType
+ */
+export type DocumentType = 'dni' | 'passport' | 'other';
+
+/**
  * Feature
  *
  * Funciones que un plan puede habilitar.
@@ -49,6 +207,29 @@ export type HTTPValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * IdentityUpdate
+ */
+export type IdentityUpdate = {
+    /**
+     * First Name
+     */
+    first_name?: string | null;
+    /**
+     * Last Name
+     */
+    last_name?: string | null;
+    /**
+     * Birth Date
+     */
+    birth_date?: string | null;
+    document_type?: DocumentType | null;
+    /**
+     * Document Number
+     */
+    document_number?: string | null;
 };
 
 /**
@@ -244,6 +425,163 @@ export type NewPassword = {
 };
 
 /**
+ * OrgPeoplePublic
+ */
+export type OrgPeoplePublic = {
+    /**
+     * Data
+     */
+    data: Array<OrgPersonPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * OrgPersonCreate
+ */
+export type OrgPersonCreate = {
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+    document_type: DocumentType;
+    /**
+     * Document Number
+     */
+    document_number: string;
+    /**
+     * Roles
+     */
+    roles: Array<PersonRole>;
+    /**
+     * Contact Email
+     */
+    contact_email?: string | null;
+    /**
+     * Contact Phone
+     */
+    contact_phone?: string | null;
+};
+
+/**
+ * OrgPersonPublic
+ *
+ * Una persona vista desde una organización.
+ */
+export type OrgPersonPublic = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+    /**
+     * Is Minor
+     */
+    is_minor: boolean;
+    document_type: DocumentType | null;
+    /**
+     * Document Number
+     */
+    document_number: string | null;
+    /**
+     * Photo Url
+     */
+    photo_url: string | null;
+    /**
+     * Roles
+     */
+    roles: Array<PersonRole>;
+    /**
+     * Contact Email
+     */
+    contact_email: string | null;
+    /**
+     * Contact Phone
+     */
+    contact_phone: string | null;
+    /**
+     * Guardian Name
+     */
+    guardian_name: string | null;
+    /**
+     * Guardian Consent At
+     */
+    guardian_consent_at: string | null;
+    /**
+     * Needs Consent
+     */
+    needs_consent: boolean;
+    /**
+     * Can Edit Identity
+     */
+    can_edit_identity: boolean;
+    /**
+     * Claimed
+     */
+    claimed: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * OrgPersonUpdate
+ */
+export type OrgPersonUpdate = {
+    /**
+     * First Name
+     */
+    first_name?: string | null;
+    /**
+     * Last Name
+     */
+    last_name?: string | null;
+    /**
+     * Birth Date
+     */
+    birth_date?: string | null;
+    document_type?: DocumentType | null;
+    /**
+     * Document Number
+     */
+    document_number?: string | null;
+    /**
+     * Roles
+     */
+    roles?: Array<PersonRole> | null;
+    /**
+     * Contact Email
+     */
+    contact_email?: string | null;
+    /**
+     * Contact Phone
+     */
+    contact_phone?: string | null;
+};
+
+/**
  * OrgRole
  */
 export type OrgRole = 'org_admin' | 'scorekeeper' | 'delegate' | 'coach' | 'referee' | 'player';
@@ -338,6 +676,86 @@ export type OrganizationsPublic = {
      */
     count: number;
 };
+
+/**
+ * PeoplePublic
+ */
+export type PeoplePublic = {
+    /**
+     * Data
+     */
+    data: Array<PersonPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * PersonMergeCreate
+ */
+export type PersonMergeCreate = {
+    /**
+     * Source Person Id
+     */
+    source_person_id: string;
+    /**
+     * Target Person Id
+     */
+    target_person_id: string;
+};
+
+/**
+ * PersonPublic
+ *
+ * Una persona vista por el administrador de la plataforma o por ella misma.
+ */
+export type PersonPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Birth Date
+     */
+    birth_date: string;
+    document_type: DocumentType;
+    /**
+     * Document Number
+     */
+    document_number: string;
+    /**
+     * Photo Url
+     */
+    photo_url: string | null;
+    /**
+     * Claimed
+     */
+    claimed: boolean;
+    /**
+     * Organization Count
+     */
+    organization_count: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * PersonRole
+ *
+ * Lo que una persona es dentro de una organización (distinto del rol de acceso).
+ */
+export type PersonRole = 'player' | 'coach' | 'delegate' | 'referee';
 
 /**
  * PlanPublic
@@ -688,6 +1106,47 @@ export type usersReadMyOrganizationsResponses = {
 };
 
 export type usersReadMyOrganizationsResponse = usersReadMyOrganizationsResponses[keyof usersReadMyOrganizationsResponses];
+
+export type usersReadMyPersonData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/person';
+};
+
+export type usersReadMyPersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonPublic;
+};
+
+export type usersReadMyPersonResponse = usersReadMyPersonResponses[keyof usersReadMyPersonResponses];
+
+export type usersUpdateMyPersonData = {
+    body: IdentityUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/person';
+};
+
+export type usersUpdateMyPersonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersUpdateMyPersonError = usersUpdateMyPersonErrors[keyof usersUpdateMyPersonErrors];
+
+export type usersUpdateMyPersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonPublic;
+};
+
+export type usersUpdateMyPersonResponse = usersUpdateMyPersonResponses[keyof usersUpdateMyPersonResponses];
 
 export type usersReadUsersData = {
     body?: never;
@@ -1334,6 +1793,534 @@ export type invitationsAcceptInvitationResponses = {
 };
 
 export type invitationsAcceptInvitationResponse = invitationsAcceptInvitationResponses[keyof invitationsAcceptInvitationResponses];
+
+export type peopleReadPeopleData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Role
+         */
+        role?: PersonRole | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/orgs/{org_slug}/people';
+};
+
+export type peopleReadPeopleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleReadPeopleError = peopleReadPeopleErrors[keyof peopleReadPeopleErrors];
+
+export type peopleReadPeopleResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPeoplePublic;
+};
+
+export type peopleReadPeopleResponse = peopleReadPeopleResponses[keyof peopleReadPeopleResponses];
+
+export type peopleCreatePersonData = {
+    body: OrgPersonCreate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people';
+};
+
+export type peopleCreatePersonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleCreatePersonError = peopleCreatePersonErrors[keyof peopleCreatePersonErrors];
+
+export type peopleCreatePersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPersonPublic;
+};
+
+export type peopleCreatePersonResponse = peopleCreatePersonResponses[keyof peopleCreatePersonResponses];
+
+export type peopleDeletePersonData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}';
+};
+
+export type peopleDeletePersonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleDeletePersonError = peopleDeletePersonErrors[keyof peopleDeletePersonErrors];
+
+export type peopleDeletePersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type peopleDeletePersonResponse = peopleDeletePersonResponses[keyof peopleDeletePersonResponses];
+
+export type peopleReadPersonData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}';
+};
+
+export type peopleReadPersonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleReadPersonError = peopleReadPersonErrors[keyof peopleReadPersonErrors];
+
+export type peopleReadPersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPersonPublic;
+};
+
+export type peopleReadPersonResponse = peopleReadPersonResponses[keyof peopleReadPersonResponses];
+
+export type peopleUpdatePersonData = {
+    body: OrgPersonUpdate;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}';
+};
+
+export type peopleUpdatePersonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleUpdatePersonError = peopleUpdatePersonErrors[keyof peopleUpdatePersonErrors];
+
+export type peopleUpdatePersonResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPersonPublic;
+};
+
+export type peopleUpdatePersonResponse = peopleUpdatePersonResponses[keyof peopleUpdatePersonResponses];
+
+export type peopleDeleteConsentData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}/consent';
+};
+
+export type peopleDeleteConsentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleDeleteConsentError = peopleDeleteConsentErrors[keyof peopleDeleteConsentErrors];
+
+export type peopleDeleteConsentResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPersonPublic;
+};
+
+export type peopleDeleteConsentResponse = peopleDeleteConsentResponses[keyof peopleDeleteConsentResponses];
+
+export type peopleCreateConsentData = {
+    body: ConsentCreate;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}/consent';
+};
+
+export type peopleCreateConsentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleCreateConsentError = peopleCreateConsentErrors[keyof peopleCreateConsentErrors];
+
+export type peopleCreateConsentResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPersonPublic;
+};
+
+export type peopleCreateConsentResponse = peopleCreateConsentResponses[keyof peopleCreateConsentResponses];
+
+export type peopleDeletePhotoData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}/photo';
+};
+
+export type peopleDeletePhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleDeletePhotoError = peopleDeletePhotoErrors[keyof peopleDeletePhotoErrors];
+
+export type peopleDeletePhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPersonPublic;
+};
+
+export type peopleDeletePhotoResponse = peopleDeletePhotoResponses[keyof peopleDeletePhotoResponses];
+
+export type peopleUploadPhotoData = {
+    body: Body_people_upload_photo;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}/photo';
+};
+
+export type peopleUploadPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleUploadPhotoError = peopleUploadPhotoErrors[keyof peopleUploadPhotoErrors];
+
+export type peopleUploadPhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgPersonPublic;
+};
+
+export type peopleUploadPhotoResponse = peopleUploadPhotoResponses[keyof peopleUploadPhotoResponses];
+
+export type peopleCreateCorrectionData = {
+    body: CorrectionCreate;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}/corrections';
+};
+
+export type peopleCreateCorrectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleCreateCorrectionError = peopleCreateCorrectionErrors[keyof peopleCreateCorrectionErrors];
+
+export type peopleCreateCorrectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CorrectionPublic;
+};
+
+export type peopleCreateCorrectionResponse = peopleCreateCorrectionResponses[keyof peopleCreateCorrectionResponses];
+
+export type peopleCreateClaimInvitationData = {
+    body: ClaimInvitationCreate;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/people/{person_id}/claim-invitation';
+};
+
+export type peopleCreateClaimInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type peopleCreateClaimInvitationError = peopleCreateClaimInvitationErrors[keyof peopleCreateClaimInvitationErrors];
+
+export type peopleCreateClaimInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvitationPublic;
+};
+
+export type peopleCreateClaimInvitationResponse = peopleCreateClaimInvitationResponses[keyof peopleCreateClaimInvitationResponses];
+
+export type platformSearchPeopleData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/platform/people';
+};
+
+export type platformSearchPeopleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type platformSearchPeopleError = platformSearchPeopleErrors[keyof platformSearchPeopleErrors];
+
+export type platformSearchPeopleResponses = {
+    /**
+     * Successful Response
+     */
+    200: PeoplePublic;
+};
+
+export type platformSearchPeopleResponse = platformSearchPeopleResponses[keyof platformSearchPeopleResponses];
+
+export type platformUpdateIdentityData = {
+    body: IdentityUpdate;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+    };
+    query?: never;
+    url: '/api/v1/platform/people/{person_id}';
+};
+
+export type platformUpdateIdentityErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type platformUpdateIdentityError = platformUpdateIdentityErrors[keyof platformUpdateIdentityErrors];
+
+export type platformUpdateIdentityResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonPublic;
+};
+
+export type platformUpdateIdentityResponse = platformUpdateIdentityResponses[keyof platformUpdateIdentityResponses];
+
+export type platformMergePeopleData = {
+    body: PersonMergeCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/platform/people/merge';
+};
+
+export type platformMergePeopleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type platformMergePeopleError = platformMergePeopleErrors[keyof platformMergePeopleErrors];
+
+export type platformMergePeopleResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonPublic;
+};
+
+export type platformMergePeopleResponse = platformMergePeopleResponses[keyof platformMergePeopleResponses];
+
+export type platformReadCorrectionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Pending Only
+         */
+        pending_only?: boolean;
+    };
+    url: '/api/v1/platform/corrections';
+};
+
+export type platformReadCorrectionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type platformReadCorrectionsError = platformReadCorrectionsErrors[keyof platformReadCorrectionsErrors];
+
+export type platformReadCorrectionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CorrectionsPublic;
+};
+
+export type platformReadCorrectionsResponse = platformReadCorrectionsResponses[keyof platformReadCorrectionsResponses];
+
+export type platformResolveCorrectionData = {
+    body: CorrectionResolve;
+    path: {
+        /**
+         * Correction Id
+         */
+        correction_id: string;
+    };
+    query?: never;
+    url: '/api/v1/platform/corrections/{correction_id}/resolve';
+};
+
+export type platformResolveCorrectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type platformResolveCorrectionError = platformResolveCorrectionErrors[keyof platformResolveCorrectionErrors];
+
+export type platformResolveCorrectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CorrectionDetail;
+};
+
+export type platformResolveCorrectionResponse = platformResolveCorrectionResponses[keyof platformResolveCorrectionResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

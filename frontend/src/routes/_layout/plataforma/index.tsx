@@ -1,22 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 
-import { OrganizationsService, UsersService } from "@/client"
+import { OrganizationsService } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
 import AddOrganization from "@/components/Platform/AddOrganization"
 import { columns } from "@/components/Platform/columns"
 import { Skeleton } from "@/components/ui/skeleton"
 
-export const Route = createFileRoute("/_layout/plataforma")({
+export const Route = createFileRoute("/_layout/plataforma/")({
   component: Platform,
-  beforeLoad: async () => {
-    const { data: user } = await UsersService.readUserMe()
-    if (!user.is_superuser) {
-      throw redirect({
-        to: "/",
-      })
-    }
-  },
   head: () => ({
     meta: [
       {
