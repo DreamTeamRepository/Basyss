@@ -24,6 +24,7 @@ from app.models import (
     GamePublic,
     GameReferee,
     Group,
+    GroupFormat,
     Matchup,
     MatchupPublic,
     MatchupSidePublic,
@@ -168,6 +169,17 @@ def fixture_public(
             )
         )
 
+    def byes(round_id: uuid.UUID) -> list[MatchupSidePublic]:
+        """Todos contra todos: los cupos (en orden) que no juegan en la fecha."""
+        if group.format != GroupFormat.ROUND_ROBIN or not games_by_round[round_id]:
+            return []
+        playing = {
+            slot_id
+            for game in games_by_round[round_id]
+            for slot_id in (game.home.slot_id, game.away.slot_id)
+        }
+        return [side(slot_id) for slot_id in slot_labels if slot_id not in playing]
+
     return FixturePublic(
         group_id=group.id,
         rounds=[
@@ -177,6 +189,7 @@ def fixture_public(
                 name=round_.name,
                 matchups=matchups_by_round[round_.id],
                 games=games_by_round[round_.id],
+                byes=byes(round_.id),
             )
             for round_ in rounds
         ],
