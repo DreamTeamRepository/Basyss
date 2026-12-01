@@ -44,6 +44,8 @@ const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
 await page.setContent(html)
 await page.evaluate(() => document.fonts.ready)
-await page.screenshot({ path: join(root, "public/assets/images/og-basyss.png") })
+await page.screenshot({
+  path: join(root, "public/assets/images/og-basyss.png"),
+})
 await browser.close()
 console.log("public/assets/images/og-basyss.png")

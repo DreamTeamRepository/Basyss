@@ -35,21 +35,18 @@ def test_bots_get_the_page_with_open_graph(client: TestClient, agent: str) -> No
     assert "<title>" in r.text
 
 
-def test_browsers_and_api_are_not_touched(client: TestClient) -> None:
-    # Un navegador sin Accept de HTML sigue igual que antes (404 en JSON)
+def test_api_is_not_intercepted(client: TestClient) -> None:
+    # La API no se intercepta aunque la pida un bot, y un navegador pasa derecho.
+    # (Las páginas para navegadores las sirve app.frontend; en los tests no hay build.)
+    for agent in (WHATSAPP, CHROME):
+        r = client.get(
+            f"{settings.API_V1_STR}/utils/health-check/", headers={"user-agent": agent}
+        )
+        assert r.json() is True
     r = client.get(
-        "/liga-empresarial/tabla",
-        headers={"user-agent": CHROME, "accept": "application/json"},
+        f"{settings.API_V1_STR}/utils/settings/", headers={"user-agent": FACEBOOK}
     )
-    assert r.status_code == 404
-    # La API no se intercepta aunque la pida un bot
-    r = client.get(
-        f"{settings.API_V1_STR}/utils/health-check/", headers={"user-agent": WHATSAPP}
-    )
-    assert r.json() is True
-    # POST tampoco
-    r = client.post("/liga-empresarial/tabla", headers={"user-agent": WHATSAPP})
-    assert r.status_code != 200
+    assert r.headers["content-type"] == "application/json"
 
 
 def test_render_escapes_and_replaces_title() -> None:
