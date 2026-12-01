@@ -1,0 +1,81 @@
+# Basyss en producción: el droplet que comparte con CharyssBackend (ver deployment.md).
+#
+# No se usa a mano: siempre por scripts/compose.sh, que suma el nombre del proyecto y los .env:
+#   ./scripts/compose.sh ps
+#   ./scripts/compose.sh logs -f backend
+#
+# Diferencias con compose.yml (desarrollo):
+#   - Sin Traefik ni Adminer: el proxy es el Nginx del host (ADR 0010) y a la base se entra por túnel SSH.
+#   - La imagen viene de GHCR (IMAGE_TAG en .env.image); acá no se compila.
+#   - Puertos solo en 127.0.0.1, topes de memoria y rotación de logs, para no afectar a Charyss.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:18
+    # Afinado para 1 GB de RAM compartido: pocas conexiones (1 worker con el pool de SQLAlchemy) y buffers chicos
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=20
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env.prod}
+      POSTGRES_DB: app
+    # Solo localhost: para el túnel SSH (ssh -N basyss-db) y nada más. El 5432 es de Charyss.
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 256m
+    restart: unless-stopped
+    logging: *logging
+
+  backend:
+    image: ghcr.io/dreamteamrepository/basyss:${IMAGE_TAG:?Falta IMAGE_TAG en .env.image}
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env.prod
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/app
+      WEB_CONCURRENCY: "1"
+      # El puerto solo escucha en 127.0.0.1 y adelante está Nginx: se confía en sus X-Forwarded-*
+      FORWARDED_ALLOW_IPS: "*"
+    # Nginx del host -> 127.0.0.1:8001. El 8080 es de Charyss.
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      # Fotos y escudos en disco hasta que esté Spaces (#54)
+      - media:/app/backend/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/utils/health-check/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: 384m
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  db-data:
+  media:

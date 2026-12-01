@@ -19,9 +19,12 @@ ARG VITE_API_URL=
 RUN pnpm build
 
 
-FROM python:3.14
+FROM python:3.14-slim
 
 ENV PYTHONUNBUFFERED=1
+
+# Un worker por defecto: en el droplet compartido con Charyss cada worker ocupa ~130 MB (ver deployment.md)
+ENV WEB_CONCURRENCY=1
 
 # Install uv
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#installing-uv
@@ -65,4 +68,5 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 WORKDIR /app/backend/
 
-CMD ["fastapi", "run", "--workers", "4"]
+# Sin --workers: uvicorn toma WEB_CONCURRENCY y FORWARDED_ALLOW_IPS del entorno
+CMD ["fastapi", "run"]
