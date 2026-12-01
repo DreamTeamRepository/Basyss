@@ -5,6 +5,7 @@ Reglas que sostiene este módulo:
   de otra organización no existe (404).
 - Un equipo se inscribe una sola vez por torneo (409).
 - Inscribir varios equipos es todo o nada: si uno no se puede, no se inscribe ninguno.
+- No se da de baja una inscripción que ocupa un cupo de un cuadro (409).
 """
 
 import uuid
@@ -13,6 +14,8 @@ from sqlmodel import Session, col, func, select
 
 from app.errors import ConflictError, NotFoundError
 from app.models import (
+    Group,
+    GroupSlot,
     Organization,
     Registration,
     RegistrationPublic,
@@ -138,10 +141,21 @@ def delete_registration(
     registration = get_registration(
         session, organization, registration_id, tournament_id=tournament.id
     )
-    # TODO(E3.5/E3.6): no dar de baja una inscripción con plantel cargado o que ocupa un
-    # cupo de un cuadro (ConflictError que diga qué tiene), o resolverlo acá.
+    # TODO(E3.5): no dar de baja una inscripción con plantel cargado (ConflictError que
+    # diga qué tiene), o resolverlo acá.
     team = session.get(Team, registration.team_id)
     assert team
+    group_name = session.exec(
+        select(Group.name)
+        .join(GroupSlot, col(GroupSlot.group_id) == col(Group.id))
+        .where(GroupSlot.registration_id == registration.id)
+        .order_by(func.lower(Group.name))
+    ).first()
+    if group_name:
+        raise ConflictError(
+            f"{team.name} tiene un cupo en {group_name}. Sacalo del cuadro antes de "
+            "darlo de baja"
+        )
     session.delete(registration)
     session.commit()
     return team
