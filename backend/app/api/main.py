@@ -2,12 +2,14 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     competition,
+    fixtures,
     invitations,
     login,
     organizations,
     people,
     private,
     rosters,
+    stages,
     teams,
     tournaments,
     users,
@@ -35,6 +37,9 @@ api_router.include_router(teams.router)
 api_router.include_router(teams.registrations_router)
 api_router.include_router(rosters.router)
 api_router.include_router(rosters.team_rosters_router)
+api_router.include_router(stages.router)
+api_router.include_router(stages.groups_router)
+api_router.include_router(fixtures.router)
 
 
 if settings.FASTAPI_ENV == "development":

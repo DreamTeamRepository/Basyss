@@ -92,3 +92,22 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   encabezado y la barra de pestañas están en `$tournamentId.tsx` y `components/Tournaments/TournamentTabs.tsx`; el
   detalle del torneo sale de `tournamentQueryOptions` (`components/Tournaments/queries.ts`), ya cargado por la ficha.
 - `/$orgSlug/equipos`: equipos de la organización y sus delegados.
+
+## Formato y fixture (E3.6)
+
+- Tablas: `stage`, `stage_group` (`group` es palabra reservada de SQL), `group_slot`, `round`, `matchup`, `game` y
+  `game_referee`. Las claves de cupos, cruces, inscripciones y cuadros de origen van en cascada para poder borrar un
+  cuadro, una fase o el torneo de una vez; los servicios frenan antes con un 409 lo que no se puede borrar suelto.
+- `app/services/stages.py`: `get_stage`, `get_group` (404 si no es del torneo), `load_format(session, tournament)`
+  (todo el formato en cuatro consultas, con `slot_label`, `slot_labels(group)` y `source_name`) y las validaciones de
+  cupos. Además de lo del contrato: un equipo juega un solo cuadro por fase (los cuadros de una fase van en paralelo).
+- `app/services/fixtures.py`: `has_fixture` / `ensure_no_fixture` (409: un cuadro con rondas o partidos no cambia su
+  estructura), `fixture_public(session, group, slot_labels)` y `delete_fixture`. El armado de cada formato va en su
+  propio módulo (E3.7 y E3.8), y sus rutas, junto a `GET`/`DELETE .../groups/{id}/fixture` (`api/routes/fixtures.py`).
+- API: `/orgs/{org_slug}/tournaments/{tournament_id}/stages` (`PUT /order` reordena), `.../stages/{id}/groups`
+  (crea un cuadro, con `slots` opcional: `registration_ids` en orden, o `source_group_id` + `from_position` +
+  `to_position`), `.../groups/{id}` y `.../groups/{id}/slots` (`POST` suma al final, `PUT /order`, `DELETE /{slot}`).
+- Pantallas: la pestaña Formato está en `components/Formats/`; la de Fixture, en `components/Fixtures/`, muestra un
+  cuadro por vez y monta `RoundRobinFixture.tsx` (E3.7) o `KnockoutFixture.tsx` (E3.8) con `FixtureViewProps`
+  (`types.ts`). Las consultas cuelgan de `stagesKey` (`components/Formats/queries.ts`): invalidarla refresca el
+  formato y los fixtures.

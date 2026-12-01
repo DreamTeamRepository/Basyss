@@ -1,7 +1,7 @@
 """planteles
 
 Revision ID: 2d35a58f5d4b
-Revises: e9d6bf776bc9
+Revises: 205cf31ffdec
 Create Date: 2026-12-01 14:16:48.633616
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '2d35a58f5d4b'
-down_revision = 'e9d6bf776bc9'
+down_revision = '205cf31ffdec'
 branch_labels = None
 depends_on = None
 
