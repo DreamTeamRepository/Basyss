@@ -188,6 +188,9 @@ class GamePublic(SQLModel):
     venue_id: uuid.UUID | None
     scorekeeper_user_id: uuid.UUID | None
     referee_ids: list[uuid.UUID]
+    # Eliminación: un partido de la serie que se juega solo si hace falta (al mejor de 3,
+    # el 3).
+    if_needed: bool = False
 
 
 class RoundPublic(SQLModel):
@@ -196,6 +199,9 @@ class RoundPublic(SQLModel):
     name: str
     matchups: list[MatchupPublic]
     games: list[GamePublic]
+    # Los cupos que no juegan en esta ronda (eliminación: los que pasan directo la
+    # primera ronda).
+    byes: list[MatchupSidePublic] = []
 
 
 class FixturePublic(SQLModel):
