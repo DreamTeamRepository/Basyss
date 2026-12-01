@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, venuesCreateVenueData, venuesCreateVenueErrors, venuesCreateVenueResponses, venuesDeleteVenueData, venuesDeleteVenueErrors, venuesDeleteVenueResponses, venuesReadVenueData, venuesReadVenueErrors, venuesReadVenueResponses, venuesReadVenuesData, venuesReadVenuesErrors, venuesReadVenuesResponses, venuesUpdateVenueData, venuesUpdateVenueErrors, venuesUpdateVenueResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -723,6 +723,76 @@ export class PlatformService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/platform/corrections/{correction_id}/resolve',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class VenuesService {
+    /**
+     * Read Venues
+     */
+    public static readVenues<ThrowOnError extends boolean = true>(options: Options<venuesReadVenuesData, ThrowOnError>) {
+        return (options.client ?? client).get<venuesReadVenuesResponses, venuesReadVenuesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/venues',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Venue
+     */
+    public static createVenue<ThrowOnError extends boolean = true>(options: Options<venuesCreateVenueData, ThrowOnError>) {
+        return (options.client ?? client).post<venuesCreateVenueResponses, venuesCreateVenueErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/venues',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Venue
+     */
+    public static deleteVenue<ThrowOnError extends boolean = true>(options: Options<venuesDeleteVenueData, ThrowOnError>) {
+        return (options.client ?? client).delete<venuesDeleteVenueResponses, venuesDeleteVenueErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/venues/{venue_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Venue
+     */
+    public static readVenue<ThrowOnError extends boolean = true>(options: Options<venuesReadVenueData, ThrowOnError>) {
+        return (options.client ?? client).get<venuesReadVenueResponses, venuesReadVenueErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/venues/{venue_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Venue
+     */
+    public static updateVenue<ThrowOnError extends boolean = true>(options: Options<venuesUpdateVenueData, ThrowOnError>) {
+        return (options.client ?? client).patch<venuesUpdateVenueResponses, venuesUpdateVenueErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/venues/{venue_id}',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

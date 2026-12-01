@@ -67,6 +67,7 @@ from app.models.users import (
     UserUpdate,
     UserUpdateMe,
 )
+from app.models.venues import Venue, VenueCreate, VenuePublic, VenuesPublic, VenueUpdate
 
 __all__ = [
     "ADULT_AGE",
@@ -128,5 +129,10 @@ __all__ = [
     "UserUpdate",
     "UserUpdateMe",
     "UsersPublic",
+    "Venue",
+    "VenueCreate",
+    "VenuePublic",
+    "VenueUpdate",
+    "VenuesPublic",
     "get_datetime_utc",
 ]
