@@ -241,6 +241,7 @@ Hecho el 1/12/2026 salvo lo que está sin tildar. Queda escrito para repetirlo e
    apagado. Full alcanza para que ande (cifra hasta el origen); **Full (strict)** además valida el certificado de
    Certbot. Es de toda la zona: los demás subdominios (`phyros.net`, `www`, `sigma`, `caia`, `roentgen`,
    `clustersanfrancisco`) son CNAME a Cloudflare Pages, que tienen certificado válido, así que "strict" no los rompe.
+   **Hoy está en Full (strict)** (cambiado el 1/12/2026, con los siete hostnames verificados antes y después).
    Nunca "Flexible": Nginx hace un loop de redirecciones (ver `CharyssBackend/DEPLOYMENT.md` §3.4).
 2. **DNS → Records → Add record**: `A`, nombre `basyss`, IPv4 `142.93.192.35`, **Proxy status: DNS only (nube gris)**
    por ahora. Se pone gris para que Certbot valide directo contra el droplet; se pasa a naranja en [§5.5](#55-nginx-y-certificado).
@@ -321,6 +322,13 @@ Después:
 La renovación es automática (timer de Certbot, el mismo que renueva `api.charyss.com`), por HTTP-01, que Cloudflare
 deja pasar al origen.
 
+Hecho el 1/12/2026: certificado hasta el 1/3/2027, `renew --dry-run` bien para los dos dominios, registro en naranja.
+Desde afuera responde `Server: cloudflare` y la app; `api.charyss.com` siguió en 200.
+
+> Las rutas del frontend (`/login`, `/<organización>/sedes`) solo devuelven el `index.html` si el pedido acepta HTML
+> (`Accept: text/html`, como un navegador). Con otro `Accept` (`curl` pelado, algunos bots de vista previa) responden
+> `404` en JSON. No afecta a los navegadores; para WhatsApp lo resuelve #56.
+
 ### 5.6 Backups
 
 ```bash
@@ -341,15 +349,15 @@ En UptimeRobot (cuenta de Phyros) → **New monitor**:
 
 | Campo | Valor |
 |---|---|
-| Monitor type | HTTP(s) - Keyword |
-| Friendly name | `Basyss` |
+| Monitor type | HTTP(s) (o HTTP(s) - Keyword con `true`) |
 | URL | `https://basyss.phyros.net/api/v1/utils/health-check/` |
-| Keyword | `true` (tipo "exists") |
-| Interval | 5 minutos |
+| Interval | 5 minutos (el plan gratis) |
 | Alert contacts | El email del equipo |
 
 El health check responde `true` solo si el backend levantó; si se cae el contenedor, Nginx responde 502 y la alerta
 salta. Si la cuenta de UptimeRobot no está en Infisical (`/PlatformAccounts`), cargala.
+
+Hecho el 1/12/2026 (monitor HTTP(s) cada 5 minutos).
 
 ### 5.8 Cierre
 
