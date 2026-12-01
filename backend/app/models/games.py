@@ -196,6 +196,9 @@ class RoundPublic(SQLModel):
     name: str
     matchups: list[MatchupPublic]
     games: list[GamePublic]
+    # Los cupos que no juegan esa fecha (fecha libre de todos contra todos: a lo sumo
+    # uno). No son partidos: se calculan al leer.
+    byes: list[MatchupSidePublic]
 
 
 class FixturePublic(SQLModel):

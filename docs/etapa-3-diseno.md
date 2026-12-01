@@ -111,3 +111,13 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   cuadro por vez y monta `RoundRobinFixture.tsx` (E3.7) o `KnockoutFixture.tsx` (E3.8) con `FixtureViewProps`
   (`types.ts`). Las consultas cuelgan de `stagesKey` (`components/Formats/queries.ts`): invalidarla refresca el
   formato y los fixtures.
+
+## Fixture todos contra todos (E3.7)
+
+- `app/services/round_robin_fixture.py` y `api/routes/round_robin_fixtures.py`:
+  `POST .../groups/{id}/fixture/round-robin` (administrador) arma las fechas ("Fecha N") y los partidos entre cupos
+  (en orden de `seed`) con `round_robin(n, legs)`. 409 si el cuadro no es todos contra todos, si tiene menos de 2 cupos
+  o si ya tiene fixture sin `?regenerate=true`. Regenerar exige que todos los partidos sigan programados, y si alguno
+  tiene fecha, sede, árbitros o planillero, además `&discard_assignments=true`.
+- `RoundPublic.byes`: los cupos con fecha libre de cada fecha (todos contra todos; en eliminación, vacío). Se calculan
+  al leer en `fixture_public`.

@@ -9,6 +9,7 @@ from app.api.routes import (
     people,
     private,
     rosters,
+    round_robin_fixtures,
     stages,
     teams,
     tournaments,
@@ -40,6 +41,7 @@ api_router.include_router(rosters.team_rosters_router)
 api_router.include_router(stages.router)
 api_router.include_router(stages.groups_router)
 api_router.include_router(fixtures.router)
+api_router.include_router(round_robin_fixtures.router)
 
 
 if settings.FASTAPI_ENV == "development":
