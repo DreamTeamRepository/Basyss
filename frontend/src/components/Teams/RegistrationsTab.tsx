@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
+import { Link as RouterLink } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Shield } from "lucide-react"
+import { Shield, Users } from "lucide-react"
 import { useMemo } from "react"
 
 import type { RegistrationPublic } from "@/client"
@@ -9,6 +10,8 @@ import {
   type DataTableFeatures,
 } from "@/components/Common/DataTable"
 import { PendingRows } from "@/components/People/PageStates"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { registrationsQueryOptions } from "./queries"
 import RegisterTeams from "./RegisterTeams"
 import RemoveRegistration from "./RemoveRegistration"
@@ -18,19 +21,51 @@ interface RegistrationsTabProps {
   tournamentId: string
   tournamentName: string
   canManage: boolean
+  /**
+   * Los equipos cuyo plantel puede abrir. Null: todos (el administrador y los miembros
+   * que no son delegados); el delegado, solo los de sus equipos.
+   */
+  rosterTeamIds: Set<string> | null
+  /** Los equipos que delega el usuario, para marcarlos. */
+  myTeamIds: Set<string>
 }
 
 const getColumns = (
   orgSlug: string,
   tournamentName: string,
   canManage: boolean,
+  rosterTeamIds: Set<string> | null,
+  myTeamIds: Set<string>,
 ): ColumnDef<DataTableFeatures, RegistrationPublic>[] => [
   {
     id: "team",
     header: "Equipo",
-    cell: ({ row }) => (
-      <span className="font-medium">{row.original.team.name}</span>
-    ),
+    cell: ({ row }) => {
+      const { team } = row.original
+      const opensRoster = rosterTeamIds === null || rosterTeamIds.has(team.id)
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          {opensRoster ? (
+            <RouterLink
+              to="/$orgSlug/torneos/$tournamentId/equipos/$registrationId"
+              params={{
+                orgSlug,
+                tournamentId: row.original.tournament_id,
+                registrationId: row.original.id,
+              }}
+              className="font-medium underline-offset-4 hover:underline"
+            >
+              {team.name}
+            </RouterLink>
+          ) : (
+            <span className="font-medium">{team.name}</span>
+          )}
+          {myTeamIds.has(team.id) && (
+            <Badge variant="secondary">Tu equipo</Badge>
+          )}
+        </div>
+      )
+    },
   },
   {
     id: "short_name",
@@ -41,23 +76,41 @@ const getColumns = (
       </span>
     ),
   },
-  ...(canManage
-    ? [
-        {
-          id: "actions",
-          header: () => <span className="sr-only">Acciones</span>,
-          cell: ({ row }) => (
-            <div className="flex justify-end">
-              <RemoveRegistration
-                orgSlug={orgSlug}
-                tournamentName={tournamentName}
-                registration={row.original}
-              />
-            </div>
-          ),
-        } satisfies ColumnDef<DataTableFeatures, RegistrationPublic>,
-      ]
-    : []),
+  {
+    id: "actions",
+    header: () => <span className="sr-only">Acciones</span>,
+    cell: ({ row }) => {
+      const { team } = row.original
+      const opensRoster = rosterTeamIds === null || rosterTeamIds.has(team.id)
+      return (
+        <div className="flex justify-end">
+          {opensRoster && (
+            <Button variant="ghost" size="sm" asChild>
+              <RouterLink
+                to="/$orgSlug/torneos/$tournamentId/equipos/$registrationId"
+                params={{
+                  orgSlug,
+                  tournamentId: row.original.tournament_id,
+                  registrationId: row.original.id,
+                }}
+                aria-label={`Plantel de ${team.name}`}
+              >
+                <Users aria-hidden />
+                <span className="hidden lg:inline">Plantel</span>
+              </RouterLink>
+            </Button>
+          )}
+          {canManage && (
+            <RemoveRegistration
+              orgSlug={orgSlug}
+              tournamentName={tournamentName}
+              registration={row.original}
+            />
+          )}
+        </div>
+      )
+    },
+  },
 ]
 
 const EMPTY: RegistrationPublic[] = []
@@ -68,13 +121,16 @@ const RegistrationsTab = ({
   tournamentId,
   tournamentName,
   canManage,
+  rosterTeamIds,
+  myTeamIds,
 }: RegistrationsTabProps) => {
   const { data, isPending } = useQuery(
     registrationsQueryOptions(orgSlug, tournamentId),
   )
   const columns = useMemo(
-    () => getColumns(orgSlug, tournamentName, canManage),
-    [orgSlug, tournamentName, canManage],
+    () =>
+      getColumns(orgSlug, tournamentName, canManage, rosterTeamIds, myTeamIds),
+    [orgSlug, tournamentName, canManage, rosterTeamIds, myTeamIds],
   )
   const registrations = data?.data ?? EMPTY
   const registeredTeamIds = useMemo(

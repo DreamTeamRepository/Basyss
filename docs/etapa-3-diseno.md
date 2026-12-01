@@ -71,6 +71,18 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   (`ondelete="CASCADE"`); un equipo inscripto no se borra (409).
 - `app/errors.py` suma `UnprocessableError` (422) para un dato válido que no se puede usar.
 
+## Servicios para reutilizar (E3.5)
+
+- `app/services/rosters.py`: `list_roster(session, registration, include_inactive=False)`, `can_manage_roster`
+  (administrador, o delegado del equipo de la inscripción), `team_rosters` (los planteles de un equipo, uno por torneo).
+  Un jugador está activo mientras no tiene `left_on`; cada paso por un plantel va de `joined_on` a `left_on` (sin
+  incluir), y `app/domain/roster.py` valida que no se pisen dentro del torneo. La alineación (etapa 6) toma los activos.
+- API: `/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster` (`include_inactive`,
+  `POST` uno o varios, `POST /new-player`, `PATCH /{entry_id}`, `POST /{entry_id}/leave`, `DELETE /{entry_id}` solo
+  administrador) y `/orgs/{org_slug}/teams/{team_id}/rosters`.
+- La baja de una inscripción borra su plantel (`ondelete="CASCADE"`). No se quita de la organización a una persona que
+  está en algún plantel (409), y la fusión de personas mueve sus planteles.
+
 ## Pantallas (administración, estilo de `frontend/DESIGN.md`)
 
 - Riel: "Torneos" (después de Personas). Temporadas, Categorías y Sedes siguen como están. "Equipos" después de Torneos.
