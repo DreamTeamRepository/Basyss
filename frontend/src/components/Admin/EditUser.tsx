@@ -65,7 +65,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       email: user.email,
@@ -109,7 +109,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
       </DropdownMenuItem>
       <DialogContent className="sm:max-w-md">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
             <DialogHeader>
               <DialogTitle>Editar usuario</DialogTitle>
               <DialogDescription>

@@ -1,7 +1,10 @@
 import os
+import tempfile
 
-# Antes de importar la app: usar la base de tests ("<base>_test"), no la de desarrollo.
+# Antes de importar la app: usar la base de tests ("<base>_test"), no la de desarrollo,
+# y guardar los archivos subidos en una carpeta temporal.
 os.environ["TESTING"] = "1"
+os.environ["MEDIA_DIR"] = tempfile.mkdtemp(prefix="basquetapp-media-")
 
 from collections.abc import Generator  # noqa: E402
 from pathlib import Path  # noqa: E402

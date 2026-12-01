@@ -189,7 +189,7 @@ entrenador, delegado o árbitro en una o más organizaciones.
 _Evitar_: perfil, individuo, ficha
 
 **Documento**:
-El tipo y número de identificación de una persona (DNI, pasaporte u otro). Es obligatorio para los jugadores y nunca
+El tipo y número de identificación de una persona (DNI, pasaporte u otro). Es obligatorio para toda persona y nunca
 se muestra en público.
 _Evitar_: DNI (como nombre genérico), identificación
 
@@ -216,6 +216,11 @@ _Evitar_: reclamo, solicitud
 La unión de dos personas que resultaron ser el mismo ser humano. Todo lo de ambas pasa a una sola y queda registrado
 quién la hizo.
 _Evitar_: merge, unificación
+
+**Pedido de corrección**:
+El pedido de una organización para cambiar datos de identidad de una persona que ya no puede editar. Lo aprueba o
+rechaza el administrador de la plataforma.
+_Evitar_: reclamo, ticket
 
 ## Usuarios y roles
 

@@ -248,7 +248,7 @@ function NewUser({ token, invitation }: InvitationContentProps) {
   const mutation = useAcceptInvitation(token, invitation)
   const form = useForm<NewUserForm>({
     resolver: zodResolver(newUserSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: { full_name: "", password: "", confirm_password: "" },
   })
@@ -260,6 +260,7 @@ function NewUser({ token, invitation }: InvitationContentProps) {
   return (
     <Form {...form}>
       <form
+        noValidate
         onSubmit={form.handleSubmit(onSubmit)}
         className="grid gap-4"
         aria-label="Crear tu cuenta"

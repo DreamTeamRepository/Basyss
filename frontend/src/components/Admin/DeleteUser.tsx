@@ -62,7 +62,7 @@ const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
         Eliminar usuario
       </DropdownMenuItem>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle>Eliminar usuario</DialogTitle>
             <DialogDescription>

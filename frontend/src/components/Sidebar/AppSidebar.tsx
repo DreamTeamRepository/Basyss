@@ -1,4 +1,12 @@
-import { Building2, Home, LayoutDashboard, Users } from "lucide-react"
+import {
+  Building2,
+  Contact,
+  FilePen,
+  Home,
+  LayoutDashboard,
+  UserRound,
+  Users,
+} from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -10,6 +18,7 @@ import {
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
 import { useCurrentOrganization } from "@/hooks/useOrganizations"
+import { canReadPeople } from "@/lib/people"
 import { canManageOrganization } from "@/lib/roles"
 import { type Item, Main } from "./Main"
 import { OrgSwitcher } from "./OrgSwitcher"
@@ -19,6 +28,8 @@ const baseItems: Item[] = [{ icon: Home, title: "Inicio", path: "/" }]
 
 const platformItems: Item[] = [
   { icon: Building2, title: "Organizaciones", path: "/plataforma" },
+  { icon: UserRound, title: "Personas", path: "/plataforma/personas" },
+  { icon: FilePen, title: "Correcciones", path: "/plataforma/correcciones" },
   { icon: Users, title: "Usuarios", path: "/admin" },
 ]
 
@@ -33,6 +44,16 @@ export function AppSidebar() {
           title: "Inicio",
           path: `/${organization.slug}`,
         },
+        ...(canReadPeople(organization.roles, currentUser)
+          ? [
+              {
+                icon: Contact,
+                title: "Personas",
+                path: `/${organization.slug}/personas`,
+                matchNested: true,
+              },
+            ]
+          : []),
         ...(canManageOrganization(organization.roles, currentUser)
           ? [
               {

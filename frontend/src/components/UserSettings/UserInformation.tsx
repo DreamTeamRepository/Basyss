@@ -36,7 +36,7 @@ const UserInformation = () => {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur",
+    mode: "onSubmit",
     criteriaMode: "all",
     defaultValues: {
       full_name: currentUser?.full_name ?? undefined,
@@ -85,6 +85,7 @@ const UserInformation = () => {
       <h3 className="text-lg font-semibold py-4">Tus datos</h3>
       <Form {...form}>
         <form
+          noValidate
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-4"
         >
