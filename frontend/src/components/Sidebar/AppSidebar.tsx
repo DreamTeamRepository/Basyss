@@ -4,6 +4,7 @@ import {
   FilePen,
   Home,
   LayoutDashboard,
+  MapPin,
   UserRound,
   Users,
 } from "lucide-react"
@@ -54,6 +55,11 @@ export function AppSidebar() {
               },
             ]
           : []),
+        {
+          icon: MapPin,
+          title: "Sedes",
+          path: `/${organization.slug}/sedes`,
+        },
         ...(canManageOrganization(organization.roles, currentUser)
           ? [
               {
