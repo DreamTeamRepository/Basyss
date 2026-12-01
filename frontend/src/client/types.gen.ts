@@ -346,6 +346,10 @@ export type GamePublic = {
      * Referee Ids
      */
     referee_ids: Array<string>;
+    /**
+     * If Needed
+     */
+    if_needed?: boolean;
 };
 
 /**
@@ -5535,6 +5539,53 @@ export type fixturesReadFixtureResponses = {
 };
 
 export type fixturesReadFixtureResponse = fixturesReadFixtureResponses[keyof fixturesReadFixtureResponses];
+
+export type fixturesGenerateKnockoutFixtureData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Regenerate
+         */
+        regenerate?: boolean;
+        /**
+         * Discard Assignments
+         */
+        discard_assignments?: boolean;
+    };
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/knockout';
+};
+
+export type fixturesGenerateKnockoutFixtureErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type fixturesGenerateKnockoutFixtureError = fixturesGenerateKnockoutFixtureErrors[keyof fixturesGenerateKnockoutFixtureErrors];
+
+export type fixturesGenerateKnockoutFixtureResponses = {
+    /**
+     * Successful Response
+     */
+    200: FixturePublic;
+};
+
+export type fixturesGenerateKnockoutFixtureResponse = fixturesGenerateKnockoutFixtureResponses[keyof fixturesGenerateKnockoutFixtureResponses];
 
 export type fixturesGenerateRoundRobinFixtureData = {
     body?: never;

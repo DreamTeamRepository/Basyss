@@ -112,6 +112,18 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   (`types.ts`). Las consultas cuelgan de `stagesKey` (`components/Formats/queries.ts`): invalidarla refresca el
   formato y los fixtures.
 
+## Llaves de eliminación (E3.8)
+
+- `app/services/knockout_fixture.py`: `generate` arma la llave con `build_knockout` y los cupos en orden de `seed`
+  (una `Round` por ronda, un `Matchup` por cruce y los `Game` 1..`best_of` de cada serie, programados y sin asignar) y
+  `fixture_public` completa la lectura de un cuadro de eliminación (el `GET .../fixture` la usa según el formato).
+- API: `POST .../groups/{id}/fixture/knockout` (administrador). 409 si el cuadro no es de eliminación, tiene menos de
+  2 cupos (4 con tercer puesto) o ya tiene fixture. `?regenerate=true` la vuelve a armar en la misma transacción; si
+  algún partido tiene fecha, sede, árbitros o planillero, además `discard_assignments=true`.
+- Lectura (campos con valor por defecto): `GamePublic.if_needed` (partidos de la serie posteriores a las victorias
+  necesarias) y `RoundPublic.byes` (cupos que no juegan esa ronda: en eliminación, los que pasan directo la primera).
+- Localía en una serie (`top_side_hosts`, provisoria): alternada, con el lado de arriba del cruce de local en los
+  partidos impares. En la lectura, los partidos pares invierten los lados del cruce.
 ## Fixture todos contra todos (E3.7)
 
 - `app/services/round_robin_fixture.py` y `api/routes/round_robin_fixtures.py`:

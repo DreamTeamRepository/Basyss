@@ -15,8 +15,10 @@ from app.domain.knockout import (
     Side,
     bracket_order,
     build_knockout,
+    if_needed,
     reseed_next_round,
     round_name,
+    top_side_hosts,
 )
 from app.errors import DomainError
 
@@ -339,3 +341,27 @@ def test_reseed_next_round() -> None:
 def test_reseed_next_round_rejects_invalid_seeds(seeds: list[int]) -> None:
     with pytest.raises(DomainError):
         reseed_next_round(seeds)
+
+
+def test_games_after_the_wins_needed_are_if_needed() -> None:
+    assert not if_needed(1, 1)
+    assert [if_needed(game, 3) for game in (1, 2, 3)] == [False, False, True]
+    assert [if_needed(game, 5) for game in range(1, 6)] == [
+        False,
+        False,
+        False,
+        True,
+        True,
+    ]
+
+
+def test_home_alternates_with_the_top_side_hosting_odd_games() -> None:
+    assert [top_side_hosts(game) for game in range(1, 6)] == [
+        True,
+        False,
+        True,
+        False,
+        True,
+    ]
+    with pytest.raises(DomainError):
+        top_side_hosts(0)

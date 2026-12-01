@@ -17,7 +17,10 @@ Reglas:
 - El partido por el tercer puesto enfrenta a los perdedores de las semifinales (necesita 4 cupos o más)
   y va como una ronda aparte después de la final.
 - Cada cruce es una serie al mejor de `best_of` partidos (impar): gana quien llega primero a
-  `best_of // 2 + 1` victorias.
+  `best_of // 2 + 1` victorias. Los partidos que siguen a esa cantidad se juegan solo si hacen
+  falta (`if_needed`).
+- Localía dentro de una serie (`top_side_hosts`): alternada, con el lado de arriba de la llave
+  (el mejor sembrado en la primera ronda) de local en los partidos impares.
 """
 
 from collections.abc import Sequence
@@ -187,6 +190,24 @@ def build_knockout(
         third_place=third_place,
         best_of=best_of,
     )
+
+
+def if_needed(game_number: int, best_of: int) -> bool:
+    """Si el partido `game_number` (desde 1) de una serie al mejor de `best_of` se juega solo
+    si hace falta: los que siguen a las victorias necesarias (en una al mejor de 3, el 3)."""
+    return game_number > best_of // 2 + 1
+
+
+def top_side_hosts(game_number: int) -> bool:
+    """Si el lado de arriba del cruce (`home`) es local en el partido `game_number` de la serie.
+
+    Regla provisoria, a confirmar con la organización: la localía se alterna y el lado de
+    arriba de la llave (el mejor sembrado en la primera ronda) es local en los partidos
+    impares (1, 3, 5…) y visitante en los pares. A un partido, siempre local.
+    """
+    if game_number < 1:
+        raise DomainError("Los partidos de una serie se numeran desde 1")
+    return game_number % 2 == 1
 
 
 def reseed_next_round(winners_seeds: Sequence[int]) -> list[tuple[int, int]]:
