@@ -166,9 +166,14 @@ desde ahí. En GitHub solo están los secrets del deploy por SSH.
 | `POSTGRES_PASSWORD` | Contraseña de Postgres (hex: entra en `DATABASE_URL` sin escapar) | **sí** |
 | `SPACES_ENDPOINT`, `SPACES_REGION`, `SPACES_BUCKET`, `SPACES_CDN_URL` | Bucket `basyss-prod` en NYC3 | no |
 | `SPACES_ACCESS_KEY`, `SPACES_SECRET_KEY` | Clave *Limited Access* `basyss-prod-key`, solo para `basyss-prod` | **sí** |
+| `STORAGE_BACKEND` | `spaces`: fotos y escudos en el bucket, no en el disco (#54) | no |
 | `BACKUP_SPACES_PREFIX` | `backups` | no |
 
 `DATABASE_URL`, `WEB_CONCURRENCY` y `FORWARDED_ALLOW_IPS` no van en `.env.prod`: los fija `compose.prod.yml`.
+
+> **La raíz de `/Basyss` se exporta entera al `.env.prod`.** Ahí van solo variables de entorno de una línea. Todo lo
+> demás (claves SSH, cuentas) va en una subcarpeta, que el export no incluye: hoy, `/Basyss/GitHub-Actions`
+> (`DEPLOY_SSH_KEY`).
 
 | Secret de GitHub (Settings → Secrets and variables → Actions) | Valor |
 |---|---|
@@ -259,7 +264,12 @@ ssh-keyscan -t ed25519 142.93.192.35 2>/dev/null | gh secret set DEPLOY_KNOWN_HO
 Comparar la huella de `DEPLOY_KNOWN_HOSTS` con la de tu `~/.ssh/known_hosts` (`ssh-keygen -F 142.93.192.35 -l`): si
 coinciden, el runner confía en el mismo servidor que vos.
 
-Guardar en Infisical (`/Basyss`, prod) la privada como `BASYSS_GITHUB_ACTIONS_PRIVATE_KEY`, por si se recrea el server.
+Guardar la privada en Infisical, en **`/Basyss/GitHub-Actions`** (prod) como `DEPLOY_SSH_KEY`, por si se recrea el
+server. **No en la raíz de `/Basyss`**: la raíz se exporta al `.env.prod` y una clave de varias líneas lo rompe.
+
+Hecho el 1/12/2026: clave `basyss-github-actions` en `authorized_keys`, los cuatro secrets cargados y la huella de
+`DEPLOY_KNOWN_HOSTS` verificada (`SHA256:bWEG7eRliA8jzWjzf2/hjcTW8/Od6dvOkEFBfQPMrGk`). La primera clave se rotó el
+mismo día porque se imprimió por error en una sesión.
 
 ### 5.4 Primer deploy
 
