@@ -1,1 +1,1 @@
-"""Reglas del dominio como funciones puras: sin base de datos ni HTTP."""
+"""Lógica de competencia pura, sin base ni HTTP."""
