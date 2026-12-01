@@ -886,6 +886,69 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * RegistrationCreate
+ *
+ * Uno o varios equipos de la organización para inscribir en el torneo.
+ */
+export type RegistrationCreate = {
+    /**
+     * Team Ids
+     */
+    team_ids: Array<string>;
+};
+
+/**
+ * RegistrationPublic
+ */
+export type RegistrationPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    team: RegistrationTeam;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * RegistrationTeam
+ */
+export type RegistrationTeam = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Short Name
+     */
+    short_name: string;
+};
+
+/**
+ * RegistrationsPublic
+ */
+export type RegistrationsPublic = {
+    /**
+     * Data
+     */
+    data: Array<RegistrationPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * Ruleset
  *
  * El reglamento efectivo. Sin argumentos, es el de FIBA.
@@ -1077,6 +1140,104 @@ export type SeasonsPublic = {
      * Data
      */
     data: Array<SeasonPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * TeamCreate
+ */
+export type TeamCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Short Name
+     */
+    short_name: string;
+};
+
+/**
+ * TeamDelegateCreate
+ */
+export type TeamDelegateCreate = {
+    /**
+     * User Id
+     */
+    user_id: string;
+};
+
+/**
+ * TeamDelegatePublic
+ */
+export type TeamDelegatePublic = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Full Name
+     */
+    full_name: string | null;
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * TeamPublic
+ */
+export type TeamPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Short Name
+     */
+    short_name: string;
+    /**
+     * Delegates
+     */
+    delegates: Array<TeamDelegatePublic>;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * TeamUpdate
+ *
+ * Solo cambia lo que se manda; un null no cambia nada.
+ */
+export type TeamUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Short Name
+     */
+    short_name?: string | null;
+};
+
+/**
+ * TeamsPublic
+ */
+export type TeamsPublic = {
+    /**
+     * Data
+     */
+    data: Array<TeamPublic>;
     /**
      * Count
      */
@@ -3496,6 +3657,389 @@ export type tournamentsUpdateTournamentResponses = {
 };
 
 export type tournamentsUpdateTournamentResponse = tournamentsUpdateTournamentResponses[keyof tournamentsUpdateTournamentResponses];
+
+export type teamsReadTeamsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Mine
+         */
+        mine?: boolean;
+    };
+    url: '/api/v1/orgs/{org_slug}/teams';
+};
+
+export type teamsReadTeamsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsReadTeamsError = teamsReadTeamsErrors[keyof teamsReadTeamsErrors];
+
+export type teamsReadTeamsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamsPublic;
+};
+
+export type teamsReadTeamsResponse = teamsReadTeamsResponses[keyof teamsReadTeamsResponses];
+
+export type teamsCreateTeamData = {
+    body: TeamCreate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams';
+};
+
+export type teamsCreateTeamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsCreateTeamError = teamsCreateTeamErrors[keyof teamsCreateTeamErrors];
+
+export type teamsCreateTeamResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsCreateTeamResponse = teamsCreateTeamResponses[keyof teamsCreateTeamResponses];
+
+export type teamsDeleteTeamData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}';
+};
+
+export type teamsDeleteTeamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsDeleteTeamError = teamsDeleteTeamErrors[keyof teamsDeleteTeamErrors];
+
+export type teamsDeleteTeamResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type teamsDeleteTeamResponse = teamsDeleteTeamResponses[keyof teamsDeleteTeamResponses];
+
+export type teamsReadTeamData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}';
+};
+
+export type teamsReadTeamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsReadTeamError = teamsReadTeamErrors[keyof teamsReadTeamErrors];
+
+export type teamsReadTeamResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsReadTeamResponse = teamsReadTeamResponses[keyof teamsReadTeamResponses];
+
+export type teamsUpdateTeamData = {
+    body: TeamUpdate;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}';
+};
+
+export type teamsUpdateTeamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsUpdateTeamError = teamsUpdateTeamErrors[keyof teamsUpdateTeamErrors];
+
+export type teamsUpdateTeamResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsUpdateTeamResponse = teamsUpdateTeamResponses[keyof teamsUpdateTeamResponses];
+
+export type teamsAddTeamDelegateData = {
+    body: TeamDelegateCreate;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/delegates';
+};
+
+export type teamsAddTeamDelegateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsAddTeamDelegateError = teamsAddTeamDelegateErrors[keyof teamsAddTeamDelegateErrors];
+
+export type teamsAddTeamDelegateResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsAddTeamDelegateResponse = teamsAddTeamDelegateResponses[keyof teamsAddTeamDelegateResponses];
+
+export type teamsRemoveTeamDelegateData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/delegates/{user_id}';
+};
+
+export type teamsRemoveTeamDelegateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsRemoveTeamDelegateError = teamsRemoveTeamDelegateErrors[keyof teamsRemoveTeamDelegateErrors];
+
+export type teamsRemoveTeamDelegateResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsRemoveTeamDelegateResponse = teamsRemoveTeamDelegateResponses[keyof teamsRemoveTeamDelegateResponses];
+
+export type registrationsReadRegistrationsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations';
+};
+
+export type registrationsReadRegistrationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type registrationsReadRegistrationsError = registrationsReadRegistrationsErrors[keyof registrationsReadRegistrationsErrors];
+
+export type registrationsReadRegistrationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationsPublic;
+};
+
+export type registrationsReadRegistrationsResponse = registrationsReadRegistrationsResponses[keyof registrationsReadRegistrationsResponses];
+
+export type registrationsCreateRegistrationsData = {
+    body: RegistrationCreate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations';
+};
+
+export type registrationsCreateRegistrationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type registrationsCreateRegistrationsError = registrationsCreateRegistrationsErrors[keyof registrationsCreateRegistrationsErrors];
+
+export type registrationsCreateRegistrationsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationsPublic;
+};
+
+export type registrationsCreateRegistrationsResponse = registrationsCreateRegistrationsResponses[keyof registrationsCreateRegistrationsResponses];
+
+export type registrationsDeleteRegistrationData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}';
+};
+
+export type registrationsDeleteRegistrationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type registrationsDeleteRegistrationError = registrationsDeleteRegistrationErrors[keyof registrationsDeleteRegistrationErrors];
+
+export type registrationsDeleteRegistrationResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type registrationsDeleteRegistrationResponse = registrationsDeleteRegistrationResponses[keyof registrationsDeleteRegistrationResponses];
+
+export type registrationsReadRegistrationData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}';
+};
+
+export type registrationsReadRegistrationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type registrationsReadRegistrationError = registrationsReadRegistrationErrors[keyof registrationsReadRegistrationErrors];
+
+export type registrationsReadRegistrationResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationPublic;
+};
+
+export type registrationsReadRegistrationResponse = registrationsReadRegistrationResponses[keyof registrationsReadRegistrationResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

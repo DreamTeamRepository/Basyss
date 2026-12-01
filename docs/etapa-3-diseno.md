@@ -59,6 +59,18 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
 - Escribir: el administrador de la organización (y el de la plataforma). Excepción: el delegado de un equipo gestiona el
   plantel de las inscripciones de **sus** equipos.
 
+## Servicios para reutilizar (E3.4)
+
+- `app/services/teams.py`: `get_team(session, organization, team_id)` (404 si no es de la organización),
+  `is_team_delegate(session, team, user)` y `delegated_team_ids(session, organization, user)`. Al quitarle a un usuario la
+  membresía de delegado, deja de ser delegado de sus equipos. `GET /orgs/{org_slug}/teams?mine=true` lista los equipos
+  que delega el usuario actual.
+- `app/services/registrations.py`: `get_registration(session, organization, registration_id, tournament_id=None)` (404
+  si no es de un torneo de la organización o, con `tournament_id`, de ese torneo) y `list_registrations`. La baja de una
+  inscripción tiene un `TODO(E3.5/E3.6)` para cuando tenga plantel o cupos. Borrar un torneo borra sus inscripciones
+  (`ondelete="CASCADE"`); un equipo inscripto no se borra (409).
+- `app/errors.py` suma `UnprocessableError` (422) para un dato válido que no se puede usar.
+
 ## Pantallas (administración, estilo de `frontend/DESIGN.md`)
 
 - Riel: "Torneos" (después de Personas). Temporadas, Categorías y Sedes siguen como están. "Equipos" después de Torneos.
