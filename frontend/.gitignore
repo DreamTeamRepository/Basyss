@@ -28,3 +28,6 @@ openapi.json
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Temporales del plugin del router de TanStack
+/.tanstack/
