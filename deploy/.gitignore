@@ -1,0 +1,3 @@
+# Los .env reales viven solo en el droplet (~/basyss), armados desde Infisical
+.env.prod
+.env.image

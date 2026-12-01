@@ -1,0 +1,94 @@
+name: Deploy
+
+# Construye la imagen, la publica en GHCR y la deploya por SSH en el droplet compartido con CharyssBackend.
+# Corre en cada push a main y a mano (Actions -> Deploy -> Run workflow). Ver deployment.md.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/dreamteamrepository/basyss
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag
+        id: tag
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Login a GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build y push
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          docker buildx create --use --driver docker-container
+          docker buildx build . \
+            --file backend/Dockerfile \
+            --tag "$IMAGE:$TAG" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --cache-from "type=registry,ref=$IMAGE:buildcache" \
+            --cache-to "type=registry,ref=$IMAGE:buildcache,mode=max" \
+            --push
+      - name: Logout de GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Clave SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copiar deploy/ a ~/basyss
+        run: tar -C deploy --exclude=.gitignore -cz . | ssh "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p ~/basyss && tar -C ~/basyss -xz'
+      - name: Login a GHCR en el droplet (el token vence al terminar el job)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GITHUB_TOKEN" | ssh "$DEPLOY_USER@$DEPLOY_HOST" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+      - name: Deploy
+        run: ssh "$DEPLOY_USER@$DEPLOY_HOST" "~/basyss/scripts/deploy.sh '$TAG'"
+      - name: Logout de GHCR en el droplet
+        if: always()
+        run: ssh "$DEPLOY_USER@$DEPLOY_HOST" 'docker logout ghcr.io' || true
