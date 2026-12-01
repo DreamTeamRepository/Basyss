@@ -133,3 +133,39 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   tiene fecha, sede, árbitros o planillero, además `&discard_assignments=true`.
 - `RoundPublic.byes`: los cupos con fecha libre de cada fecha (todos contra todos; en eliminación, vacío). Se calculan
   al leer en `fixture_public`.
+
+## Programación de partidos (E3.9)
+
+- Dominio puro `app/domain/scheduling.py`: la hora de la organización es la de Argentina (UTC−3 fijo, sin horario de
+  verano; se guarda en UTC y se muestra en esa hora: `scheduled_at` sin zona se toma como hora de Argentina),
+  `staggered_times` (el atajo de una fecha) y `find_conflicts` (avisos). **Duración estimada de un partido**:
+  `cuartos × minutos de cada cuarto + 45` (`GAME_MARGIN_MINUTES`: entretiempo, minutos pedidos, reloj detenido y cambio
+  de cancha), con el reglamento efectivo de su torneo; con FIBA da 85 minutos, así entran partidos cada hora y media.
+  Dos partidos se pisan si uno empieza antes de que termine el otro.
+- Avisos (`GamePublic.warnings`, no bloquean): la misma sede, un árbitro o un planillero en dos partidos que se pisan, y
+  un equipo con dos partidos el mismo día (de Argentina). Se calculan al leer contra todos los partidos con día de la
+  organización (de todos sus torneos), y los dos partidos reciben el aviso.
+- `app/services/schedule.py` y `api/routes/games.py`:
+  - `PATCH .../tournaments/{id}/games/{game_id}` (administrador): `scheduled_at`, `venue_id` (sede de la organización),
+    `scorekeeper_user_id` (usuario con membresía `scorekeeper`) y `referee_ids` (`person_id` de personas con rol árbitro;
+    hasta `MAX_REFEREES` = 3, sin repetir). Solo cambia lo que se manda; null (o `[]`) lo borra. Lo que no es de la
+    organización: 422. Un partido de otra organización o de otro torneo: 404. Un partido finalizado o cerrado: 409.
+  - `POST .../groups/{id}/rounds/{round_id}/schedule` (administrador): la fecha o ronda entera el mismo `day`, desde
+    `start_time`, cada `interval_minutes` (0 a 720), en el orden en que se muestran, y en `venue_id` si se manda (sin
+    sede, cada partido conserva la suya). No toca árbitros ni planillero.
+  - `GET .../tournaments/{id}/games` (`date_from`, `date_to` en días de Argentina, ambos incluidos; `group_id`): los
+    partidos de todos los cuadros por día y hora, los que no tienen día al final (con un rango, solo los que tienen día).
+  - `GET /orgs/{slug}/games/mine`: los partidos donde el usuario es planillero o árbitro (por la persona que reclamó),
+    con `my_roles`.
+  - `GamePublic` suma `venue_name`, `scorekeeper_name`, `referees` (`person_id` + nombre) y `warnings`;
+    `referee_ids` son `person_id` (como en el resto de la API). El fixture (`GET` y los `POST` que lo arman) los trae.
+- Lo que no se borra con partidos asignados (409 con cuántos): una sede con partidos sin terminar; la membresía de
+  planillero de quien planillea partidos sin terminar; el rol árbitro de quien arbitra partidos sin terminar; y una
+  persona que arbitra (o arbitró) partidos no sale de la organización. Se eligió el 409 (y no quitar las asignaciones
+  en silencio) para que ningún partido próximo quede sin sede, árbitro o planillero sin que el administrador lo vea.
+  Los partidos terminados no frenan nada (al borrar la sede quedan sin sede). La fusión de personas mueve sus partidos.
+- Pantallas: la pestaña Fixture tiene "Por cuadro · Por día". Por cuadro, cada partido muestra su programación ("Sin
+  programar") y sus avisos, y el administrador la edita en un diálogo (`components/Games/GameScheduleDialog.tsx`);
+  cada fecha o ronda tiene "Programar fecha" (`RoundScheduleDialog.tsx`). Por día (`Fixtures/FixtureByDay.tsx`), los
+  partidos de todos los cuadros agrupados por día, con filtro de cuadro y de rango. En Inicio, "Tus partidos"
+  (`Games/MyGames.tsx`) para árbitros y planilleros, con sus propias superposiciones.

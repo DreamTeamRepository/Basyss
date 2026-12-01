@@ -48,6 +48,7 @@ from app.models import (
     get_datetime_utc,
 )
 from app.models.people import age_on
+from app.services import schedule
 
 IDENTITY_FIELDS = (
     "first_name",
@@ -320,6 +321,20 @@ def _apply_identity(session: Session, person: Person, changes: dict[str, Any]) -
     session.add(person)
 
 
+def _ensure_not_refereeing(
+    session: Session, org_person: OrgPerson, person: Person
+) -> None:
+    """409 si la persona arbitra partidos que todavía no terminaron: se reasignan antes
+    de quitarle el rol árbitro."""
+    count = schedule.refereed_games(session, org_person, only_unfinished=True)
+    if count:
+        raise ConflictError(
+            f"{person.first_name} {person.last_name} es árbitro de "
+            f"{schedule.games_label(count)} sin terminar. Asignales otro árbitro antes "
+            "de quitarle el rol"
+        )
+
+
 def update_org_person(
     session: Session,
     organization: Organization,
@@ -344,6 +359,8 @@ def update_org_person(
     if "contact_phone" in provided:
         org_person.contact_phone = data.contact_phone
     if data.roles is not None:
+        if PersonRole.REFEREE not in data.roles:
+            _ensure_not_refereeing(session, org_person, person)
         _set_roles(session, org_person, data.roles)
     session.add(org_person)
     session.commit()
@@ -356,7 +373,8 @@ def remove_from_organization(
     session: Session, organization: Organization, person_id: uuid.UUID
 ) -> None:
     """Quita a la persona de la organización. La persona sigue existiendo en la plataforma.
-    No se puede si está (o estuvo) en algún plantel: ese historial es del torneo."""
+    No se puede si está (o estuvo) en algún plantel ni si arbitra (o arbitró) algún
+    partido: ese historial es del torneo."""
     org_person, person = get_org_person(session, organization, person_id)
     rosters = session.exec(
         select(func.count())
@@ -368,6 +386,13 @@ def remove_from_organization(
             f"No se puede quitar a {person.first_name} {person.last_name} de la "
             "organización: está en el plantel de un equipo. Si ya no juega, dalo de "
             "baja del plantel."
+        )
+    refereed = schedule.refereed_games(session, org_person, only_unfinished=False)
+    if refereed:
+        raise ConflictError(
+            f"No se puede quitar a {person.first_name} {person.last_name} de la "
+            f"organización: es árbitro de {schedule.games_label(refereed)}. Si ya no "
+            "arbitra, asignale esos partidos a otro árbitro."
         )
     session.delete(org_person)
     session.commit()
@@ -632,6 +657,7 @@ def merge_people(
                 existing.guardian_name = org_person.guardian_name
             session.add(existing)
             _move_roster_entries(session, org_person, existing)
+            schedule.move_referee_assignments(session, org_person, existing)
             session.delete(org_person)
             session.flush()
             _set_roles(session, existing, roles)

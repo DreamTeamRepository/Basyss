@@ -10,9 +10,9 @@ from typing import Any
 from fastapi import APIRouter
 
 from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
-from app.models import FixturePublic, GroupFormat, Message, Tournament
+from app.models import FixturePublic, Message, Tournament
 from app.services import fixtures as service
-from app.services import knockout_fixture
+from app.services import schedule
 from app.services import stages as stages_service
 
 router = APIRouter(
@@ -28,15 +28,12 @@ def read_fixture(
     tournament_id: uuid.UUID,
     group_id: uuid.UUID,
 ) -> Any:
-    """Las rondas del cuadro con sus cruces y partidos, y la etiqueta de cada lado.
-    Vacío si todavía no se generó."""
+    """Las rondas del cuadro con sus cruces y partidos, la etiqueta de cada lado y la
+    programación de cada partido, con sus avisos. Vacío si todavía no se generó."""
     group = stages_service.get_group(session, ctx.organization, tournament_id, group_id)
     tournament = session.get(Tournament, tournament_id)
     assert tournament  # get_group ya lo buscó en la organización.
-    labels = stages_service.load_format(session, tournament).slot_labels(group)
-    if group.format == GroupFormat.KNOCKOUT:
-        return knockout_fixture.fixture_public(session, group, labels)
-    return service.fixture_public(session, group, labels)
+    return schedule.group_fixture(session, ctx.organization, tournament, group)
 
 
 @router.delete("", response_model=Message)

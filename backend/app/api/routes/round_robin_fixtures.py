@@ -10,8 +10,8 @@ from fastapi import APIRouter
 
 from app.api.deps import OrgAdminDep, SessionDep
 from app.models import FixturePublic, Tournament
-from app.services import fixtures as fixtures_service
 from app.services import round_robin_fixture as service
+from app.services import schedule
 from app.services import stages as stages_service
 
 router = APIRouter(
@@ -42,5 +42,4 @@ def generate_round_robin_fixture(
     )
     tournament = session.get(Tournament, tournament_id)
     assert tournament  # get_group ya lo buscó en la organización.
-    labels = stages_service.load_format(session, tournament).slot_labels(group)
-    return fixtures_service.fixture_public(session, group, labels)
+    return schedule.group_fixture(session, ctx.organization, tournament, group)

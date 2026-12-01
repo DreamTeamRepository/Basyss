@@ -1,17 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { RefreshCw, Trash2 } from "lucide-react"
+import { CalendarClock, RefreshCw, Trash2 } from "lucide-react"
 import { type ReactElement, useState } from "react"
 
 import {
   FixturesService,
   type GamePublic,
-  type GroupSlotPublic,
   type MatchupPublic,
   type MatchupSidePublic,
   type RoundPublic,
 } from "@/client"
 import ConfirmDialog from "@/components/Formats/ConfirmDialog"
 import { stagesKey } from "@/components/Formats/queries"
+import GameSchedule from "@/components/Games/GameSchedule"
+import useScheduleDialogs from "@/components/Games/useScheduleDialogs"
 import { Button } from "@/components/ui/button"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -19,20 +20,13 @@ import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 import FixtureEmpty from "./FixtureEmpty"
 import { bracketPreview, firstRoundSlots } from "./knockout"
+import { gameShortLabel, type SlotsById, shortLabel } from "./labels"
 import type { FixtureViewProps } from "./types"
 
 const THIRD_PLACE = "Tercer puesto"
 
-type SlotsById = Map<string, GroupSlotPublic>
-
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`
-
-/** Cómo se nombra un lado en la fila de un partido: la sigla del equipo o la etiqueta. */
-const shortLabel = (side: MatchupSidePublic, slots: SlotsById) => {
-  const team = side.slot_id ? slots.get(side.slot_id)?.team : undefined
-  return team?.short_name ?? side.label
-}
 
 /** Un lado de un cruce: el cupo con su número de siembra, o de dónde sale. */
 const SideRow = ({
@@ -85,15 +79,23 @@ const ifNeededNote = (games: GamePublic[]) => {
   return `${list.charAt(0).toUpperCase()}${list.slice(1)} ${verb}.`
 }
 
-/** Un cruce: sus dos lados y, si es una serie, sus partidos con la localía. */
+/** Programar un partido (solo el administrador). */
+type EditGame = ((game: GamePublic) => void) | undefined
+
+/**
+ * Un cruce: sus dos lados y la programación de su partido o, si es una serie, sus
+ * partidos con la localía y la programación de cada uno.
+ */
 const MatchupCard = ({
   matchup,
   games,
   slots,
+  onEditGame,
 }: {
   matchup: MatchupPublic
   games: GamePublic[]
   slots: SlotsById
+  onEditGame: EditGame
 }) => (
   <article
     aria-label={`Cruce ${matchup.number}`}
@@ -113,30 +115,47 @@ const MatchupCard = ({
       <SideRow side={matchup.home} slots={slots} />
       <SideRow side={matchup.away} slots={slots} />
     </ul>
+    {matchup.best_of === 1 && games[0] && (
+      <GameSchedule
+        game={games[0]}
+        label={gameShortLabel(games[0], slots)}
+        onEdit={onEditGame}
+        className="border-t px-3 py-2"
+      />
+    )}
     {matchup.best_of > 1 && games.length > 0 && (
       <div className="flex flex-col gap-1.5 border-t bg-muted/40 px-3 py-2 text-xs">
         <ol
           aria-label={`Partidos del cruce ${matchup.number}`}
-          className="flex flex-col gap-1"
+          className="flex flex-col divide-y"
         >
           {games.map((game) => (
-            <li
-              key={game.id}
-              className={cn(
-                "flex min-w-0 items-center gap-2",
-                game.if_needed && "text-muted-foreground",
-              )}
-            >
-              <span className="w-16 shrink-0 text-muted-foreground tabular">
-                Partido {game.game_number}
-                {game.if_needed && (
-                  <span className="sr-only"> (si hace falta)</span>
+            <li key={game.id} className="flex flex-col gap-1 py-1">
+              <span
+                className={cn(
+                  "flex min-w-0 items-center gap-2",
+                  game.if_needed && "text-muted-foreground",
                 )}
+              >
+                <span className="w-16 shrink-0 text-muted-foreground tabular">
+                  Partido {game.game_number}
+                  {game.if_needed && (
+                    <span className="sr-only"> (si hace falta)</span>
+                  )}
+                </span>
+                <span
+                  className="min-w-0 flex-1 truncate"
+                  title={game.home.label}
+                >
+                  <span className="text-muted-foreground">Local </span>
+                  {shortLabel(game.home, slots)}
+                </span>
               </span>
-              <span className="min-w-0 flex-1 truncate" title={game.home.label}>
-                <span className="text-muted-foreground">Local </span>
-                {shortLabel(game.home, slots)}
-              </span>
+              <GameSchedule
+                game={game}
+                label={`${gameShortLabel(game, slots)}, partido ${game.game_number}`}
+                onEdit={onEditGame}
+              />
             </li>
           ))}
         </ol>
@@ -189,16 +208,50 @@ const gamesOf = (round: RoundPublic, matchup: MatchupPublic) =>
  * altura, así queda a la par de los dos cruces de los que sale; en el celular, las rondas
  * van una debajo de la otra.
  */
+/** El encabezado de una ronda, con el atajo para programarla entera. */
+const RoundHeading = ({
+  round,
+  onScheduleRound,
+}: {
+  round: RoundPublic
+  onScheduleRound?: (round: RoundPublic) => void
+}) => (
+  <div className="flex min-h-8 items-center justify-between gap-2">
+    <h4 className="text-sm font-semibold">
+      {round.name}{" "}
+      <span className="font-normal text-muted-foreground tabular">
+        · {plural(round.matchups.length, "cruce", "cruces")}
+      </span>
+    </h4>
+    {onScheduleRound && (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-mr-2 text-xs"
+        aria-label={`Programar ${round.name}`}
+        onClick={() => onScheduleRound(round)}
+      >
+        <CalendarClock aria-hidden />
+        Programar
+      </Button>
+    )}
+  </div>
+)
+
 const RoundColumn = ({
   round,
   slots,
   slotCount,
   first,
+  onEditGame,
+  onScheduleRound,
 }: {
   round: RoundPublic
   slots: SlotsById
   slotCount: number
   first: boolean
+  onEditGame?: (game: GamePublic, round: RoundPublic) => void
+  onScheduleRound?: (round: RoundPublic) => void
 }) => {
   const card = (matchup: MatchupPublic) => (
     <MatchupCard
@@ -206,6 +259,7 @@ const RoundColumn = ({
       matchup={matchup}
       games={gamesOf(round, matchup)}
       slots={slots}
+      onEditGame={onEditGame ? (game) => onEditGame(game, round) : undefined}
     />
   )
   let items: ReactElement[] = round.matchups.map(card)
@@ -239,12 +293,7 @@ const RoundColumn = ({
       aria-label={round.name}
       className="flex min-w-0 flex-col gap-3 md:w-64 md:shrink-0"
     >
-      <h4 className="text-sm font-semibold">
-        {round.name}{" "}
-        <span className="font-normal text-muted-foreground tabular">
-          · {plural(round.matchups.length, "cruce", "cruces")}
-        </span>
-      </h4>
+      <RoundHeading round={round} onScheduleRound={onScheduleRound} />
       <ul className="flex flex-1 flex-col gap-3">
         {items.map((item) => (
           <li key={item.key} className="flex md:flex-1 md:items-center">
@@ -279,6 +328,24 @@ const KnockoutFixture = ({
     queryClient.invalidateQueries({
       queryKey: stagesKey(orgSlug, tournamentId),
     })
+
+  const slots: SlotsById = new Map(group.slots.map((slot) => [slot.id, slot]))
+  const { editGame, scheduleRound, dialogs } = useScheduleDialogs({
+    orgSlug,
+    tournamentId,
+    groupId: group.id,
+    gameLabel: (game) => gameShortLabel(game, slots),
+  })
+  const onEditGame = canManage
+    ? (game: GamePublic, round: RoundPublic) =>
+        editGame(
+          game,
+          round.games.filter((g) => g.matchup_id === game.matchup_id).length > 1
+            ? `${round.name} · Partido ${game.game_number}`
+            : round.name,
+        )
+    : undefined
+  const onScheduleRound = canManage ? scheduleRound : undefined
 
   const games = fixture.rounds.flatMap((round) => round.games)
   const hasAssignments = games.some(
@@ -344,7 +411,6 @@ const KnockoutFixture = ({
     )
   }
 
-  const slots: SlotsById = new Map(group.slots.map((slot) => [slot.id, slot]))
   const bracketRounds = fixture.rounds.filter(
     (round) => round.name !== THIRD_PLACE,
   )
@@ -413,6 +479,8 @@ const KnockoutFixture = ({
               slots={slots}
               slotCount={slotCount}
               first={index === 0}
+              onEditGame={onEditGame}
+              onScheduleRound={onScheduleRound}
             />
           ))}
         </ol>
@@ -423,18 +491,22 @@ const KnockoutFixture = ({
           aria-label={THIRD_PLACE}
           className="flex flex-col gap-3 border-t pt-4 md:w-64"
         >
-          <h4 className="text-sm font-semibold">{THIRD_PLACE}</h4>
+          <RoundHeading round={third} onScheduleRound={onScheduleRound} />
           {third.matchups.map((matchup) => (
             <MatchupCard
               key={matchup.id}
               matchup={matchup}
               games={gamesOf(third, matchup)}
               slots={slots}
+              onEditGame={
+                onEditGame ? (game) => onEditGame(game, third) : undefined
+              }
             />
           ))}
         </section>
       )}
 
+      {canManage && dialogs}
       <ConfirmDialog
         open={confirm === "regenerate"}
         onOpenChange={(open) => !open && setConfirm(null)}

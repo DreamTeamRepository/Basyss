@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink } from "@tanstack/react-router"
-import { CalendarDays } from "lucide-react"
+import { CalendarDays, LayoutList } from "lucide-react"
 import { useState } from "react"
 
 import type { GroupPublic, StagePublic } from "@/client"
@@ -11,6 +11,7 @@ import {
 import { PendingRows } from "@/components/People/PageStates"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatSummary, slotsLabel } from "@/lib/formats"
+import FixtureByDay from "./FixtureByDay"
 import KnockoutFixture from "./KnockoutFixture"
 import RoundRobinFixture from "./RoundRobinFixture"
 
@@ -77,11 +78,17 @@ interface FixtureTabProps {
   canManage: boolean
 }
 
-/** La pestaña Fixture del torneo: un cuadro por vez, elegido de la lista. */
+type View = "group" | "day"
+
+/**
+ * La pestaña Fixture del torneo, en dos vistas: por cuadro (uno por vez, elegido de la
+ * lista) o por día (los partidos de todos los cuadros, agrupados por fecha calendario).
+ */
 const FixtureTab = ({ orgSlug, tournamentId, canManage }: FixtureTabProps) => {
   const { data, isPending } = useQuery(
     stagesQueryOptions(orgSlug, tournamentId),
   )
+  const [view, setView] = useState<View>("group")
   const groups = (data?.data ?? []).flatMap((stage) =>
     stage.groups.map((group) => ({ stage, group })),
   )
@@ -110,7 +117,7 @@ const FixtureTab = ({ orgSlug, tournamentId, canManage }: FixtureTabProps) => {
     )
   }
 
-  return (
+  const byGroup = (
     <Tabs
       value={current.group.id}
       onValueChange={setSelected}
@@ -142,6 +149,33 @@ const FixtureTab = ({ orgSlug, tournamentId, canManage }: FixtureTabProps) => {
         </TabsContent>
       ))}
     </Tabs>
+  )
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Tabs value={view} onValueChange={(value) => setView(value as View)}>
+        <TabsList aria-label="Ver el fixture">
+          <TabsTrigger value="group" className="px-3">
+            <LayoutList aria-hidden />
+            Por cuadro
+          </TabsTrigger>
+          <TabsTrigger value="day" className="px-3">
+            <CalendarDays aria-hidden />
+            Por día
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {view === "day" ? (
+        <FixtureByDay
+          orgSlug={orgSlug}
+          tournamentId={tournamentId}
+          stages={data?.data ?? []}
+          canManage={canManage}
+        />
+      ) : (
+        byGroup
+      )}
+    </div>
   )
 }
 
