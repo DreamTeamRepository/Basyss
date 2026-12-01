@@ -1129,6 +1129,106 @@ export type ValidationError = {
     };
 };
 
+/**
+ * VenueCreate
+ */
+export type VenueCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Address
+     */
+    address: string;
+    /**
+     * City
+     */
+    city: string;
+    /**
+     * Province
+     */
+    province: string;
+    /**
+     * Maps Url
+     */
+    maps_url?: string | null;
+};
+
+/**
+ * VenuePublic
+ */
+export type VenuePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Address
+     */
+    address: string;
+    /**
+     * City
+     */
+    city: string;
+    /**
+     * Province
+     */
+    province: string;
+    /**
+     * Maps Url
+     */
+    maps_url: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * VenueUpdate
+ */
+export type VenueUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Province
+     */
+    province?: string | null;
+    /**
+     * Maps Url
+     */
+    maps_url?: string | null;
+};
+
+/**
+ * VenuesPublic
+ */
+export type VenuesPublic = {
+    /**
+     * Data
+     */
+    data: Array<VenuePublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
 export type loginLoginAccessTokenData = {
     body: Body_login_login_access_token;
     path?: never;
@@ -2811,6 +2911,168 @@ export type categoriesUpdateCategoryResponses = {
 };
 
 export type categoriesUpdateCategoryResponse = categoriesUpdateCategoryResponses[keyof categoriesUpdateCategoryResponses];
+
+export type venuesReadVenuesData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/venues';
+};
+
+export type venuesReadVenuesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type venuesReadVenuesError = venuesReadVenuesErrors[keyof venuesReadVenuesErrors];
+
+export type venuesReadVenuesResponses = {
+    /**
+     * Successful Response
+     */
+    200: VenuesPublic;
+};
+
+export type venuesReadVenuesResponse = venuesReadVenuesResponses[keyof venuesReadVenuesResponses];
+
+export type venuesCreateVenueData = {
+    body: VenueCreate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/venues';
+};
+
+export type venuesCreateVenueErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type venuesCreateVenueError = venuesCreateVenueErrors[keyof venuesCreateVenueErrors];
+
+export type venuesCreateVenueResponses = {
+    /**
+     * Successful Response
+     */
+    200: VenuePublic;
+};
+
+export type venuesCreateVenueResponse = venuesCreateVenueResponses[keyof venuesCreateVenueResponses];
+
+export type venuesDeleteVenueData = {
+    body?: never;
+    path: {
+        /**
+         * Venue Id
+         */
+        venue_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/venues/{venue_id}';
+};
+
+export type venuesDeleteVenueErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type venuesDeleteVenueError = venuesDeleteVenueErrors[keyof venuesDeleteVenueErrors];
+
+export type venuesDeleteVenueResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type venuesDeleteVenueResponse = venuesDeleteVenueResponses[keyof venuesDeleteVenueResponses];
+
+export type venuesReadVenueData = {
+    body?: never;
+    path: {
+        /**
+         * Venue Id
+         */
+        venue_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/venues/{venue_id}';
+};
+
+export type venuesReadVenueErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type venuesReadVenueError = venuesReadVenueErrors[keyof venuesReadVenueErrors];
+
+export type venuesReadVenueResponses = {
+    /**
+     * Successful Response
+     */
+    200: VenuePublic;
+};
+
+export type venuesReadVenueResponse = venuesReadVenueResponses[keyof venuesReadVenueResponses];
+
+export type venuesUpdateVenueData = {
+    body: VenueUpdate;
+    path: {
+        /**
+         * Venue Id
+         */
+        venue_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/venues/{venue_id}';
+};
+
+export type venuesUpdateVenueErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type venuesUpdateVenueError = venuesUpdateVenueErrors[keyof venuesUpdateVenueErrors];
+
+export type venuesUpdateVenueResponses = {
+    /**
+     * Successful Response
+     */
+    200: VenuePublic;
+};
+
+export type venuesUpdateVenueResponse = venuesUpdateVenueResponses[keyof venuesUpdateVenueResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

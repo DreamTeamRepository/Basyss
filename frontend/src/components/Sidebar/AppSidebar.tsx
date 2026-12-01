@@ -6,6 +6,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  MapPin,
   UserRound,
   Users,
 } from "lucide-react"
@@ -68,6 +69,11 @@ export function AppSidebar() {
           icon: Layers,
           title: "Categorías",
           path: `/${organization.slug}/categorias`,
+        },
+        {
+          icon: MapPin,
+          title: "Sedes",
+          path: `/${organization.slug}/sedes`,
         },
         ...(canManageOrganization(organization.roles, currentUser)
           ? [

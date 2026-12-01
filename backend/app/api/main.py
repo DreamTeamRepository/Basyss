@@ -9,6 +9,7 @@ from app.api.routes import (
     private,
     users,
     utils,
+    venues,
 )
 from app.core.config import settings
 
@@ -25,6 +26,7 @@ api_router.include_router(people.org_router)
 api_router.include_router(people.platform_router)
 api_router.include_router(competition.seasons_router)
 api_router.include_router(competition.categories_router)
+api_router.include_router(venues.router)
 
 
 if settings.FASTAPI_ENV == "development":
