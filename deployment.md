@@ -362,7 +362,8 @@ En UptimeRobot (cuenta de Phyros) → **New monitor**:
 El health check responde `true` solo si el backend levantó; si se cae el contenedor, Nginx responde 502 y la alerta
 salta. Si la cuenta de UptimeRobot no está en Infisical (`/PlatformAccounts`), cargala.
 
-Hecho el 1/12/2026 (monitor HTTP(s) cada 5 minutos).
+Hecho el 1/12/2026 (monitor HTTP(s) cada 5 minutos). El plan gratis consulta con **`HEAD`**, no con `GET`: el
+health check acepta los dos (antes `HEAD` daba 405 y el monitor marcaba caída con la app andando).
 
 ### 5.8 Cierre
 

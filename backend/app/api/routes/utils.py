@@ -41,3 +41,9 @@ def read_public_settings() -> Any:
 @router.get("/health-check/")
 async def health_check() -> bool:
     return True
+
+
+# UptimeRobot (plan gratis) y otros monitores consultan con HEAD: sin esto, 405
+@router.head("/health-check/", include_in_schema=False)
+async def health_check_head() -> None:
+    return None
