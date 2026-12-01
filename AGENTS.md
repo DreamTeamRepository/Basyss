@@ -40,6 +40,17 @@ Un solo contexto: `GLOSSARY.md` y `docs/adr/` en la raíz. Ver `docs/agents/doma
   `frontend/src/client/` es generado y no se edita a mano.
 - Cambios en modelos de la base: siempre con una migración de Alembic.
 - Cómo levantar todo: `development.md`.
+- Producción: `https://basyss.phyros.net`, en el droplet de CharyssBackend (`ssh basyss`). Cada push a `main` se
+  deploya solo (`.github/workflows/deploy.yml`). Todo lo del deploy, los secretos (Infisical `/Basyss`, env `prod`) y
+  la operación está en `deployment.md`; no toques nada de Charyss en ese droplet (§12).
+- Windows: `scripts/generate-client.sh` termina con `pnpm lint`, que reescribe todos los archivos con CRLF. Corré los
+  pasos a mano y formateá solo `frontend/src/client` (`pnpm exec biome format --write src/client`).
+
+## Git
+
+- Commits en español con Conventional Commits (`feat(deploy): ...`), con el porqué en el cuerpo.
+- **Sin atribuciones a la IA** en ningún lado: ni en el código, ni en commits (`Co-Authored-By`, "Generated with..."),
+  ni en PRs o issues.
 
 ## Convenciones
 
