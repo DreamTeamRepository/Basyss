@@ -1,0 +1,58 @@
+# Etapa 3 · Contrato de diseño
+
+Acuerdo de nombres y relaciones para que las tareas de la etapa 3 (#30), hechas en paralelo, encajen. Complementa el
+ADR 0008 y `GLOSSARY.md`. Si una tarea necesita apartarse, lo dice en su PR y actualiza este archivo.
+
+## Integración
+
+- Rama de integración `etapa-3`. Cada tarea: rama `eN.M-nombre` desde `etapa-3` y PR **a `etapa-3`** (no a main).
+- La migración de cada tarea sale de la cabeza de `etapa-3` al momento de empezar. Si dos ramas paralelas chocan, se
+  re-encadena al integrar (una sola cabeza).
+- El cliente del frontend y `routeTree.gen.ts` se regeneran, nunca se resuelven a mano.
+
+## Modelos (código en inglés, ver la tabla de `AGENTS.md`)
+
+Todo cuelga de una organización y se busca siempre dentro de la del contexto (ADR 0003).
+
+| Modelo | Qué es | Campos clave |
+| --- | --- | --- |
+| `Tournament` | Torneo | `organization_id`, `season_id`, `category_id`, `name`; único por (organización, temporada, categoría, nombre). `ruleset`: JSON con **solo** lo que difiere de FIBA |
+| `Ruleset` | Reglamento efectivo (no es tabla) | Pydantic con los valores FIBA por defecto; `effective_ruleset(overrides)` en un módulo de dominio puro |
+| `Team` | Equipo de la organización | `name` (único por organización), `short_name` (sigla, hasta 6) |
+| `TeamDelegate` | Usuario delegado de un equipo | `team_id`, `user_id` (usuario con membresía `delegate` en la organización) |
+| `Registration` | Inscripción de un equipo en un torneo | `tournament_id`, `team_id`; único por (torneo, equipo) |
+| `RosterEntry` | Jugador en el plantel de una inscripción | `registration_id`, `org_person_id` (persona con rol jugador), `joined_on`, `left_on` (nullable), `jersey_number` (opcional) |
+| `Stage` | Fase de un torneo | `tournament_id`, `name`, `order` |
+| `Group` | Cuadro de una fase | `stage_id`, `name`, `format` (`round_robin` · `knockout`), `legs` (1 o 2, todos contra todos), `best_of` (1, 3, 5…, eliminación), `reseeding` (`fixed` · `best_vs_worst`), `third_place` (bool) |
+| `GroupSlot` | Cupo de un cuadro | `group_id`, `seed` (1..n), y **o bien** `registration_id` (equipo conocido) **o bien** `source_group_id` + `source_position` ("posición N del cuadro X", se resuelve en la etapa 4) |
+| `Round` | Fecha (todos contra todos) o ronda (eliminación) | `group_id`, `number`, `name` ("Fecha 3", "Semifinal", "Final", "Tercer puesto") |
+| `Matchup` | Cruce de eliminación | `group_id`, `round_id`, `best_of`, lados `home`/`away`: cada uno es un cupo (`*_slot_id`) o el ganador/perdedor de otro cruce (`*_from_matchup_id` + `*_from_result`: `winner` · `loser`) |
+| `Game` | Partido | `organization_id`, `group_id`, `round_id`, `matchup_id` (nullable; en eliminación), `home_slot_id`/`away_slot_id` (todos contra todos; en eliminación salen del cruce), `game_number` (dentro de la serie), `status` (`scheduled` por ahora), `scheduled_at` (nullable), `venue_id` (nullable), `scorekeeper_user_id` (nullable) |
+| `GameReferee` | Árbitro de un partido | `game_id`, `org_person_id` (persona con rol árbitro) |
+
+- La **fecha libre** no es un partido: es el cupo que no juega en una fecha (se calcula y se muestra).
+- Los nombres que se muestran de un cupo sin equipo: "1° de Fase regular" (posición + nombre del cuadro de origen).
+- El **planillero** es un usuario con membresía `scorekeeper`; los **árbitros** son personas con rol árbitro.
+
+## Dominio puro (sin base ni HTTP)
+
+Paquete `app/domain/` con funciones puras y tests unitarios propios:
+
+- `ruleset.py`: valores FIBA y `effective_ruleset`.
+- `round_robin.py`: método del círculo. Entrada: cantidad de cupos y ruedas. Salida: fechas con pares (local, visitante)
+  por índice de cupo y el cupo libre de cada fecha si son impares. La segunda rueda invierte la localía.
+- `knockout.py`: llave a partir de n cupos sembrados, `reseeding`, `third_place` y `best_of`. Salida: rondas con cruces
+  cuyos lados son cupos o "ganador/perdedor del cruce k". Semis 1-4 y 2-3 para 4 cupos.
+
+## Permisos
+
+- Leer: cualquier miembro de la organización.
+- Escribir: el administrador de la organización (y el de la plataforma). Excepción: el delegado de un equipo gestiona el
+  plantel de las inscripciones de **sus** equipos.
+
+## Pantallas (administración, estilo de `frontend/DESIGN.md`)
+
+- Riel: "Torneos" (después de Personas). Temporadas, Categorías y Sedes siguen como están. "Equipos" después de Torneos.
+- `/$orgSlug/torneos`: lista; `/$orgSlug/torneos/$tournamentId`: detalle con pestañas **Reglamento · Equipos · Formato ·
+  Fixture**. Cada tarea suma su pestaña sin tocar las de las otras.
+- `/$orgSlug/equipos`: equipos de la organización y sus delegados.
