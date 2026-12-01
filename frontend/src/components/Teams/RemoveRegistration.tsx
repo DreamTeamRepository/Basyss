@@ -73,7 +73,8 @@ const RemoveRegistration = ({
           <DialogTitle>Dar de baja</DialogTitle>
           <DialogDescription>
             ¿Dar de baja a <strong>{team.name}</strong> de {tournamentName}? El
-            equipo sigue en la organización y se puede volver a inscribir.
+            equipo sigue en la organización y se puede volver a inscribir, pero
+            su plantel en este torneo se borra.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="mt-4">

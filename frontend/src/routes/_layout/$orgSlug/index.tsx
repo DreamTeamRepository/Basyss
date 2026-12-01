@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
+import MyRosters from "@/components/Rosters/MyRosters"
 import { Badge } from "@/components/ui/badge"
 import { organizationQueryOptions } from "@/hooks/useOrganizations"
 import { roleLabel } from "@/lib/roles"
@@ -44,6 +45,9 @@ function OrganizationHome() {
           )}
         </div>
       </div>
+      {organization.roles.includes("delegate") && (
+        <MyRosters orgSlug={orgSlug} />
+      )}
       <p className="text-muted-foreground">
         Pronto: torneos, equipos y partidos.
       </p>
