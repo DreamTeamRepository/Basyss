@@ -26,7 +26,7 @@ Todo cuelga de una organización y se busca siempre dentro de la del contexto (A
 | `Group` | Cuadro de una fase | `stage_id`, `name`, `format` (`round_robin` · `knockout`), `legs` (1 o 2, todos contra todos), `best_of` (1, 3, 5…, eliminación), `reseeding` (`fixed` · `best_vs_worst`), `third_place` (bool) |
 | `GroupSlot` | Cupo de un cuadro | `group_id`, `seed` (1..n), y **o bien** `registration_id` (equipo conocido) **o bien** `source_group_id` + `source_position` ("posición N del cuadro X", se resuelve en la etapa 4) |
 | `Round` | Fecha (todos contra todos) o ronda (eliminación) | `group_id`, `number`, `name` ("Fecha 3", "Semifinal", "Final", "Tercer puesto") |
-| `Matchup` | Cruce de eliminación | `group_id`, `round_id`, `best_of`, lados `home`/`away`: cada uno es un cupo (`*_slot_id`) o el ganador/perdedor de otro cruce (`*_from_matchup_id` + `*_from_result`: `winner` · `loser`) |
+| `Matchup` | Cruce de eliminación | `group_id`, `round_id`, `number` (el de `MatchupSpec`), `best_of`, lados `home`/`away`: cada uno es un cupo (`*_slot_id`), el ganador/perdedor de otro cruce (`*_from_matchup_id` + `*_from_result`: `winner` · `loser`) o **ninguno** (rondas intermedias con reacomodo `best_vs_worst`: se completan al avanzar, en la etapa 4) |
 | `Game` | Partido | `organization_id`, `group_id`, `round_id`, `matchup_id` (nullable; en eliminación), `home_slot_id`/`away_slot_id` (todos contra todos; en eliminación salen del cruce), `game_number` (dentro de la serie), `status` (`scheduled` por ahora), `scheduled_at` (nullable), `venue_id` (nullable), `scorekeeper_user_id` (nullable) |
 | `GameReferee` | Árbitro de un partido | `game_id`, `org_person_id` (persona con rol árbitro) |
 
@@ -39,10 +39,12 @@ Todo cuelga de una organización y se busca siempre dentro de la del contexto (A
 Paquete `app/domain/` con funciones puras y tests unitarios propios:
 
 - `ruleset.py`: valores FIBA y `effective_ruleset`.
-- `round_robin.py`: método del círculo. Entrada: cantidad de cupos y ruedas. Salida: fechas con pares (local, visitante)
-  por índice de cupo y el cupo libre de cada fecha si son impares. La segunda rueda invierte la localía.
-- `knockout.py`: llave a partir de n cupos sembrados, `reseeding`, `third_place` y `best_of`. Salida: rondas con cruces
-  cuyos lados son cupos o "ganador/perdedor del cruce k". Semis 1-4 y 2-3 para 4 cupos.
+- `round_robin.py` (hecho, #97): `round_robin(n, legs=1) -> list[RoundSpec]` con `number`, `leg`, `name` ("Fecha N"),
+  `games` (`Pairing(home, away)`, índices 0..n-1 = `seed - 1`) y `bye`. La segunda rueda invierte la localía.
+- `knockout.py` (hecho, #97): `build_knockout(n, reseeding, third_place, best_of) -> KnockoutBracket` con `rounds`
+  (`number`, `name`, `matchups`), `bye_seeds`; cada `MatchupSpec` tiene `number`, `home`/`away` (`SeedSide(seed)`,
+  `FromMatchup(matchup, WINNER|LOSER)` o `None`), `best_of`, `max_games`, `wins_needed`. `reseed_next_round` para la
+  etapa 4. `Reseeding` y `MatchupResult` son `StrEnum` reutilizables por los modelos. Parámetros inválidos: `DomainError`.
 
 ## Permisos
 
