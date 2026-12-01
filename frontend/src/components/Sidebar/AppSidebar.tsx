@@ -3,9 +3,9 @@ import {
   CalendarRange,
   Contact,
   FilePen,
-  Home,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   UserRound,
   Users,
 } from "lucide-react"
@@ -26,7 +26,9 @@ import { type Item, Main } from "./Main"
 import { OrgSwitcher } from "./OrgSwitcher"
 import { User } from "./User"
 
-const baseItems: Item[] = [{ icon: Home, title: "Inicio", path: "/" }]
+const baseItems: Item[] = [
+  { icon: LayoutGrid, title: "Tus organizaciones", path: "/" },
+]
 
 const platformItems: Item[] = [
   { icon: Building2, title: "Organizaciones", path: "/plataforma" },

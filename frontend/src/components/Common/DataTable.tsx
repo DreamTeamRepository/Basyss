@@ -1,7 +1,9 @@
 import {
+  type Cell,
   type ColumnDef,
   createPaginatedRowModel,
   flexRender,
+  type Row,
   type RowData,
   rowPaginationFeature,
   tableFeatures,
@@ -30,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { useIsMobile } from "@/hooks/useMobile"
 
 const dataTableFeatures = tableFeatures({
   rowPaginationFeature,
@@ -43,10 +46,86 @@ interface DataTableProps<TData extends RowData> {
   data: TData[]
 }
 
+type DataCell<TData extends RowData> = Cell<DataTableFeatures, TData, unknown>
+
+/**
+ * Una columna con título de texto es un dato; las de título oculto (acciones, avisos) van al costado.
+ */
+const isDataCell = <TData extends RowData>(cell: DataCell<TData>) =>
+  typeof cell.column.columnDef.header === "string"
+
+/**
+ * En el celular, cada fila es un ítem apilado (DESIGN.md, administración): el dato principal arriba, los secundarios
+ * en una línea muted (con el nombre de su columna) y las acciones a la derecha. Así no hay desplazamiento horizontal.
+ */
+function StackedRows<TData extends RowData>({
+  rows,
+}: {
+  rows: Row<DataTableFeatures, TData>[]
+}) {
+  if (!rows.length) {
+    return (
+      <p className="rounded-lg border bg-card px-3 py-8 text-center text-sm text-muted-foreground">
+        No hay resultados.
+      </p>
+    )
+  }
+
+  return (
+    <ul className="divide-y rounded-lg border bg-card">
+      {rows.map((row) => {
+        const cells = row.getAllCells()
+        const [main, ...secondary] = cells.filter(isDataCell)
+        const side = cells.filter((cell) => !isDataCell(cell))
+        return (
+          <li key={row.id} className="flex items-start gap-3 px-3 py-3">
+            <div className="min-w-0 flex-1">
+              {main && (
+                <div className="text-sm font-medium">
+                  {flexRender(main.column.columnDef.cell, main.getContext())}
+                </div>
+              )}
+              {secondary.length > 0 && (
+                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  {secondary.map((cell) => (
+                    <span
+                      key={cell.id}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      {/* Sin el encabezado de la tabla, el nombre de la columna dice qué es cada dato. */}
+                      <span className="opacity-70">
+                        {String(cell.column.columnDef.header)}
+                      </span>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            {side.length > 0 && (
+              <div className="flex shrink-0 items-center gap-1">
+                {side.map((cell) => (
+                  <span key={cell.id}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </span>
+                ))}
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function DataTable<TData extends RowData>({
   columns,
   data,
 }: DataTableProps<TData>) {
+  const isMobile = useIsMobile()
   const table = useTable({
     features: dataTableFeatures,
     data,
@@ -55,48 +134,55 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div className="flex flex-col gap-4">
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id} className="hover:bg-transparent">
-              {headerGroup.headers.map((header) => {
-                return (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                )
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
+      {isMobile ? (
+        <StackedRows rows={table.getRowModel().rows} />
+      ) : (
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                {headerGroup.headers.map((header) => {
+                  return (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  )
+                })}
               </TableRow>
-            ))
-          ) : (
-            <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={columns.length}
-                className="h-32 text-center text-muted-foreground"
-              >
-                No hay resultados.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getAllCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-32 text-center text-muted-foreground"
+                >
+                  No hay resultados.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
 
       {table.getPageCount() > 1 && (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 border-t bg-muted/20">
