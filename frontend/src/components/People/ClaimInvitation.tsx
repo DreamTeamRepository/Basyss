@@ -5,7 +5,12 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { type OrgPersonPublic, PeopleService } from "@/client"
+import {
+  type InvitationCreated,
+  type OrgPersonPublic,
+  PeopleService,
+} from "@/client"
+import { InvitationLink } from "@/components/Common/InvitationLink"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -28,6 +33,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useEmailsEnabled } from "@/hooks/usePublicSettings"
 import { fullName } from "@/lib/people"
 import { extractErrorMessage, handleError } from "@/utils"
 import { httpStatus, validationField } from "./errors"
@@ -47,6 +53,9 @@ interface ClaimInvitationProps {
 /** Invita a la persona a vincular su cuenta con su perfil (solo el administrador). */
 const ClaimInvitation = ({ orgSlug, person }: ClaimInvitationProps) => {
   const [isOpen, setIsOpen] = useState(false)
+  // Sin email, la invitación vuelve con el link y el diálogo lo muestra para copiarlo
+  const [created, setCreated] = useState<InvitationCreated | null>(null)
+  const emailsEnabled = useEmailsEnabled()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const defaultValues = { email: person.contact_email ?? "" }
@@ -65,7 +74,11 @@ const ClaimInvitation = ({ orgSlug, person }: ClaimInvitationProps) => {
         path: { org_slug: orgSlug, person_id: person.person_id },
         body: data,
       }),
-    onSuccess: (_response, data) => {
+    onSuccess: (response, data) => {
+      if (response.data.link) {
+        setCreated(response.data)
+        return
+      }
       showSuccessToast(`Le enviamos la invitación a ${data.email}`)
       setIsOpen(false)
     },
@@ -92,7 +105,10 @@ const ClaimInvitation = ({ orgSlug, person }: ClaimInvitationProps) => {
       open={isOpen}
       onOpenChange={(open) => {
         setIsOpen(open)
-        if (!open) form.reset(defaultValues)
+        if (!open) {
+          form.reset(defaultValues)
+          setCreated(null)
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -105,49 +121,65 @@ const ClaimInvitation = ({ orgSlug, person }: ClaimInvitationProps) => {
         <DialogHeader>
           <DialogTitle>Invitar a reclamar su perfil</DialogTitle>
           <DialogDescription>
-            A {fullName(person)} le llega un email con un link para vincular su
-            cuenta con su perfil. Desde ahí puede corregir su nombre y su fecha
-            de nacimiento.
+            {emailsEnabled === false
+              ? `Se crea un link para que ${fullName(person)} vincule su cuenta con su perfil: lo copiás y se lo mandás.`
+              : `A ${fullName(person)} le llega un email con un link para vincular su cuenta con su perfil.`}{" "}
+            Desde ahí puede corregir su nombre y su fecha de nacimiento.
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
-            noValidate
-          >
-            <div className="grid gap-4 py-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Email <Required />
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="nombre@ejemplo.com"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+        {created?.link ? (
+          <>
+            <InvitationLink
+              link={created.link}
+              email={created.email}
+              expiresAt={created.expires_at}
+            />
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="outline" disabled={mutation.isPending}>
-                  Cancelar
-                </Button>
+                <Button>Listo</Button>
               </DialogClose>
-              <LoadingButton type="submit" loading={mutation.isPending}>
-                Enviar invitación
-              </LoadingButton>
             </DialogFooter>
-          </form>
-        </Form>
+          </>
+        ) : (
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
+              noValidate
+            >
+              <div className="grid gap-4 py-4">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Email <Required />
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="nombre@ejemplo.com"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline" disabled={mutation.isPending}>
+                    Cancelar
+                  </Button>
+                </DialogClose>
+                <LoadingButton type="submit" loading={mutation.isPending}>
+                  {emailsEnabled === false ? "Crear link" : "Enviar invitación"}
+                </LoadingButton>
+              </DialogFooter>
+            </form>
+          </Form>
+        )}
       </DialogContent>
     </Dialog>
   )

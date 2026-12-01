@@ -23,7 +23,7 @@ from app.models import (
     CorrectionResolve,
     CorrectionsPublic,
     IdentityUpdate,
-    InvitationPublic,
+    InvitationCreated,
     Message,
     OrgPeoplePublic,
     OrgPerson,
@@ -183,7 +183,7 @@ def create_correction(
     )
 
 
-@org_router.post("/{person_id}/claim-invitation", response_model=InvitationPublic)
+@org_router.post("/{person_id}/claim-invitation", response_model=InvitationCreated)
 def create_claim_invitation(
     session: SessionDep,
     ctx: Annotated[OrgContext, Depends(require_org_roles(OrgRole.ORG_ADMIN))],
@@ -194,7 +194,7 @@ def create_claim_invitation(
     org_person, person = service.get_org_person(session, ctx.organization, person_id)
     if person.user_id:
         raise ConflictError("Esa persona ya fue reclamada")
-    invitation, _ = org_service.invite(
+    invitation, token = org_service.invite(
         session,
         organization=ctx.organization,
         email=str(data.email),
@@ -202,7 +202,7 @@ def create_claim_invitation(
         invited_by=ctx.user,
         person_id=person.id,
     )
-    return org_service.invitation_public(invitation)
+    return org_service.invitation_created(invitation, token)
 
 
 # --- Plataforma ---------------------------------------------------------------------

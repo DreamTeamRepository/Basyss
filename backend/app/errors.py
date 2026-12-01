@@ -19,3 +19,9 @@ class ForbiddenError(DomainError):
 
 class ConflictError(DomainError):
     status_code = 409
+
+
+class UnavailableError(DomainError):
+    """La función depende de algo que no está configurado (por ejemplo, el email)."""
+
+    status_code = 503

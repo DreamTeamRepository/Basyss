@@ -593,8 +593,14 @@ Si pasa alguno, el paso siguiente está en [docs/droplet-propio.md](./docs/dropl
 Hoy el prototipo **no manda emails** (decisión del 1/12/2026: nada de mensajería todavía). Sin `SMTP_HOST` ni
 `EMAILS_FROM_EMAIL`, `settings.emails_enabled` es falso y la app se arregla así (#100):
 
-- Las invitaciones devuelven el link al administrador, que lo copia y lo manda por WhatsApp.
-- No se ofrece "¿Te olvidaste la contraseña?": la cambia el administrador de la plataforma.
+- Las invitaciones (a la organización y a reclamar un perfil) devuelven el link en el campo `link` de la respuesta, y
+  el diálogo muestra "Copiar link" para mandarlo por WhatsApp. Con email, `link` viene vacío.
+- No se ofrece "¿Te olvidaste la contraseña?" y `POST /password-recovery/{email}` responde 503 con un mensaje: la
+  contraseña la cambia el administrador de la plataforma desde **Usuarios**.
+- El frontend sabe si hay email por `GET /api/v1/utils/settings/` (`{"emails_enabled": false}`).
+- Al crear una organización con "email del primer administrador", la invitación se crea pero el link no se muestra:
+  el administrador de la plataforma entra a **Miembros** de esa organización e invita de nuevo (reemplaza a la
+  anterior) para obtener el link.
 
 Para prender el email:
 
@@ -607,8 +613,9 @@ Para prender el email:
    `SMTP_PASSWORD`, `EMAILS_FROM_EMAIL` (por ejemplo `noreply@phyros.net`) y `EMAILS_FROM_NAME=Basyss`. Armar de nuevo
    `.env.prod` ([§4](#4-variables-y-secretos)) y recrear el backend.
 4. **Probar**: `POST /api/v1/utils/test-email/` (como administrador de la plataforma) desde `/docs`.
-5. **Código** (#100): con el email prendido, el link de la invitación deja de viajar en la respuesta y vuelve
-   "¿Te olvidaste la contraseña?". Revisar que las pruebas de los dos casos sigan en verde.
+5. **Código**: no hay que tocar nada. Con `SMTP_HOST` y `EMAILS_FROM_EMAIL`, `settings.emails_enabled` pasa a
+   verdadero, el link deja de viajar en la respuesta y vuelve "¿Te olvidaste la contraseña?". Las pruebas de los dos
+   casos están en `backend/tests/api/routes/test_no_email.py` y `frontend/tests/sin-email.spec.ts`.
 
 ---
 

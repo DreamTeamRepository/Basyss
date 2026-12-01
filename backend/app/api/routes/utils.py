@@ -1,8 +1,12 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from pydantic.networks import EmailStr
 
 from app.api.deps import get_current_active_superuser
-from app.models import Message
+from app.core.config import settings
+from app.errors import UnavailableError
+from app.models import Message, PublicSettings
 from app.utils import generate_test_email, send_email
 
 router = APIRouter(prefix="/utils", tags=["utils"])
@@ -17,6 +21,8 @@ def test_email(email_to: EmailStr) -> Message:
     """
     Test emails.
     """
+    if not settings.emails_enabled:
+        raise UnavailableError("El email no está configurado")
     email_data = generate_test_email(email_to=email_to)
     send_email(
         email_to=email_to,
@@ -24,6 +30,12 @@ def test_email(email_to: EmailStr) -> Message:
         html_content=email_data.html_content,
     )
     return Message(message="Test email sent")
+
+
+@router.get("/settings/", response_model=PublicSettings)
+def read_public_settings() -> Any:
+    """Lo que la interfaz necesita saber de la configuración (por ejemplo, si hay email)."""
+    return PublicSettings(emails_enabled=settings.emails_enabled)
 
 
 @router.get("/health-check/")

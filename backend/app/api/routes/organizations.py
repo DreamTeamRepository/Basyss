@@ -16,7 +16,7 @@ from app.api.deps import (
 from app.errors import NotFoundError
 from app.models import (
     InvitationCreate,
-    InvitationPublic,
+    InvitationCreated,
     InvitationsPublic,
     MembersPublic,
     Message,
@@ -119,18 +119,18 @@ def read_invitations(session: SessionDep, ctx: OrgAdminDep) -> Any:
     )
 
 
-@org_router.post("/invitations", response_model=InvitationPublic)
+@org_router.post("/invitations", response_model=InvitationCreated)
 def create_invitation(
     session: SessionDep, ctx: OrgAdminDep, data: InvitationCreate
 ) -> Any:
-    invitation, _ = service.invite(
+    invitation, token = service.invite(
         session,
         organization=ctx.organization,
         email=str(data.email),
         role=data.role,
         invited_by=ctx.user,
     )
-    return service.invitation_public(invitation)
+    return service.invitation_created(invitation, token)
 
 
 @org_router.delete("/invitations/{invitation_id}", response_model=Message)

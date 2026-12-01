@@ -58,6 +58,12 @@ class UsersPublic(SQLModel):
 
 
 # Generic message
+class PublicSettings(SQLModel):
+    """Lo que el frontend necesita saber de la configuración, sin datos sensibles."""
+
+    emails_enabled: bool
+
+
 class Message(SQLModel):
     message: str
 
