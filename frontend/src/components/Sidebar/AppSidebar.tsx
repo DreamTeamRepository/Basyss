@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   MapPin,
+  Trophy,
   UserRound,
   Users,
 } from "lucide-react"
@@ -59,6 +60,13 @@ export function AppSidebar() {
               },
             ]
           : []),
+        // Lo ve cualquier miembro; solo el administrador lo gestiona.
+        {
+          icon: Trophy,
+          title: "Torneos",
+          path: `/${organization.slug}/torneos`,
+          matchNested: true,
+        },
         // Las ve cualquier miembro; solo el administrador las gestiona.
         {
           icon: CalendarRange,

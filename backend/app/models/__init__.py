@@ -66,6 +66,16 @@ from app.models.people import (
     PersonPublic,
     PersonRole,
 )
+from app.models.tournaments import (
+    Tournament,
+    TournamentCategory,
+    TournamentCreate,
+    TournamentDetail,
+    TournamentPublic,
+    TournamentSeason,
+    TournamentsPublic,
+    TournamentUpdate,
+)
 from app.models.users import (
     Message,
     NewPassword,
@@ -144,6 +154,14 @@ __all__ = [
     "PlanPublic",
     "SQLModel",
     "Token",
+    "Tournament",
+    "TournamentCategory",
+    "TournamentCreate",
+    "TournamentDetail",
+    "TournamentPublic",
+    "TournamentSeason",
+    "TournamentUpdate",
+    "TournamentsPublic",
     "TokenPayload",
     "UpdatePassword",
     "User",
