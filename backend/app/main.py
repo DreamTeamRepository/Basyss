@@ -1,8 +1,9 @@
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import sentry_sdk
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
@@ -10,6 +11,7 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api.main import api_router
 from app.core.config import settings
 from app.errors import DomainError
+from app.services import previews
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 
@@ -39,6 +41,24 @@ app.add_middleware(
 @app.exception_handler(DomainError)
 def handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.middleware("http")
+async def link_previews(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """A los bots de vista previa (WhatsApp y otros) les da la página con su Open Graph."""
+    path = request.url.path
+    if (
+        request.method in ("GET", "HEAD")
+        and previews.is_page(path)
+        and previews.is_preview_bot(request.headers.get("user-agent", ""))
+    ):
+        html = previews.render(
+            previews.read_index(FRONTEND_DIR), previews.preview_for(path)
+        )
+        return HTMLResponse(html)
+    return await call_next(request)
 
 
 app.include_router(api_router, prefix=settings.API_V1_STR)

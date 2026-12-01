@@ -119,7 +119,9 @@ Si cambiás algo en `deploy/`, llega con el próximo deploy. Lo que no se pisa: 
 ### SSH
 
 `ssh basyss` es el mismo droplet y el mismo usuario que `ssh charyss` (`deploy`), con la clave `~/.ssh/charyss-deploy`.
-La clave privada está en Infisical (ver `CharyssBackend/DEPLOYMENT.md` §2.1). En tu `~/.ssh/config`:
+La clave privada está en Infisical, en `/CharyssBackend/DROPLET-charyss-backend-prod/SSHKeys/CharyssBackendProdDroplet`
+(`CHARYSS_DEPLOY_SSH_PRIVATE_KEY`). Cómo instalarla en Windows: `CharyssBackend/DEPLOYMENT.md` §2.1. En tu
+`~/.ssh/config`:
 
 ```
 # Basyss comparte el droplet de Charyss: mismo host y usuario, la app vive en ~/basyss
@@ -136,8 +138,10 @@ Host basyss-db
     LocalForward 5433 127.0.0.1:5433
 ```
 
-`deploy` usa `sudo` con contraseña (Infisical, en la carpeta del deploy de CharyssBackend). Lo de Basyss no necesita
-`sudo`, salvo Nginx y Certbot.
+`deploy` usa `sudo` con contraseña: `CHARYSS_DEPLOY_USER_PASSWORD`, en `/CharyssBackend/DROPLET-charyss-backend-prod/SSHKeys`
+(env `prod`). No se duplica en `/Basyss`: ahí, en `/Basyss/Droplet`, hay solo punteros (`deploy` y `deploy__clave_ssh`)
+que dicen dónde está cada cosa, así si se rota se cambia en un solo lugar. Lo de Basyss no necesita `sudo`, salvo
+Nginx y Certbot.
 
 ### Paneles
 
@@ -326,8 +330,9 @@ Hecho el 1/12/2026: certificado hasta el 1/3/2027, `renew --dry-run` bien para l
 Desde afuera responde `Server: cloudflare` y la app; `api.charyss.com` siguió en 200.
 
 > Las rutas del frontend (`/login`, `/<organización>/sedes`) solo devuelven el `index.html` si el pedido acepta HTML
-> (`Accept: text/html`, como un navegador). Con otro `Accept` (`curl` pelado, algunos bots de vista previa) responden
-> `404` en JSON. No afecta a los navegadores; para WhatsApp lo resuelve #56.
+> (`Accept: text/html`, como un navegador). Con otro `Accept` (`curl` pelado) responden `404` en JSON. Los bots de vista
+> previa (WhatsApp, Facebook, Telegram...) se reconocen por el User-Agent y reciben la página con su Open Graph
+> (`app/services/previews.py`). Para probarlo: `curl -A "WhatsApp/2.23.20.0 A" https://basyss.phyros.net/x | grep og:`.
 
 ### 5.6 Backups
 
