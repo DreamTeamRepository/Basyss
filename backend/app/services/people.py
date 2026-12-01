@@ -29,6 +29,7 @@ from app.models import (
     CorrectionPublic,
     DocumentType,
     IdentityCorrection,
+    IdentityFields,
     IdentityUpdate,
     Invitation,
     Organization,
@@ -42,6 +43,7 @@ from app.models import (
     PersonMerge,
     PersonPublic,
     PersonRole,
+    RosterEntry,
     User,
     get_datetime_utc,
 )
@@ -209,6 +211,40 @@ def _set_roles(
         session.add(OrgPersonRole(org_person_id=org_person.id, role=role))
 
 
+def _new_person(
+    session: Session, organization: Organization, data: IdentityFields
+) -> Person:
+    person = Person(
+        first_name=data.first_name.strip(),
+        last_name=data.last_name.strip(),
+        birth_date=data.birth_date,
+        document_type=data.document_type,
+        document_number=data.document_number,
+        created_by_organization_id=organization.id,
+    )
+    session.add(person)
+    session.flush()
+    return person
+
+
+def _new_org_person(
+    session: Session,
+    organization: Organization,
+    person: Person,
+    contact_email: str | None,
+    contact_phone: str | None,
+) -> OrgPerson:
+    org_person = OrgPerson(
+        organization_id=organization.id,
+        person_id=person.id,
+        contact_email=str(contact_email) if contact_email else None,
+        contact_phone=contact_phone,
+    )
+    session.add(org_person)
+    session.flush()
+    return org_person
+
+
 def create_org_person(
     session: Session, organization: Organization, data: OrgPersonCreate
 ) -> tuple[OrgPerson, Person]:
@@ -219,28 +255,45 @@ def create_org_person(
         if organization.id in _organization_ids(session, person.id):
             raise ConflictError("Esa persona ya está cargada en la organización")
     else:
-        person = Person(
-            first_name=data.first_name.strip(),
-            last_name=data.last_name.strip(),
-            birth_date=data.birth_date,
-            document_type=data.document_type,
-            document_number=data.document_number,
-            created_by_organization_id=organization.id,
-        )
-        session.add(person)
-        session.flush()
-    org_person = OrgPerson(
-        organization_id=organization.id,
-        person_id=person.id,
-        contact_email=str(data.contact_email) if data.contact_email else None,
-        contact_phone=data.contact_phone,
+        person = _new_person(session, organization, data)
+    org_person = _new_org_person(
+        session, organization, person, data.contact_email, data.contact_phone
     )
-    session.add(org_person)
-    session.flush()
     _set_roles(session, org_person, data.roles)
     session.commit()
     session.refresh(org_person)
     session.refresh(person)
+    return org_person, person
+
+
+def add_player(
+    session: Session,
+    organization: Organization,
+    data: IdentityFields,
+    *,
+    contact_email: str | None = None,
+    contact_phone: str | None = None,
+) -> tuple[OrgPerson, Person]:
+    """Carga una persona con el rol jugador, sin hacer commit (lo hace quien la llama:
+    el alta en un plantel). Si su documento ya existe, la vincula a esa persona; si ya
+    estaba en la organización, le suma el rol jugador. En los dos casos, su identidad y
+    sus datos de contacto quedan como estaban."""
+    person = _find_by_document(session, data.document_type, data.document_number)
+    if not person:
+        person = _new_person(session, organization, data)
+    org_person = session.exec(
+        select(OrgPerson).where(
+            OrgPerson.organization_id == organization.id,
+            OrgPerson.person_id == person.id,
+        )
+    ).first()
+    if not org_person:
+        org_person = _new_org_person(
+            session, organization, person, contact_email, contact_phone
+        )
+    if PersonRole.PLAYER not in _roles(session, org_person):
+        session.add(OrgPersonRole(org_person_id=org_person.id, role=PersonRole.PLAYER))
+        session.flush()
     return org_person, person
 
 
@@ -302,8 +355,20 @@ def update_org_person(
 def remove_from_organization(
     session: Session, organization: Organization, person_id: uuid.UUID
 ) -> None:
-    """Quita a la persona de la organización. La persona sigue existiendo en la plataforma."""
-    org_person, _ = get_org_person(session, organization, person_id)
+    """Quita a la persona de la organización. La persona sigue existiendo en la plataforma.
+    No se puede si está (o estuvo) en algún plantel: ese historial es del torneo."""
+    org_person, person = get_org_person(session, organization, person_id)
+    rosters = session.exec(
+        select(func.count())
+        .select_from(RosterEntry)
+        .where(RosterEntry.org_person_id == org_person.id)
+    ).one()
+    if rosters:
+        raise ConflictError(
+            f"No se puede quitar a {person.first_name} {person.last_name} de la "
+            "organización: está en el plantel de un equipo. Si ya no juega, dalo de "
+            "baja del plantel."
+        )
     session.delete(org_person)
     session.commit()
 
@@ -508,6 +573,30 @@ def update_identity(
     return person
 
 
+def _move_roster_entries(
+    session: Session, source: OrgPerson, target: OrgPerson
+) -> None:
+    """Pasa los planteles de una persona fusionada a la que queda. Si las dos estaban
+    activas en el mismo plantel, era el mismo jugador cargado dos veces: queda una."""
+    active_in = set(
+        session.exec(
+            select(RosterEntry.registration_id).where(
+                RosterEntry.org_person_id == target.id,
+                col(RosterEntry.left_on).is_(None),
+            )
+        ).all()
+    )
+    for entry in session.exec(
+        select(RosterEntry).where(RosterEntry.org_person_id == source.id)
+    ).all():
+        if entry.left_on is None and entry.registration_id in active_in:
+            session.delete(entry)
+        else:
+            entry.org_person_id = target.id
+            session.add(entry)
+    session.flush()
+
+
 def merge_people(
     session: Session, source_id: uuid.UUID, target_id: uuid.UUID, merged_by: User
 ) -> Person:
@@ -542,6 +631,7 @@ def merge_people(
                 existing.guardian_consent_at = org_person.guardian_consent_at
                 existing.guardian_name = org_person.guardian_name
             session.add(existing)
+            _move_roster_entries(session, org_person, existing)
             session.delete(org_person)
             session.flush()
             _set_roles(session, existing, roles)
