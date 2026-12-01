@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
 import { cn } from "@/lib/utils"
-import icon from "/assets/images/basquetapp-icon.svg"
+import icon from "/assets/images/basyss-icon.svg"
 
 interface LogoProps {
   variant?: "full" | "icon" | "responsive"
@@ -32,10 +32,10 @@ export function Logo({
             variant === "responsive" && "group-data-[collapsible=icon]:hidden",
           )}
         >
-          Basquet<span className="text-primary">App</span>
+          Ba<span className="text-primary">syss</span>
         </span>
       )}
-      <span className="sr-only">BasquetApp</span>
+      <span className="sr-only">Basyss</span>
     </span>
   )
 

@@ -60,7 +60,7 @@ export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
       {
-        title: "Nueva contraseña · BasquetApp",
+        title: "Nueva contraseña · Basyss",
       },
     ],
   }),

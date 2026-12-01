@@ -1,4 +1,6 @@
-# BasquetApp
+# Basyss
+
+**Ba-syss**: de *básis*, "base, paso". Suena a básquet. Publicada en <https://basyss.phyros.net>.
 
 Seguimiento y estadísticas de torneos de básquet. Cada organización arma sus torneos, el planillero carga los partidos
 jugada por jugada desde la cancha (también sin conexión) y el público sigue resultados, planillas, tablas y líderes en

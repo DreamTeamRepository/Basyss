@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_layout/")({
   head: () => ({
     meta: [
       {
-        title: "Inicio · BasquetApp",
+        title: "Inicio · Basyss",
       },
     ],
   }),

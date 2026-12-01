@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_layout/plataforma/correcciones")({
   head: () => ({
     meta: [
       {
-        title: "Pedidos de corrección · BasquetApp",
+        title: "Pedidos de corrección · Basyss",
       },
     ],
   }),
