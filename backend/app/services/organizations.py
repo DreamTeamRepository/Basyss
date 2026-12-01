@@ -13,6 +13,7 @@ from app.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from app.models import (
     Invitation,
     InvitationAccept,
+    InvitationCreated,
     InvitationPreview,
     InvitationPublic,
     InvitationStatus,
@@ -33,7 +34,7 @@ from app.models import (
     get_datetime_utc,
 )
 from app.services import people
-from app.utils import generate_invitation_email, send_email
+from app.utils import generate_invitation_email, invitation_link, send_email
 
 # --- Organizaciones ---------------------------------------------------------------
 
@@ -212,6 +213,14 @@ def invitation_public(invitation: Invitation) -> InvitationPublic:
         status=invitation.status(get_datetime_utc()),
         created_at=invitation.created_at,
         expires_at=invitation.expires_at,
+    )
+
+
+def invitation_created(invitation: Invitation, token: str) -> InvitationCreated:
+    """Con el email apagado, el administrador recibe el link para compartirlo él."""
+    return InvitationCreated(
+        **invitation_public(invitation).model_dump(),
+        link=None if settings.emails_enabled else invitation_link(token),
     )
 
 

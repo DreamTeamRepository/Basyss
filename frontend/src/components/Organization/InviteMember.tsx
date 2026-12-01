@@ -5,7 +5,12 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { type InvitationCreate, OrgsService } from "@/client"
+import {
+  type InvitationCreate,
+  type InvitationCreated,
+  OrgsService,
+} from "@/client"
+import { InvitationLink } from "@/components/Common/InvitationLink"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -35,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useEmailsEnabled } from "@/hooks/usePublicSettings"
 import { ORG_ROLES, roleLabel } from "@/lib/roles"
 import { handleError } from "@/utils"
 
@@ -47,6 +53,9 @@ type FormData = z.infer<typeof formSchema>
 
 const InviteMember = ({ orgSlug }: { orgSlug: string }) => {
   const [isOpen, setIsOpen] = useState(false)
+  // Sin email, la invitación vuelve con el link y el diálogo lo muestra para copiarlo
+  const [created, setCreated] = useState<InvitationCreated | null>(null)
+  const emailsEnabled = useEmailsEnabled()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 
@@ -60,9 +69,13 @@ const InviteMember = ({ orgSlug }: { orgSlug: string }) => {
   const mutation = useMutation({
     mutationFn: (data: InvitationCreate) =>
       OrgsService.createInvitation({ path: { org_slug: orgSlug }, body: data }),
-    onSuccess: (_response, data) => {
-      showSuccessToast(`Le enviamos la invitación a ${data.email}`)
+    onSuccess: (response, data) => {
       form.reset()
+      if (response.data.link) {
+        setCreated(response.data)
+        return
+      }
+      showSuccessToast(`Le enviamos la invitación a ${data.email}`)
       setIsOpen(false)
     },
     // Por ejemplo, el 409 si ya tiene ese rol.
@@ -75,7 +88,13 @@ const InviteMember = ({ orgSlug }: { orgSlug: string }) => {
   })
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open)
+        if (!open) setCreated(null)
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <UserPlus />
@@ -86,79 +105,96 @@ const InviteMember = ({ orgSlug }: { orgSlug: string }) => {
         <DialogHeader>
           <DialogTitle>Invitar</DialogTitle>
           <DialogDescription>
-            Le llega un email con un link para sumarse a la organización.
+            {emailsEnabled === false
+              ? "Se crea un link para sumarse a la organización: lo copiás y se lo mandás."
+              : "Le llega un email con un link para sumarse a la organización."}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            noValidate
-            onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
-          >
-            <div className="grid gap-4 py-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Email <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="nombre@ejemplo.com"
-                        type="email"
-                        {...field}
-                        required
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Rol <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <Select
-                      value={field.value ?? ""}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Elegí un rol" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {ORG_ROLES.map((role) => (
-                          <SelectItem key={role} value={role}>
-                            {roleLabel(role)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
+        {created?.link ? (
+          <>
+            <InvitationLink
+              link={created.link}
+              email={created.email}
+              expiresAt={created.expires_at}
+            />
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="outline" disabled={mutation.isPending}>
-                  Cancelar
-                </Button>
+                <Button>Listo</Button>
               </DialogClose>
-              <LoadingButton type="submit" loading={mutation.isPending}>
-                Enviar invitación
-              </LoadingButton>
             </DialogFooter>
-          </form>
-        </Form>
+          </>
+        ) : (
+          <Form {...form}>
+            <form
+              noValidate
+              onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
+            >
+              <div className="grid gap-4 py-4">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Email <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="nombre@ejemplo.com"
+                          type="email"
+                          {...field}
+                          required
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Rol <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <Select
+                        value={field.value ?? ""}
+                        onValueChange={field.onChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Elegí un rol" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {ORG_ROLES.map((role) => (
+                            <SelectItem key={role} value={role}>
+                              {roleLabel(role)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline" disabled={mutation.isPending}>
+                    Cancelar
+                  </Button>
+                </DialogClose>
+                <LoadingButton type="submit" loading={mutation.isPending}>
+                  {emailsEnabled === false ? "Crear link" : "Enviar invitación"}
+                </LoadingButton>
+              </DialogFooter>
+            </form>
+          </Form>
+        )}
       </DialogContent>
     </Dialog>
   )

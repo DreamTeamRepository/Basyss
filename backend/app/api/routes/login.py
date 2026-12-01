@@ -9,6 +9,7 @@ from app import crud
 from app.api.deps import CurrentUser, SessionDep, get_current_active_superuser
 from app.core import security
 from app.core.config import settings
+from app.errors import UnavailableError
 from app.models import Message, NewPassword, Token, UserPublic, UserUpdate
 from app.utils import (
     generate_password_reset_token,
@@ -18,6 +19,11 @@ from app.utils import (
 )
 
 router = APIRouter(tags=["login"])
+
+NO_EMAIL_RECOVERY = (
+    "Por ahora la contraseña no se recupera por email: pedile a un administrador "
+    "de la plataforma que te la cambie."
+)
 
 
 @router.post("/login/access-token")
@@ -55,6 +61,8 @@ def recover_password(email: str, session: SessionDep) -> Message:
     """
     Password Recovery
     """
+    if not settings.emails_enabled:
+        raise UnavailableError(NO_EMAIL_RECOVERY)
     user = crud.get_user_by_email(session=session, email=email)
 
     # Always return the same response to prevent email enumeration attacks

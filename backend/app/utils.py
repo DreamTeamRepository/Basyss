@@ -112,13 +112,17 @@ ROLE_LABELS = {
 }
 
 
+def invitation_link(token: str) -> str:
+    return f"{settings.FRONTEND_HOST}/invitacion?token={token}"
+
+
 def generate_invitation_email(
     email_to: str, organization_name: str, role: str, token: str
 ) -> EmailData:
     project_name = settings.PROJECT_NAME
     role_label = ROLE_LABELS.get(role, role)
     subject = f"{project_name} - Te invitaron a {organization_name}"
-    link = f"{settings.FRONTEND_HOST}/invitacion?token={token}"
+    link = invitation_link(token)
     html_content = render_email_template(
         template_name="invitation.html",
         context={

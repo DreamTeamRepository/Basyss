@@ -221,6 +221,14 @@ class InvitationPublic(SQLModel):
     expires_at: datetime
 
 
+class InvitationCreated(InvitationPublic):
+    """La invitación recién creada. Sin email configurado, trae el link para que el
+    administrador lo comparta (por ejemplo, por WhatsApp); con email, el link solo viaja
+    por email y acá queda vacío."""
+
+    link: str | None = None
+
+
 class InvitationsPublic(SQLModel):
     data: list[InvitationPublic]
     count: int

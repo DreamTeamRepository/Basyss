@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import { useEmailsEnabled } from "@/hooks/usePublicSettings"
 import { safeRedirect } from "@/lib/redirect"
 
 const formSchema = z.object({
@@ -61,6 +62,8 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const { loginMutation } = useAuth()
+  // Sin email no se ofrece recuperar la contraseña (la cambia el administrador)
+  const emailsEnabled = useEmailsEnabled()
   const search = Route.useSearch()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -119,12 +122,14 @@ function Login() {
                 <FormItem>
                   <div className="flex items-center">
                     <FormLabel>Contraseña</FormLabel>
-                    <RouterLink
-                      to="/recover-password"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
-                    >
-                      ¿Te olvidaste la contraseña?
-                    </RouterLink>
+                    {emailsEnabled && (
+                      <RouterLink
+                        to="/recover-password"
+                        className="ml-auto text-sm underline-offset-4 hover:underline"
+                      >
+                        ¿Te olvidaste la contraseña?
+                      </RouterLink>
+                    )}
                   </div>
                   <FormControl>
                     <PasswordInput
