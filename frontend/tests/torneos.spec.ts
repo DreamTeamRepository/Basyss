@@ -105,10 +105,12 @@ test("Crear un torneo, cambiar su reglamento, volverlo a FIBA y borrarlo", async
   await expect(lineup).toContainText("Distinto de FIBA")
   await expect(page.getByText("FIBA con 1 cambio")).toBeVisible()
 
-  // Las otras pestañas están reservadas.
+  // Las pestañas navegan dentro de la ficha.
   const tabs = page.getByRole("navigation", { name: "Secciones del torneo" })
   await tabs.getByRole("link", { name: "Equipos" }).click()
-  await expect(page.getByText("Próximamente")).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Equipos inscriptos" }),
+  ).toBeVisible()
   await tabs.getByRole("link", { name: "Reglamento" }).click()
   await expect(minutes).toBeVisible()
 

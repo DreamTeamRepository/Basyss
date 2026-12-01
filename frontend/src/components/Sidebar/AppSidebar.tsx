@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   MapPin,
+  Shield,
   Trophy,
   UserRound,
   Users,
@@ -66,6 +67,12 @@ export function AppSidebar() {
           title: "Torneos",
           path: `/${organization.slug}/torneos`,
           matchNested: true,
+        },
+        // Los ve cualquier miembro; solo el administrador los gestiona.
+        {
+          icon: Shield,
+          title: "Equipos",
+          path: `/${organization.slug}/equipos`,
         },
         // Las ve cualquier miembro; solo el administrador las gestiona.
         {

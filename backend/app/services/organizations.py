@@ -33,6 +33,7 @@ from app.models import (
     get_datetime_utc,
 )
 from app.services import people
+from app.services.teams import remove_delegate_from_all_teams
 from app.utils import generate_invitation_email, send_email
 
 # --- Organizaciones ---------------------------------------------------------------
@@ -174,6 +175,9 @@ def remove_member(
             raise ConflictError(
                 "La organización tiene que tener al menos un administrador"
             )
+    if membership.role == OrgRole.DELEGATE:
+        # Sin la membresía de delegado, deja de ser delegado de sus equipos.
+        remove_delegate_from_all_teams(session, organization, membership.user_id)
     session.delete(membership)
     session.commit()
 

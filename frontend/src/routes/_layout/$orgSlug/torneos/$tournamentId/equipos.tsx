@@ -1,19 +1,18 @@
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Shield } from "lucide-react"
 
-import ComingSoon from "@/components/Tournaments/ComingSoon"
+import { PendingRows } from "@/components/People/PageStates"
+import RegistrationsTab from "@/components/Teams/RegistrationsTab"
+import { tournamentQueryOptions } from "@/components/Tournaments/queries"
+import useAuth from "@/hooks/useAuth"
+import { organizationQueryOptions } from "@/hooks/useOrganizations"
+import { canManageOrganization } from "@/lib/roles"
 
-// TODO(E3.4, E3.5): reemplazar el lugar reservado por los equipos inscriptos y sus planteles.
+// TODO(E3.5): sumar el plantel de cada equipo inscripto.
 export const Route = createFileRoute(
   "/_layout/$orgSlug/torneos/$tournamentId/equipos",
 )({
-  component: () => (
-    <ComingSoon
-      icon={Shield}
-      title="Equipos"
-      description="Acá vas a inscribir los equipos del torneo y ver sus planteles."
-    />
-  ),
+  component: Registrations,
   head: () => ({
     meta: [
       {
@@ -22,3 +21,25 @@ export const Route = createFileRoute(
     ],
   }),
 })
+
+function Registrations() {
+  const { orgSlug, tournamentId } = Route.useParams()
+  const { user } = useAuth()
+  const { data: organization } = useSuspenseQuery(
+    organizationQueryOptions(orgSlug),
+  )
+  // La ficha ya cargó el torneo.
+  const { data: tournament } = useQuery(
+    tournamentQueryOptions(orgSlug, tournamentId),
+  )
+  if (!tournament) return <PendingRows />
+
+  return (
+    <RegistrationsTab
+      orgSlug={orgSlug}
+      tournamentId={tournamentId}
+      tournamentName={tournament.name}
+      canManage={canManageOrganization(organization.roles, user)}
+    />
+  )
+}
