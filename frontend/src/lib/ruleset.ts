@@ -128,9 +128,12 @@ export const RULE_GROUPS: RuleGroup[] = [
 
 export const RULES: Rule[] = RULE_GROUPS.flatMap((group) => group.rules)
 
-/** "10 min", "2 pts", "50 %" o el número solo. */
-export const formatRule = (rule: Rule, value: number) =>
-  rule.unit ? `${value} ${rule.unit}` : String(value)
+/** "10 min", "1 pto", "2 pts", "50 %" o el número solo. */
+export const formatRule = (rule: Rule, value: number) => {
+  if (!rule.unit) return String(value)
+  const unit = rule.unit === "pts" && value === 1 ? "pto" : rule.unit
+  return `${value} ${unit}`
+}
 
 /** "Reglamento FIBA" o "FIBA con 2 cambios". */
 export const rulesetSummary = (changes: number) =>
