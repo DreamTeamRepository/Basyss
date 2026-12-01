@@ -199,9 +199,9 @@ class RoundPublic(SQLModel):
     name: str
     matchups: list[MatchupPublic]
     games: list[GamePublic]
-    # Los cupos que no juegan en esta ronda (eliminación: los que pasan directo la
-    # primera ronda).
-    byes: list[MatchupSidePublic] = []
+    # Los cupos que no juegan esa ronda, calculados al leer: la fecha libre de todos contra
+    # todos (a lo sumo uno) o los que pasan directo la primera ronda de una eliminación.
+    byes: list[MatchupSidePublic]
 
 
 class FixturePublic(SQLModel):

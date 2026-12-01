@@ -1441,7 +1441,7 @@ export type RoundPublic = {
     /**
      * Byes
      */
-    byes?: Array<MatchupSidePublic>;
+    byes: Array<MatchupSidePublic>;
 };
 
 /**
@@ -5586,6 +5586,53 @@ export type fixturesGenerateKnockoutFixtureResponses = {
 };
 
 export type fixturesGenerateKnockoutFixtureResponse = fixturesGenerateKnockoutFixtureResponses[keyof fixturesGenerateKnockoutFixtureResponses];
+
+export type fixturesGenerateRoundRobinFixtureData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Regenerate
+         */
+        regenerate?: boolean;
+        /**
+         * Discard Assignments
+         */
+        discard_assignments?: boolean;
+    };
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/round-robin';
+};
+
+export type fixturesGenerateRoundRobinFixtureErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type fixturesGenerateRoundRobinFixtureError = fixturesGenerateRoundRobinFixtureErrors[keyof fixturesGenerateRoundRobinFixtureErrors];
+
+export type fixturesGenerateRoundRobinFixtureResponses = {
+    /**
+     * Successful Response
+     */
+    200: FixturePublic;
+};
+
+export type fixturesGenerateRoundRobinFixtureResponse = fixturesGenerateRoundRobinFixtureResponses[keyof fixturesGenerateRoundRobinFixtureResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
