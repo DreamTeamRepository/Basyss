@@ -1,6 +1,6 @@
 # Organizaciones en una sola base, separadas por columna
 
-BasquetApp es multi-organización desde el inicio. Todas las organizaciones comparten una base y un schema de Postgres.
+Basyss es multi-organización desde el inicio. Todas las organizaciones comparten una base y un schema de Postgres.
 Cada tabla con datos de una organización lleva su columna de organización, y el filtro se aplica en un solo lugar del
 backend (una dependencia de FastAPI que resuelve la organización y el rol del usuario a partir de su membresía), no en
 cada ruta.

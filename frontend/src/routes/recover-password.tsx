@@ -42,7 +42,7 @@ export const Route = createFileRoute("/recover-password")({
   head: () => ({
     meta: [
       {
-        title: "Recuperar contraseña · BasquetApp",
+        title: "Recuperar contraseña · Basyss",
       },
     ],
   }),

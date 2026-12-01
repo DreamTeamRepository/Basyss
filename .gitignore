@@ -7,3 +7,5 @@ backend/app/frontend/
 /blob-report/
 /playwright/.cache/
 backend/media/
+# Copias locales de credenciales; la fuente de verdad es Infisical (/Basyss)
+/secrets/

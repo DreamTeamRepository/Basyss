@@ -1,5 +1,5 @@
 ---
-name: BasquetApp
+name: Basyss
 description: Estadísticas de torneos de básquet con la seriedad de una liga profesional.
 colors:
   background: "oklch(0.968 0.006 262)"
@@ -112,7 +112,7 @@ components:
     height: "56px"
 ---
 
-# Design System: BasquetApp
+# Design System: Basyss
 
 ## Overview
 

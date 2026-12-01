@@ -1,4 +1,4 @@
-# AGENTS.md · BasquetApp
+# AGENTS.md · Basyss
 
 Seguimiento y estadísticas de torneos de básquet, multi-organización. Parte de
 [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template): FastAPI + SQLModel + Alembic +

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_layout/plataforma/")({
   head: () => ({
     meta: [
       {
-        title: "Organizaciones · BasquetApp",
+        title: "Organizaciones · Basyss",
       },
     ],
   }),
@@ -49,7 +49,7 @@ function Platform() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Organizaciones</h1>
           <p className="text-muted-foreground">
-            Las ligas, asociaciones y clubes que usan BasquetApp
+            Las ligas, asociaciones y clubes que usan Basyss
           </p>
         </div>
         <AddOrganization />
