@@ -1,7 +1,9 @@
 import {
   Building2,
+  CalendarRange,
   Contact,
   FilePen,
+  Layers,
   LayoutDashboard,
   LayoutGrid,
   UserRound,
@@ -56,6 +58,17 @@ export function AppSidebar() {
               },
             ]
           : []),
+        // Las ve cualquier miembro; solo el administrador las gestiona.
+        {
+          icon: CalendarRange,
+          title: "Temporadas",
+          path: `/${organization.slug}/temporadas`,
+        },
+        {
+          icon: Layers,
+          title: "Categorías",
+          path: `/${organization.slug}/categorias`,
+        },
         ...(canManageOrganization(organization.roles, currentUser)
           ? [
               {

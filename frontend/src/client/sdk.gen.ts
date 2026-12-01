@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { categoriesCreateCategoryData, categoriesCreateCategoryErrors, categoriesCreateCategoryResponses, categoriesDeleteCategoryData, categoriesDeleteCategoryErrors, categoriesDeleteCategoryResponses, categoriesReadCategoriesData, categoriesReadCategoriesErrors, categoriesReadCategoriesResponses, categoriesReadCategoryData, categoriesReadCategoryErrors, categoriesReadCategoryResponses, categoriesUpdateCategoryData, categoriesUpdateCategoryErrors, categoriesUpdateCategoryResponses, invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, seasonsCreateSeasonData, seasonsCreateSeasonErrors, seasonsCreateSeasonResponses, seasonsDeleteSeasonData, seasonsDeleteSeasonErrors, seasonsDeleteSeasonResponses, seasonsReadSeasonData, seasonsReadSeasonErrors, seasonsReadSeasonResponses, seasonsReadSeasonsData, seasonsReadSeasonsErrors, seasonsReadSeasonsResponses, seasonsUpdateSeasonData, seasonsUpdateSeasonErrors, seasonsUpdateSeasonResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -723,6 +723,146 @@ export class PlatformService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/platform/corrections/{correction_id}/resolve',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class SeasonsService {
+    /**
+     * Read Seasons
+     */
+    public static readSeasons<ThrowOnError extends boolean = true>(options: Options<seasonsReadSeasonsData, ThrowOnError>) {
+        return (options.client ?? client).get<seasonsReadSeasonsResponses, seasonsReadSeasonsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/seasons',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Season
+     */
+    public static createSeason<ThrowOnError extends boolean = true>(options: Options<seasonsCreateSeasonData, ThrowOnError>) {
+        return (options.client ?? client).post<seasonsCreateSeasonResponses, seasonsCreateSeasonErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/seasons',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Season
+     */
+    public static deleteSeason<ThrowOnError extends boolean = true>(options: Options<seasonsDeleteSeasonData, ThrowOnError>) {
+        return (options.client ?? client).delete<seasonsDeleteSeasonResponses, seasonsDeleteSeasonErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/seasons/{season_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Season
+     */
+    public static readSeason<ThrowOnError extends boolean = true>(options: Options<seasonsReadSeasonData, ThrowOnError>) {
+        return (options.client ?? client).get<seasonsReadSeasonResponses, seasonsReadSeasonErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/seasons/{season_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Season
+     */
+    public static updateSeason<ThrowOnError extends boolean = true>(options: Options<seasonsUpdateSeasonData, ThrowOnError>) {
+        return (options.client ?? client).patch<seasonsUpdateSeasonResponses, seasonsUpdateSeasonErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/seasons/{season_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class CategoriesService {
+    /**
+     * Read Categories
+     */
+    public static readCategories<ThrowOnError extends boolean = true>(options: Options<categoriesReadCategoriesData, ThrowOnError>) {
+        return (options.client ?? client).get<categoriesReadCategoriesResponses, categoriesReadCategoriesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/categories',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Category
+     */
+    public static createCategory<ThrowOnError extends boolean = true>(options: Options<categoriesCreateCategoryData, ThrowOnError>) {
+        return (options.client ?? client).post<categoriesCreateCategoryResponses, categoriesCreateCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/categories',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Category
+     */
+    public static deleteCategory<ThrowOnError extends boolean = true>(options: Options<categoriesDeleteCategoryData, ThrowOnError>) {
+        return (options.client ?? client).delete<categoriesDeleteCategoryResponses, categoriesDeleteCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/categories/{category_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Category
+     */
+    public static readCategory<ThrowOnError extends boolean = true>(options: Options<categoriesReadCategoryData, ThrowOnError>) {
+        return (options.client ?? client).get<categoriesReadCategoryResponses, categoriesReadCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/categories/{category_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Category
+     */
+    public static updateCategory<ThrowOnError extends boolean = true>(options: Options<categoriesUpdateCategoryData, ThrowOnError>) {
+        return (options.client ?? client).patch<categoriesUpdateCategoryResponses, categoriesUpdateCategoryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/categories/{category_id}',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

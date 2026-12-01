@@ -7,6 +7,15 @@ const dateFormat = new Intl.DateTimeFormat("es-AR", {
 /** "12 nov 2026". */
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso))
 
+/**
+ * "1 mar 2027" para una fecha sola ("aaaa-mm-dd"), armada en la hora local para que no
+ * se corra un día por la zona horaria.
+ */
+export const formatDateOnly = (value: string) => {
+  const [year, month, day] = value.split("-").map(Number)
+  return dateFormat.format(new Date(year, month - 1, day))
+}
+
 const dayFormat = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit",
   month: "2-digit",
