@@ -1,22 +1,24 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarPlus, RefreshCw, Trash2 } from "lucide-react"
+import { CalendarClock, CalendarPlus, RefreshCw, Trash2 } from "lucide-react"
 import { useState } from "react"
 
 import {
   FixturesService,
   type GamePublic,
-  type GroupSlotPublic,
   type MatchupSidePublic,
   type RoundPublic,
 } from "@/client"
 import ConfirmDialog from "@/components/Formats/ConfirmDialog"
 import { stagesKey } from "@/components/Formats/queries"
+import GameSchedule from "@/components/Games/GameSchedule"
+import useScheduleDialogs from "@/components/Games/useScheduleDialogs"
 import { Button } from "@/components/ui/button"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 import FixtureEmpty from "./FixtureEmpty"
+import { gameShortLabel, type SlotsById } from "./labels"
 import {
   assignedGames,
   fixtureSummary,
@@ -26,8 +28,6 @@ import {
   roundsLabel,
 } from "./roundRobin"
 import type { FixtureViewProps } from "./types"
-
-type SlotsById = Map<string, GroupSlotPublic>
 
 interface SideProps {
   side: MatchupSidePublic
@@ -95,38 +95,89 @@ const Side = ({ side, slots, align = "start" }: SideProps) => {
   )
 }
 
-const GameRow = ({ game, slots }: { game: GamePublic; slots: SlotsById }) => (
-  <li className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2 text-sm">
-    <Side side={game.home} slots={slots} align="end" />
-    <span className="text-xs text-muted-foreground">vs.</span>
-    <Side side={game.away} slots={slots} />
+interface Scheduling {
+  /** Solo el administrador programa. */
+  onEditGame?: (game: GamePublic, round: RoundPublic) => void
+  onScheduleRound?: (round: RoundPublic) => void
+}
+
+const GameRow = ({
+  game,
+  round,
+  slots,
+  onEditGame,
+}: {
+  game: GamePublic
+  round: RoundPublic
+  slots: SlotsById
+} & Pick<Scheduling, "onEditGame">) => (
+  <li
+    aria-label={gameShortLabel(game, slots)}
+    className="flex flex-col gap-1.5 px-4 py-2.5"
+  >
+    <div className="grid min-h-6 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-sm">
+      <Side side={game.home} slots={slots} align="end" />
+      <span className="text-xs text-muted-foreground">vs.</span>
+      <Side side={game.away} slots={slots} />
+    </div>
+    <GameSchedule
+      game={game}
+      label={gameShortLabel(game, slots)}
+      onEdit={onEditGame ? () => onEditGame(game, round) : undefined}
+    />
   </li>
 )
 
-interface RoundCardProps {
+interface RoundCardProps extends Scheduling {
   round: RoundPublic
   slots: SlotsById
   heading: "h4" | "h5"
 }
 
-/** Una fecha: sus partidos (local vs. visitante) y el cupo con fecha libre. */
-const RoundCard = ({ round, slots, heading: Heading }: RoundCardProps) => (
+/** Una fecha: sus partidos (local vs. visitante), con su programación, y el cupo con
+ * fecha libre. */
+const RoundCard = ({
+  round,
+  slots,
+  heading: Heading,
+  onEditGame,
+  onScheduleRound,
+}: RoundCardProps) => (
   <li>
     <article
       aria-labelledby={`round-${round.id}`}
       className="flex h-full flex-col rounded-lg border bg-card"
     >
-      <header className="flex items-baseline justify-between gap-2 border-b px-4 py-2.5">
-        <Heading id={`round-${round.id}`} className="font-semibold">
-          {round.name}
-        </Heading>
-        <span className="text-xs text-muted-foreground tabular">
-          {gamesLabel(round.games.length)}
-        </span>
+      <header className="flex min-h-11 items-center justify-between gap-2 border-b px-4 py-1.5">
+        <div className="flex items-baseline gap-2">
+          <Heading id={`round-${round.id}`} className="font-semibold">
+            {round.name}
+          </Heading>
+          <span className="text-xs text-muted-foreground tabular">
+            {gamesLabel(round.games.length)}
+          </span>
+        </div>
+        {onScheduleRound && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-mr-2 text-xs"
+            onClick={() => onScheduleRound(round)}
+          >
+            <CalendarClock aria-hidden />
+            Programar fecha
+          </Button>
+        )}
       </header>
       <ol aria-label={`Partidos de la ${round.name}`} className="divide-y">
         {round.games.map((game) => (
-          <GameRow key={game.id} game={game} slots={slots} />
+          <GameRow
+            key={game.id}
+            game={game}
+            round={round}
+            slots={slots}
+            onEditGame={onEditGame}
+          />
         ))}
       </ol>
       {round.byes.map((bye) => (
@@ -142,17 +193,17 @@ const RoundCard = ({ round, slots, heading: Heading }: RoundCardProps) => (
   </li>
 )
 
-interface RoundListProps {
+interface RoundListProps extends Scheduling {
   rounds: RoundPublic[]
   slots: SlotsById
   heading: "h4" | "h5"
   label: string
 }
 
-const RoundList = ({ rounds, slots, heading, label }: RoundListProps) => (
+const RoundList = ({ rounds, label, ...props }: RoundListProps) => (
   <ol aria-label={label} className="grid gap-3 lg:grid-cols-2">
     {rounds.map((round) => (
-      <RoundCard key={round.id} round={round} slots={slots} heading={heading} />
+      <RoundCard key={round.id} round={round} {...props} />
     ))}
   </ol>
 )
@@ -187,6 +238,20 @@ const RoundRobinFixture = ({
     queryClient.invalidateQueries({
       queryKey: stagesKey(orgSlug, tournamentId),
     })
+
+  const slots: SlotsById = new Map(group.slots.map((slot) => [slot.id, slot]))
+  const { editGame, scheduleRound, dialogs } = useScheduleDialogs({
+    orgSlug,
+    tournamentId,
+    groupId: group.id,
+    gameLabel: (game) => gameShortLabel(game, slots),
+  })
+  const scheduling: Scheduling = canManage
+    ? {
+        onEditGame: (game, round) => editGame(game, round.name),
+        onScheduleRound: scheduleRound,
+      }
+    : {}
 
   const assigned = assignedGames(fixture)
   const games = fixture.rounds.reduce((sum, r) => sum + r.games.length, 0)
@@ -252,7 +317,6 @@ const RoundRobinFixture = ({
     )
   }
 
-  const slots: SlotsById = new Map(group.slots.map((slot) => [slot.id, slot]))
   const perLeg = roundRobinSize(group.slots.length, 1).rounds
   const legs =
     group.legs === 2 && fixture.rounds.length === perLeg * 2
@@ -301,6 +365,7 @@ const RoundRobinFixture = ({
               slots={slots}
               heading="h5"
               label={`Fechas de la ${leg.label.toLowerCase()}`}
+              {...scheduling}
             />
           </section>
         ))
@@ -310,11 +375,13 @@ const RoundRobinFixture = ({
           slots={slots}
           heading="h4"
           label={`Fechas de ${group.name}`}
+          {...scheduling}
         />
       )}
 
       {canManage && (
         <>
+          {dialogs}
           <ConfirmDialog
             open={regenerating}
             onOpenChange={setRegenerating}

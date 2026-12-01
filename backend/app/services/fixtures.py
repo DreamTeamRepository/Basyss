@@ -28,6 +28,7 @@ from app.models import (
     Matchup,
     MatchupPublic,
     MatchupSidePublic,
+    OrgPerson,
     Round,
     RoundPublic,
 )
@@ -87,7 +88,8 @@ def fixture_public(
     referees: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
     if games:
         for game_id, person_id in session.exec(
-            select(GameReferee.game_id, GameReferee.org_person_id)
+            select(GameReferee.game_id, OrgPerson.person_id)
+            .join(OrgPerson, col(OrgPerson.id) == col(GameReferee.org_person_id))
             .where(col(GameReferee.game_id).in_([game.id for game in games]))
             .order_by(col(GameReferee.created_at))
         ).all():

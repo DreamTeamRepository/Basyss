@@ -32,7 +32,7 @@ from app.models import (
     UserCreate,
     get_datetime_utc,
 )
-from app.services import people
+from app.services import people, schedule
 from app.services.teams import remove_delegate_from_all_teams
 from app.utils import generate_invitation_email, send_email
 
@@ -175,6 +175,12 @@ def remove_member(
             raise ConflictError(
                 "La organización tiene que tener al menos un administrador"
             )
+    if membership.role == OrgRole.SCOREKEEPER:
+        # Sus partidos sin terminar se reasignan antes (409): así ninguno queda sin
+        # planillero sin que el administrador lo vea.
+        user = session.get(User, membership.user_id)
+        assert user  # Clave obligatoria.
+        schedule.ensure_not_scorekeeping(session, organization, user)
     if membership.role == OrgRole.DELEGATE:
         # Sin la membresía de delegado, deja de ser delegado de sus equipos.
         remove_delegate_from_all_teams(session, organization, membership.user_id)

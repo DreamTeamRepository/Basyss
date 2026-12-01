@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     competition,
     fixtures,
+    games,
     invitations,
     knockout_fixtures,
     login,
@@ -44,6 +45,8 @@ api_router.include_router(stages.groups_router)
 api_router.include_router(fixtures.router)
 api_router.include_router(knockout_fixtures.router)
 api_router.include_router(round_robin_fixtures.router)
+api_router.include_router(games.router)
+api_router.include_router(games.mine_router)
 
 
 if settings.FASTAPI_ENV == "development":

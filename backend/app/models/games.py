@@ -6,14 +6,19 @@ suyo (cascada).
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, String, UniqueConstraint
+from pydantic import field_validator
+from sqlalchemy import CheckConstraint, Index, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.domain.knockout import MatchupResult
+from app.domain.scheduling import MAX_INTERVAL_MINUTES, ConflictKind, to_utc
 from app.models.common import get_datetime_utc
+
+# Árbitros de un partido: en el básquet amateur, uno a tres (FIBA usa dos o tres).
+MAX_REFEREES = 3
 
 
 class GameStatus(StrEnum):
@@ -101,6 +106,11 @@ class Game(SQLModel, table=True):
     """Un partido de un cuadro. En todos contra todos lleva sus cupos; en eliminación,
     el cruce (los cupos salen de él) y su número dentro de la serie."""
 
+    # Los partidos de una organización por día (vista por fecha, mis partidos y avisos).
+    __table_args__ = (
+        Index("ix_game_organization_scheduled_at", "organization_id", "scheduled_at"),
+    )
+
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     organization_id: uuid.UUID = Field(
         foreign_key="organization.id", nullable=False, ondelete="CASCADE", index=True
@@ -123,6 +133,7 @@ class Game(SQLModel, table=True):
     # El número del partido dentro de la serie (1 si es a un partido).
     game_number: int = 1
     status: GameStatus = Field(default=GameStatus.SCHEDULED, sa_type=String(20))
+    # En UTC; se muestra en la hora de Argentina (`app/domain/scheduling.py`).
     scheduled_at: datetime | None = None
     # Al borrar la sede o el usuario, el partido queda sin asignar.
     venue_id: uuid.UUID | None = Field(
@@ -153,6 +164,50 @@ class GameReferee(SQLModel, table=True):
     created_at: datetime = Field(default_factory=get_datetime_utc)
 
 
+# --- Esquemas de la API (programación) -----------------------------------------------
+
+
+class GameScheduleUpdate(SQLModel):
+    """Programación de un partido: solo cambia lo que se manda, y null lo borra.
+
+    `scheduled_at` sin zona horaria se toma como hora de Argentina. `referee_ids` son
+    personas (`person_id`) con rol árbitro en la organización.
+    """
+
+    scheduled_at: datetime | None = None
+    venue_id: uuid.UUID | None = None
+    scorekeeper_user_id: uuid.UUID | None = None
+    referee_ids: list[uuid.UUID] | None = None
+
+    @field_validator("scheduled_at")
+    @classmethod
+    def _utc(cls, value: datetime | None) -> datetime | None:
+        return None if value is None else to_utc(value)
+
+    @field_validator("referee_ids")
+    @classmethod
+    def _referees(cls, value: list[uuid.UUID] | None) -> list[uuid.UUID] | None:
+        if value is None:
+            return None
+        if len(set(value)) != len(value):
+            raise ValueError("Elegiste dos veces al mismo árbitro")
+        if len(value) > MAX_REFEREES:
+            raise ValueError(f"Un partido lleva hasta {MAX_REFEREES} árbitros")
+        return value
+
+
+class RoundScheduleCreate(SQLModel):
+    """Programar una fecha o ronda entera: todos sus partidos el mismo día, en el orden
+    en que se muestran, el primero a `start_time` (hora de Argentina) y cada uno
+    `interval_minutes` después. Con `venue_id`, todos en esa sede; sin ella, cada partido
+    conserva la suya."""
+
+    day: date
+    start_time: time
+    interval_minutes: int = Field(ge=0, le=MAX_INTERVAL_MINUTES)
+    venue_id: uuid.UUID | None = None
+
+
 # --- Esquemas de la API (lectura) ---------------------------------------------------
 
 
@@ -175,6 +230,21 @@ class MatchupPublic(SQLModel):
     away: MatchupSidePublic
 
 
+class GameRefereePublic(SQLModel):
+    person_id: uuid.UUID
+    # "Nombre Apellido".
+    name: str
+
+
+class GameWarning(SQLModel):
+    """Un aviso que no bloquea: algo que este partido comparte con otro (`other_game_id`)
+    a la misma hora (sede, árbitro o planillero) o el mismo día (equipo)."""
+
+    kind: ConflictKind
+    message: str
+    other_game_id: uuid.UUID
+
+
 class GamePublic(SQLModel):
     id: uuid.UUID
     group_id: uuid.UUID
@@ -187,10 +257,16 @@ class GamePublic(SQLModel):
     scheduled_at: datetime | None
     venue_id: uuid.UUID | None
     scorekeeper_user_id: uuid.UUID | None
+    # Las personas (`person_id`) que lo arbitran, en el orden en que se asignaron.
     referee_ids: list[uuid.UUID]
     # Eliminación: un partido de la serie que se juega solo si hace falta (al mejor de 3,
     # el 3).
     if_needed: bool = False
+    # Para mostrar la programación sin otra consulta.
+    venue_name: str | None = None
+    scorekeeper_name: str | None = None
+    referees: list[GameRefereePublic] = Field(default_factory=list)
+    warnings: list[GameWarning] = Field(default_factory=list)
 
 
 class RoundPublic(SQLModel):
@@ -209,3 +285,28 @@ class FixturePublic(SQLModel):
 
     group_id: uuid.UUID
     rounds: list[RoundPublic]
+
+
+class GameRole(StrEnum):
+    """Lo que hace el usuario actual en un partido (mis partidos)."""
+
+    REFEREE = "referee"
+    SCOREKEEPER = "scorekeeper"
+
+
+class TournamentGamePublic(GamePublic):
+    """Un partido fuera de su cuadro (vista por fecha y mis partidos), con dónde está."""
+
+    tournament_id: uuid.UUID
+    tournament_name: str
+    stage_id: uuid.UUID
+    stage_name: str
+    group_name: str
+    round_name: str
+    # Solo en mis partidos.
+    my_roles: list[GameRole] = Field(default_factory=list)
+
+
+class TournamentGamesPublic(SQLModel):
+    data: list[TournamentGamePublic]
+    count: int
