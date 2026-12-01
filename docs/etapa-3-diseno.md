@@ -38,7 +38,14 @@ Todo cuelga de una organización y se busca siempre dentro de la del contexto (A
 
 Paquete `app/domain/` con funciones puras y tests unitarios propios:
 
-- `ruleset.py`: valores FIBA y `effective_ruleset`.
+- `ruleset.py`: valores FIBA y `effective_ruleset`. Reglas (nombre en el código, FIBA, rango): `period_count` 4 (1–8),
+  `period_minutes` 10 (1–20), `overtime_minutes` 5 (1–10), `personal_foul_limit` 5 (1–10), `team_foul_limit` 4 (1–10,
+  faltas de equipo por cuarto antes del bonus), `timeouts_first_half` 2, `timeouts_second_half` 3 (0–10),
+  `timeouts_per_overtime` 1 (0–5), `points_win` 2, `points_loss` 1, `points_forfeit` 0 (0–10; ganado > perdido ≥ W.O.),
+  `lineup_max_players` 12 (1–30; el tope del plantel se valida en la etapa 6) y `leaders_min_games_percent` 50 (0–100).
+  El mínimo para los líderes es un **porcentaje de los partidos de su equipo** y no una cantidad fija, para que sirva
+  igual en un torneo de 6 fechas que en uno de 20; FIBA no lo fija, el 50 % es el valor de BasquetApp.
+  `apply_overrides(actuales, cambios)` edita: una regla en null o con el valor FIBA deja de ser un cambio.
 - `round_robin.py`: método del círculo. Entrada: cantidad de cupos y ruedas. Salida: fechas con pares (local, visitante)
   por índice de cupo y el cupo libre de cada fecha si son impares. La segunda rueda invierte la localía.
 - `knockout.py`: llave a partir de n cupos sembrados, `reseeding`, `third_place` y `best_of`. Salida: rondas con cruces
@@ -54,5 +61,8 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
 
 - Riel: "Torneos" (después de Personas). Temporadas, Categorías y Sedes siguen como están. "Equipos" después de Torneos.
 - `/$orgSlug/torneos`: lista; `/$orgSlug/torneos/$tournamentId`: detalle con pestañas **Reglamento · Equipos · Formato ·
-  Fixture**. Cada tarea suma su pestaña sin tocar las de las otras.
+  Fixture**. Cada pestaña es una ruta hija con su archivo (`routes/_layout/$orgSlug/torneos/$tournamentId/equipos.tsx`,
+  `formato.tsx`, `fixture.tsx`, hoy con un "Próximamente"): cada tarea reemplaza el suyo sin tocar los de las otras. El
+  encabezado y la barra de pestañas están en `$tournamentId.tsx` y `components/Tournaments/TournamentTabs.tsx`; el
+  detalle del torneo sale de `tournamentQueryOptions` (`components/Tournaments/queries.ts`), ya cargado por la ficha.
 - `/$orgSlug/equipos`: equipos de la organización y sus delegados.

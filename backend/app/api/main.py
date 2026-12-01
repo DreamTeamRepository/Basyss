@@ -7,6 +7,7 @@ from app.api.routes import (
     organizations,
     people,
     private,
+    tournaments,
     users,
     utils,
     venues,
@@ -27,6 +28,7 @@ api_router.include_router(people.platform_router)
 api_router.include_router(competition.seasons_router)
 api_router.include_router(competition.categories_router)
 api_router.include_router(venues.router)
+api_router.include_router(tournaments.router)
 
 
 if settings.FASTAPI_ENV == "development":

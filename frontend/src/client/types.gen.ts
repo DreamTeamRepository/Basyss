@@ -886,6 +886,126 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * Ruleset
+ *
+ * El reglamento efectivo. Sin argumentos, es el de FIBA.
+ */
+export type Ruleset = {
+    /**
+     * Period Count
+     */
+    period_count: number;
+    /**
+     * Period Minutes
+     */
+    period_minutes: number;
+    /**
+     * Overtime Minutes
+     */
+    overtime_minutes: number;
+    /**
+     * Personal Foul Limit
+     */
+    personal_foul_limit: number;
+    /**
+     * Team Foul Limit
+     */
+    team_foul_limit: number;
+    /**
+     * Timeouts First Half
+     */
+    timeouts_first_half: number;
+    /**
+     * Timeouts Second Half
+     */
+    timeouts_second_half: number;
+    /**
+     * Timeouts Per Overtime
+     */
+    timeouts_per_overtime: number;
+    /**
+     * Points Win
+     */
+    points_win: number;
+    /**
+     * Points Loss
+     */
+    points_loss: number;
+    /**
+     * Points Forfeit
+     */
+    points_forfeit: number;
+    /**
+     * Lineup Max Players
+     */
+    lineup_max_players: number;
+    /**
+     * Leaders Min Games Percent
+     */
+    leaders_min_games_percent: number;
+};
+
+/**
+ * RulesetOverrides
+ *
+ * Los cambios de un torneo sobre FIBA. Una regla en null es la de FIBA.
+ */
+export type RulesetOverrides = {
+    /**
+     * Period Count
+     */
+    period_count?: number | null;
+    /**
+     * Period Minutes
+     */
+    period_minutes?: number | null;
+    /**
+     * Overtime Minutes
+     */
+    overtime_minutes?: number | null;
+    /**
+     * Personal Foul Limit
+     */
+    personal_foul_limit?: number | null;
+    /**
+     * Team Foul Limit
+     */
+    team_foul_limit?: number | null;
+    /**
+     * Timeouts First Half
+     */
+    timeouts_first_half?: number | null;
+    /**
+     * Timeouts Second Half
+     */
+    timeouts_second_half?: number | null;
+    /**
+     * Timeouts Per Overtime
+     */
+    timeouts_per_overtime?: number | null;
+    /**
+     * Points Win
+     */
+    points_win?: number | null;
+    /**
+     * Points Loss
+     */
+    points_loss?: number | null;
+    /**
+     * Points Forfeit
+     */
+    points_forfeit?: number | null;
+    /**
+     * Lineup Max Players
+     */
+    lineup_max_players?: number | null;
+    /**
+     * Leaders Min Games Percent
+     */
+    leaders_min_games_percent?: number | null;
+};
+
+/**
  * SeasonCreate
  */
 export type SeasonCreate = {
@@ -975,6 +1095,138 @@ export type Token = {
      * Token Type
      */
     token_type?: string;
+};
+
+/**
+ * TournamentCategory
+ */
+export type TournamentCategory = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+};
+
+/**
+ * TournamentCreate
+ */
+export type TournamentCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Season Id
+     */
+    season_id: string;
+    /**
+     * Category Id
+     */
+    category_id: string;
+    ruleset?: RulesetOverrides;
+};
+
+/**
+ * TournamentDetail
+ */
+export type TournamentDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    season: TournamentSeason;
+    category: TournamentCategory;
+    ruleset: RulesetOverrides;
+    /**
+     * Created At
+     */
+    created_at: string;
+    effective_ruleset: Ruleset;
+    fiba_ruleset: Ruleset;
+    /**
+     * Differs From Fiba
+     */
+    differs_from_fiba: Array<string>;
+};
+
+/**
+ * TournamentPublic
+ */
+export type TournamentPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    season: TournamentSeason;
+    category: TournamentCategory;
+    ruleset: RulesetOverrides;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * TournamentSeason
+ */
+export type TournamentSeason = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * TournamentUpdate
+ *
+ * Solo cambia lo que se manda. En el reglamento, solo las reglas que se mandan: en
+ * null o con el valor de FIBA, la regla vuelve a ser la de FIBA.
+ */
+export type TournamentUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Season Id
+     */
+    season_id?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    ruleset?: RulesetOverrides | null;
+};
+
+/**
+ * TournamentsPublic
+ */
+export type TournamentsPublic = {
+    /**
+     * Data
+     */
+    data: Array<TournamentPublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -3073,6 +3325,177 @@ export type venuesUpdateVenueResponses = {
 };
 
 export type venuesUpdateVenueResponse = venuesUpdateVenueResponses[keyof venuesUpdateVenueResponses];
+
+export type tournamentsReadTournamentsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Season Id
+         */
+        season_id?: string | null;
+        /**
+         * Category Id
+         */
+        category_id?: string | null;
+    };
+    url: '/api/v1/orgs/{org_slug}/tournaments';
+};
+
+export type tournamentsReadTournamentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadTournamentsError = tournamentsReadTournamentsErrors[keyof tournamentsReadTournamentsErrors];
+
+export type tournamentsReadTournamentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentsPublic;
+};
+
+export type tournamentsReadTournamentsResponse = tournamentsReadTournamentsResponses[keyof tournamentsReadTournamentsResponses];
+
+export type tournamentsCreateTournamentData = {
+    body: TournamentCreate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments';
+};
+
+export type tournamentsCreateTournamentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsCreateTournamentError = tournamentsCreateTournamentErrors[keyof tournamentsCreateTournamentErrors];
+
+export type tournamentsCreateTournamentResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentDetail;
+};
+
+export type tournamentsCreateTournamentResponse = tournamentsCreateTournamentResponses[keyof tournamentsCreateTournamentResponses];
+
+export type tournamentsDeleteTournamentData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}';
+};
+
+export type tournamentsDeleteTournamentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsDeleteTournamentError = tournamentsDeleteTournamentErrors[keyof tournamentsDeleteTournamentErrors];
+
+export type tournamentsDeleteTournamentResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type tournamentsDeleteTournamentResponse = tournamentsDeleteTournamentResponses[keyof tournamentsDeleteTournamentResponses];
+
+export type tournamentsReadTournamentData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}';
+};
+
+export type tournamentsReadTournamentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadTournamentError = tournamentsReadTournamentErrors[keyof tournamentsReadTournamentErrors];
+
+export type tournamentsReadTournamentResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentDetail;
+};
+
+export type tournamentsReadTournamentResponse = tournamentsReadTournamentResponses[keyof tournamentsReadTournamentResponses];
+
+export type tournamentsUpdateTournamentData = {
+    body: TournamentUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}';
+};
+
+export type tournamentsUpdateTournamentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsUpdateTournamentError = tournamentsUpdateTournamentErrors[keyof tournamentsUpdateTournamentErrors];
+
+export type tournamentsUpdateTournamentResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentDetail;
+};
+
+export type tournamentsUpdateTournamentResponse = tournamentsUpdateTournamentResponses[keyof tournamentsUpdateTournamentResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
