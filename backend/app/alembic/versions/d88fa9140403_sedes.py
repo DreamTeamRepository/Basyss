@@ -1,7 +1,7 @@
 """sedes
 
 Revision ID: d88fa9140403
-Revises: 733147557b2a
+Revises: d21ceb2c0e3e
 Create Date: 2026-12-01 10:17:56.154985
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = 'd88fa9140403'
-down_revision = '733147557b2a'
+down_revision = 'd21ceb2c0e3e'
 branch_labels = None
 depends_on = None
 

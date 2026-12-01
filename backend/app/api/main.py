@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    competition,
     invitations,
     login,
     organizations,
@@ -23,6 +24,8 @@ api_router.include_router(organizations.org_router)
 api_router.include_router(invitations.router)
 api_router.include_router(people.org_router)
 api_router.include_router(people.platform_router)
+api_router.include_router(competition.seasons_router)
+api_router.include_router(competition.categories_router)
 api_router.include_router(venues.router)
 
 

@@ -1,9 +1,11 @@
 import {
   Building2,
+  CalendarRange,
   Contact,
   FilePen,
-  Home,
+  Layers,
   LayoutDashboard,
+  LayoutGrid,
   MapPin,
   UserRound,
   Users,
@@ -25,7 +27,9 @@ import { type Item, Main } from "./Main"
 import { OrgSwitcher } from "./OrgSwitcher"
 import { User } from "./User"
 
-const baseItems: Item[] = [{ icon: Home, title: "Inicio", path: "/" }]
+const baseItems: Item[] = [
+  { icon: LayoutGrid, title: "Tus organizaciones", path: "/" },
+]
 
 const platformItems: Item[] = [
   { icon: Building2, title: "Organizaciones", path: "/plataforma" },
@@ -55,6 +59,17 @@ export function AppSidebar() {
               },
             ]
           : []),
+        // Las ve cualquier miembro; solo el administrador las gestiona.
+        {
+          icon: CalendarRange,
+          title: "Temporadas",
+          path: `/${organization.slug}/temporadas`,
+        },
+        {
+          icon: Layers,
+          title: "Categorías",
+          path: `/${organization.slug}/categorias`,
+        },
         {
           icon: MapPin,
           title: "Sedes",

@@ -20,8 +20,10 @@ import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutPlataformaRouteRouteImport } from './routes/_layout/plataforma/route'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutOrgSlugIndexRouteImport } from './routes/_layout/$orgSlug/index'
+import { Route as LayoutOrgSlugCategoriasRouteImport } from './routes/_layout/$orgSlug/categorias'
 import { Route as LayoutOrgSlugMiembrosRouteImport } from './routes/_layout/$orgSlug/miembros'
 import { Route as LayoutOrgSlugSedesRouteImport } from './routes/_layout/$orgSlug/sedes'
+import { Route as LayoutOrgSlugTemporadasRouteImport } from './routes/_layout/$orgSlug/temporadas'
 import { Route as LayoutPlataformaIndexRouteImport } from './routes/_layout/plataforma/index'
 import { Route as LayoutPlataformaCorreccionesRouteImport } from './routes/_layout/plataforma/correcciones'
 import { Route as LayoutPlataformaPersonasRouteImport } from './routes/_layout/plataforma/personas'
@@ -82,6 +84,11 @@ const LayoutOrgSlugIndexRoute = LayoutOrgSlugIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutOrgSlugRoute,
 } as any)
+const LayoutOrgSlugCategoriasRoute = LayoutOrgSlugCategoriasRouteImport.update({
+  id: '/categorias',
+  path: '/categorias',
+  getParentRoute: () => LayoutOrgSlugRoute,
+} as any)
 const LayoutOrgSlugMiembrosRoute = LayoutOrgSlugMiembrosRouteImport.update({
   id: '/miembros',
   path: '/miembros',
@@ -90,6 +97,11 @@ const LayoutOrgSlugMiembrosRoute = LayoutOrgSlugMiembrosRouteImport.update({
 const LayoutOrgSlugSedesRoute = LayoutOrgSlugSedesRouteImport.update({
   id: '/sedes',
   path: '/sedes',
+  getParentRoute: () => LayoutOrgSlugRoute,
+} as any)
+const LayoutOrgSlugTemporadasRoute = LayoutOrgSlugTemporadasRouteImport.update({
+  id: '/temporadas',
+  path: '/temporadas',
   getParentRoute: () => LayoutOrgSlugRoute,
 } as any)
 const LayoutPlataformaIndexRoute = LayoutPlataformaIndexRouteImport.update({
@@ -132,8 +144,10 @@ export interface FileRoutesByFullPath {
   '/$orgSlug': typeof LayoutOrgSlugRouteWithChildren
   '/admin': typeof LayoutAdminRoute
   '/settings': typeof LayoutSettingsRoute
+  '/$orgSlug/categorias': typeof LayoutOrgSlugCategoriasRoute
   '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
   '/$orgSlug/sedes': typeof LayoutOrgSlugSedesRoute
+  '/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/$orgSlug/': typeof LayoutOrgSlugIndexRoute
@@ -149,8 +163,10 @@ export interface FileRoutesByTo {
   '/admin': typeof LayoutAdminRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
+  '/$orgSlug/categorias': typeof LayoutOrgSlugCategoriasRoute
   '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
   '/$orgSlug/sedes': typeof LayoutOrgSlugSedesRoute
+  '/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/$orgSlug': typeof LayoutOrgSlugIndexRoute
@@ -170,8 +186,10 @@ export interface FileRoutesById {
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
+  '/_layout/$orgSlug/categorias': typeof LayoutOrgSlugCategoriasRoute
   '/_layout/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
   '/_layout/$orgSlug/sedes': typeof LayoutOrgSlugSedesRoute
+  '/_layout/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
   '/_layout/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/_layout/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/_layout/$orgSlug/': typeof LayoutOrgSlugIndexRoute
@@ -191,8 +209,10 @@ export interface FileRouteTypes {
     | '/$orgSlug'
     | '/admin'
     | '/settings'
+    | '/$orgSlug/categorias'
     | '/$orgSlug/miembros'
     | '/$orgSlug/sedes'
+    | '/$orgSlug/temporadas'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
     | '/$orgSlug/'
@@ -208,8 +228,10 @@ export interface FileRouteTypes {
     | '/admin'
     | '/settings'
     | '/'
+    | '/$orgSlug/categorias'
     | '/$orgSlug/miembros'
     | '/$orgSlug/sedes'
+    | '/$orgSlug/temporadas'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
     | '/$orgSlug'
@@ -228,8 +250,10 @@ export interface FileRouteTypes {
     | '/_layout/admin'
     | '/_layout/settings'
     | '/_layout/'
+    | '/_layout/$orgSlug/categorias'
     | '/_layout/$orgSlug/miembros'
     | '/_layout/$orgSlug/sedes'
+    | '/_layout/$orgSlug/temporadas'
     | '/_layout/plataforma/correcciones'
     | '/_layout/plataforma/personas'
     | '/_layout/$orgSlug/'
@@ -325,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutOrgSlugIndexRouteImport
       parentRoute: typeof LayoutOrgSlugRoute
     }
+    '/_layout/$orgSlug/categorias': {
+      id: '/_layout/$orgSlug/categorias'
+      path: '/categorias'
+      fullPath: '/$orgSlug/categorias'
+      preLoaderRoute: typeof LayoutOrgSlugCategoriasRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
     '/_layout/$orgSlug/miembros': {
       id: '/_layout/$orgSlug/miembros'
       path: '/miembros'
@@ -337,6 +368,13 @@ declare module '@tanstack/react-router' {
       path: '/sedes'
       fullPath: '/$orgSlug/sedes'
       preLoaderRoute: typeof LayoutOrgSlugSedesRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
+    '/_layout/$orgSlug/temporadas': {
+      id: '/_layout/$orgSlug/temporadas'
+      path: '/temporadas'
+      fullPath: '/$orgSlug/temporadas'
+      preLoaderRoute: typeof LayoutOrgSlugTemporadasRouteImport
       parentRoute: typeof LayoutOrgSlugRoute
     }
     '/_layout/plataforma/': {
@@ -395,16 +433,20 @@ const LayoutPlataformaRouteRouteWithChildren =
   )
 
 interface LayoutOrgSlugRouteChildren {
+  LayoutOrgSlugCategoriasRoute: typeof LayoutOrgSlugCategoriasRoute
   LayoutOrgSlugMiembrosRoute: typeof LayoutOrgSlugMiembrosRoute
   LayoutOrgSlugSedesRoute: typeof LayoutOrgSlugSedesRoute
+  LayoutOrgSlugTemporadasRoute: typeof LayoutOrgSlugTemporadasRoute
   LayoutOrgSlugIndexRoute: typeof LayoutOrgSlugIndexRoute
   LayoutOrgSlugPersonasPersonIdRoute: typeof LayoutOrgSlugPersonasPersonIdRoute
   LayoutOrgSlugPersonasIndexRoute: typeof LayoutOrgSlugPersonasIndexRoute
 }
 
 const LayoutOrgSlugRouteChildren: LayoutOrgSlugRouteChildren = {
+  LayoutOrgSlugCategoriasRoute: LayoutOrgSlugCategoriasRoute,
   LayoutOrgSlugMiembrosRoute: LayoutOrgSlugMiembrosRoute,
   LayoutOrgSlugSedesRoute: LayoutOrgSlugSedesRoute,
+  LayoutOrgSlugTemporadasRoute: LayoutOrgSlugTemporadasRoute,
   LayoutOrgSlugIndexRoute: LayoutOrgSlugIndexRoute,
   LayoutOrgSlugPersonasPersonIdRoute: LayoutOrgSlugPersonasPersonIdRoute,
   LayoutOrgSlugPersonasIndexRoute: LayoutOrgSlugPersonasIndexRoute,

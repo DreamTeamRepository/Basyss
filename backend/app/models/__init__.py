@@ -3,6 +3,19 @@
 from sqlmodel import SQLModel
 
 from app.models.common import get_datetime_utc
+from app.models.competition import (
+    CategoriesPublic,
+    Category,
+    CategoryCreate,
+    CategoryGender,
+    CategoryPublic,
+    CategoryUpdate,
+    Season,
+    SeasonCreate,
+    SeasonPublic,
+    SeasonsPublic,
+    SeasonUpdate,
+)
 from app.models.organizations import (
     RESERVED_SLUGS,
     Feature,
@@ -70,6 +83,17 @@ from app.models.users import (
 from app.models.venues import Venue, VenueCreate, VenuePublic, VenuesPublic, VenueUpdate
 
 __all__ = [
+    "CategoriesPublic",
+    "Category",
+    "CategoryCreate",
+    "CategoryGender",
+    "CategoryPublic",
+    "CategoryUpdate",
+    "Season",
+    "SeasonCreate",
+    "SeasonPublic",
+    "SeasonUpdate",
+    "SeasonsPublic",
     "ADULT_AGE",
     "ClaimInvitationCreate",
     "ConsentCreate",

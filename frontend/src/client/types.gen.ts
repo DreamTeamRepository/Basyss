@@ -45,6 +45,94 @@ export type Body_people_upload_photo = {
 };
 
 /**
+ * CategoriesPublic
+ */
+export type CategoriesPublic = {
+    /**
+     * Data
+     */
+    data: Array<CategoryPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * CategoryCreate
+ */
+export type CategoryCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age?: number | null;
+    /**
+     * Max Age
+     */
+    max_age?: number | null;
+};
+
+/**
+ * CategoryGender
+ *
+ * La rama de una categoría.
+ */
+export type CategoryGender = 'male' | 'female' | 'mixed';
+
+/**
+ * CategoryPublic
+ */
+export type CategoryPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age: number | null;
+    /**
+     * Max Age
+     */
+    max_age: number | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * CategoryUpdate
+ *
+ * Solo cambia lo que se manda. Las edades se borran mandándolas en null.
+ */
+export type CategoryUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    gender?: CategoryGender | null;
+    /**
+     * Min Age
+     */
+    min_age?: number | null;
+    /**
+     * Max Age
+     */
+    max_age?: number | null;
+};
+
+/**
  * ClaimInvitationCreate
  */
 export type ClaimInvitationCreate = {
@@ -795,6 +883,84 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * SeasonCreate
+ */
+export type SeasonCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Starts On
+     */
+    starts_on?: string | null;
+    /**
+     * Ends On
+     */
+    ends_on?: string | null;
+};
+
+/**
+ * SeasonPublic
+ */
+export type SeasonPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Starts On
+     */
+    starts_on: string | null;
+    /**
+     * Ends On
+     */
+    ends_on: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * SeasonUpdate
+ *
+ * Solo cambia lo que se manda. Las fechas se borran mandándolas en null.
+ */
+export type SeasonUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Starts On
+     */
+    starts_on?: string | null;
+    /**
+     * Ends On
+     */
+    ends_on?: string | null;
+};
+
+/**
+ * SeasonsPublic
+ */
+export type SeasonsPublic = {
+    /**
+     * Data
+     */
+    data: Array<SeasonPublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -2421,6 +2587,330 @@ export type platformResolveCorrectionResponses = {
 };
 
 export type platformResolveCorrectionResponse = platformResolveCorrectionResponses[keyof platformResolveCorrectionResponses];
+
+export type seasonsReadSeasonsData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/seasons';
+};
+
+export type seasonsReadSeasonsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type seasonsReadSeasonsError = seasonsReadSeasonsErrors[keyof seasonsReadSeasonsErrors];
+
+export type seasonsReadSeasonsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SeasonsPublic;
+};
+
+export type seasonsReadSeasonsResponse = seasonsReadSeasonsResponses[keyof seasonsReadSeasonsResponses];
+
+export type seasonsCreateSeasonData = {
+    body: SeasonCreate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/seasons';
+};
+
+export type seasonsCreateSeasonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type seasonsCreateSeasonError = seasonsCreateSeasonErrors[keyof seasonsCreateSeasonErrors];
+
+export type seasonsCreateSeasonResponses = {
+    /**
+     * Successful Response
+     */
+    200: SeasonPublic;
+};
+
+export type seasonsCreateSeasonResponse = seasonsCreateSeasonResponses[keyof seasonsCreateSeasonResponses];
+
+export type seasonsDeleteSeasonData = {
+    body?: never;
+    path: {
+        /**
+         * Season Id
+         */
+        season_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/seasons/{season_id}';
+};
+
+export type seasonsDeleteSeasonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type seasonsDeleteSeasonError = seasonsDeleteSeasonErrors[keyof seasonsDeleteSeasonErrors];
+
+export type seasonsDeleteSeasonResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type seasonsDeleteSeasonResponse = seasonsDeleteSeasonResponses[keyof seasonsDeleteSeasonResponses];
+
+export type seasonsReadSeasonData = {
+    body?: never;
+    path: {
+        /**
+         * Season Id
+         */
+        season_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/seasons/{season_id}';
+};
+
+export type seasonsReadSeasonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type seasonsReadSeasonError = seasonsReadSeasonErrors[keyof seasonsReadSeasonErrors];
+
+export type seasonsReadSeasonResponses = {
+    /**
+     * Successful Response
+     */
+    200: SeasonPublic;
+};
+
+export type seasonsReadSeasonResponse = seasonsReadSeasonResponses[keyof seasonsReadSeasonResponses];
+
+export type seasonsUpdateSeasonData = {
+    body: SeasonUpdate;
+    path: {
+        /**
+         * Season Id
+         */
+        season_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/seasons/{season_id}';
+};
+
+export type seasonsUpdateSeasonErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type seasonsUpdateSeasonError = seasonsUpdateSeasonErrors[keyof seasonsUpdateSeasonErrors];
+
+export type seasonsUpdateSeasonResponses = {
+    /**
+     * Successful Response
+     */
+    200: SeasonPublic;
+};
+
+export type seasonsUpdateSeasonResponse = seasonsUpdateSeasonResponses[keyof seasonsUpdateSeasonResponses];
+
+export type categoriesReadCategoriesData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/categories';
+};
+
+export type categoriesReadCategoriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type categoriesReadCategoriesError = categoriesReadCategoriesErrors[keyof categoriesReadCategoriesErrors];
+
+export type categoriesReadCategoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoriesPublic;
+};
+
+export type categoriesReadCategoriesResponse = categoriesReadCategoriesResponses[keyof categoriesReadCategoriesResponses];
+
+export type categoriesCreateCategoryData = {
+    body: CategoryCreate;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/categories';
+};
+
+export type categoriesCreateCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type categoriesCreateCategoryError = categoriesCreateCategoryErrors[keyof categoriesCreateCategoryErrors];
+
+export type categoriesCreateCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryPublic;
+};
+
+export type categoriesCreateCategoryResponse = categoriesCreateCategoryResponses[keyof categoriesCreateCategoryResponses];
+
+export type categoriesDeleteCategoryData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/categories/{category_id}';
+};
+
+export type categoriesDeleteCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type categoriesDeleteCategoryError = categoriesDeleteCategoryErrors[keyof categoriesDeleteCategoryErrors];
+
+export type categoriesDeleteCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type categoriesDeleteCategoryResponse = categoriesDeleteCategoryResponses[keyof categoriesDeleteCategoryResponses];
+
+export type categoriesReadCategoryData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/categories/{category_id}';
+};
+
+export type categoriesReadCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type categoriesReadCategoryError = categoriesReadCategoryErrors[keyof categoriesReadCategoryErrors];
+
+export type categoriesReadCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryPublic;
+};
+
+export type categoriesReadCategoryResponse = categoriesReadCategoryResponses[keyof categoriesReadCategoryResponses];
+
+export type categoriesUpdateCategoryData = {
+    body: CategoryUpdate;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/categories/{category_id}';
+};
+
+export type categoriesUpdateCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type categoriesUpdateCategoryError = categoriesUpdateCategoryErrors[keyof categoriesUpdateCategoryErrors];
+
+export type categoriesUpdateCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryPublic;
+};
+
+export type categoriesUpdateCategoryResponse = categoriesUpdateCategoryResponses[keyof categoriesUpdateCategoryResponses];
 
 export type venuesReadVenuesData = {
     body?: never;
