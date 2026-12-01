@@ -75,12 +75,14 @@ Navegador ── HTTPS ──▶ Cloudflare (proxy, "Full (strict)")
 | Ubuntu + dockerd + containerd + journald | ~300 MB (dockerd solo, ~180 MB) |
 | CharyssBackend (app + Postgres 16) | ~30 MB en reposo |
 | Libre antes de Basyss | ~440 MB, con ~450 MB de swap en uso |
-| Basyss `backend`, 1 worker de uvicorn | ~120-145 MB (medido en local); tope `mem_limit: 384m` |
-| Basyss `db` (`shared_buffers=64MB`) | tope `mem_limit: 256m` |
+| Basyss `backend`, 1 worker de uvicorn | **111-121 MB** en producción (con boto3 para Spaces); tope `mem_limit: 384m` |
+| Basyss `db` (`shared_buffers=64MB`) | **22-53 MB** en producción; tope `mem_limit: 256m` |
+| Libre con Basyss andando | **~310 MB**, swap ~460 MB (casi igual que antes) |
 
 Por eso hay **un solo worker** (`WEB_CONCURRENCY=1`): el `--workers 4` del template ocupaba ~500 MB y no entraba. Los
-topes de memoria hacen que, si Basyss se pasa, el kernel mate a un contenedor de Basyss y no a Charyss. Después del
-primer deploy, anotá acá lo que muestra `docker stats --no-stream` (ver [§12](#12-convivir-con-charyss)).
+topes de memoria hacen que, si Basyss se pasa, el kernel mate a un contenedor de Basyss y no a Charyss. Los números
+de producción son de `docker stats --no-stream` y `free -m` después de los primeros deploys (1/12/2026). La imagen
+pesa 495 MB (sin el grupo `dev` de uv; con él eran 733 MB).
 
 ### Disco
 
@@ -235,12 +237,20 @@ Hecho el 1/12/2026 salvo lo que está sin tildar. Queda escrito para repetirlo e
 
 ### 5.2 DNS en Cloudflare
 
-1. Cloudflare → `phyros.net` → **SSL/TLS → Overview**: anotar el modo. Tiene que quedar en **Full (strict)**. Es de
-   toda la zona (también afecta a la landing y a los prototipos en Cloudflare Pages, que funcionan igual con "Full
-   (strict)"). Si está en "Flexible", Nginx va a hacer un loop de redirecciones (ver `CharyssBackend/DEPLOYMENT.md` §3.4).
+1. Cloudflare → `phyros.net` → **SSL/TLS → Overview**: el modo. El 1/12/2026 estaba en **Full** y "Always Use HTTPS"
+   apagado. Full alcanza para que ande (cifra hasta el origen); **Full (strict)** además valida el certificado de
+   Certbot. Es de toda la zona: los demás subdominios (`phyros.net`, `www`, `sigma`, `caia`, `roentgen`,
+   `clustersanfrancisco`) son CNAME a Cloudflare Pages, que tienen certificado válido, así que "strict" no los rompe.
+   Nunca "Flexible": Nginx hace un loop de redirecciones (ver `CharyssBackend/DEPLOYMENT.md` §3.4).
 2. **DNS → Records → Add record**: `A`, nombre `basyss`, IPv4 `142.93.192.35`, **Proxy status: DNS only (nube gris)**
    por ahora. Se pone gris para que Certbot valide directo contra el droplet; se pasa a naranja en [§5.5](#55-nginx-y-certificado).
 3. Verificar: `nslookup basyss.phyros.net 1.1.1.1` → `142.93.192.35`.
+
+Hecho el 1/12/2026 por la API de Cloudflare, con un token de la cuenta de Phyros que tiene DNS: Edit en `phyros.net`.
+
+> **Mientras el registro esté en naranja y Nginx no tenga el `server` de Basyss con su certificado**, un pedido HTTPS a
+> `basyss.phyros.net` cae en el `server` por defecto del 443, que es el de `api.charyss.com`. Por eso se deja en gris
+> hasta terminar §5.5.
 
 ### 5.3 Clave SSH y secrets de GitHub
 
@@ -343,9 +353,9 @@ salta. Si la cuenta de UptimeRobot no está en Infisical (`/PlatformAccounts`), 
 
 ### 5.8 Cierre
 
-- [ ] `docker stats --no-stream` anotado en [§1](#memoria-medida-el-1122026) y en [§12](#12-convivir-con-charyss).
-- [ ] `api.charyss.com/health` en 200.
-- [ ] Borrada en DigitalOcean la primera clave de Spaces (*Full Access*), que quedó escrita en un chat.
+- [x] `docker stats --no-stream` anotado en [§1](#memoria-medida-el-1122026).
+- [x] `api.charyss.com/health` en 200 después de cada deploy.
+- [x] Borrada en DigitalOcean la primera clave de Spaces (*Full Access*), que quedó escrita en un chat.
 
 ---
 
@@ -535,7 +545,8 @@ gunzip -c "$(ls -t backups/basyss_*.sql.gz | head -1)" \
 ```
 
 Tiene que dar la misma versión de Alembic y la misma cantidad de usuarios que `app`. Registrar acá la fecha de la
-última prueba: _pendiente (#55)_.
+última prueba: **1/12/2026** (`app` y `app_restore` con la misma versión de Alembic `d88fa9140403`, 1 usuario, 1 plan y
+14 tablas).
 
 ---
 
