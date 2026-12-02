@@ -130,7 +130,7 @@ def generate(
     """Arma (o vuelve a armar) la llave del cuadro con sus cupos en orden de siembra."""
     slots = _slots(session, group)
     _check_can_build(session, group, len(slots), regenerate, discard_assignments)
-    # TODO(etapa 4): no regenerar la llave de un cuadro con partidos jugados.
+    # TODO(E4): no regenerar la llave de un cuadro con partidos jugados.
 
     # Lo anterior se borra en la misma transacción: las rondas se llevan en cascada (en
     # la base) sus cruces, partidos y árbitros.

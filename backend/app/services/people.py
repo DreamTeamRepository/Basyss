@@ -69,7 +69,8 @@ CLAIM_ROLE = {
 
 
 def _today() -> date:
-    """Hoy en la hora de Argentina: a la noche, la fecha en UTC ya es la de mañana."""
+    """El día de hoy en la hora de la organización (Argentina), no en UTC: de noche, en
+    UTC ya es mañana."""
     return local_day(get_datetime_utc())
 
 

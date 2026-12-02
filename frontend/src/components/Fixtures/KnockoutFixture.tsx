@@ -204,11 +204,10 @@ const gamesOf = (round: RoundPublic, matchup: MatchupPublic) =>
   round.games.filter((game) => game.matchup_id === matchup.id)
 
 /**
- * Una ronda de la llave. En el escritorio es una columna y cada cruce ocupa la misma
- * altura, así queda a la par de los dos cruces de los que sale; en el celular, las rondas
- * van una debajo de la otra.
+ * El encabezado de una ronda, con el atajo para programarla entera. Es solo un ícono con
+ * contorno, para que no se confunda con el "Programar" de cada cruce y no parta el título
+ * en la columna angosta.
  */
-/** El encabezado de una ronda, con el atajo para programarla entera. */
 const RoundHeading = ({
   round,
   onScheduleRound,
@@ -225,19 +224,24 @@ const RoundHeading = ({
     </h4>
     {onScheduleRound && (
       <Button
-        variant="ghost"
-        size="sm"
-        className="-mr-2 text-xs"
-        aria-label={`Programar ${round.name}`}
+        variant="outline"
+        size="icon"
+        className="size-8 shrink-0"
+        aria-label={`Programar ${round.name} entera`}
+        title="Programar la ronda entera"
         onClick={() => onScheduleRound(round)}
       >
         <CalendarClock aria-hidden />
-        Programar
       </Button>
     )}
   </div>
 )
 
+/**
+ * Una ronda de la llave. En el escritorio es una columna y cada cruce ocupa la misma
+ * altura, así queda a la par de los dos cruces de los que sale; en el celular, las rondas
+ * van una debajo de la otra.
+ */
 const RoundColumn = ({
   round,
   slots,

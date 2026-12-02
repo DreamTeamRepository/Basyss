@@ -48,6 +48,24 @@ _Evitar_: llave, bracket, grupo, zona, copa (como término del sistema)
 Un grupo de partidos de un cuadro todos contra todos que se juegan en la misma vuelta, por ejemplo "Fecha 7".
 _Evitar_: jornada, ronda
 
+**Fecha libre**:
+La fecha en que un equipo de un cuadro todos contra todos con cantidad impar de equipos no juega. No es un partido.
+_Evitar_: bye, descanso
+
+**Ronda**:
+Un grupo de cruces de un cuadro de eliminación que se juegan en la misma instancia: semifinal, final, tercer puesto.
+_Evitar_: fecha (en eliminación), instancia, fase
+
+**Cupo**:
+Un lugar numerado de un cuadro (1, 2, 3…), que ocupa un equipo inscripto o una posición de un cuadro anterior, por
+ejemplo "1° de Fase regular", hasta que ese cuadro termine.
+_Evitar_: slot, plaza, seed
+
+**Cruce**:
+Una serie entre dos lados de un cuadro de eliminación, a un partido o al mejor de N. Cada lado es un cupo o el ganador
+o el perdedor de otro cruce, por ejemplo "Ganador del cruce 1".
+_Evitar_: llave (para un cruce), matchup, serie (como término del sistema)
+
 **Reacomodo**:
 La regla que define los cruces de la ronda siguiente de un cuadro de eliminación: fija desde el principio o el mejor
 clasificado contra el peor.

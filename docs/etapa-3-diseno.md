@@ -169,3 +169,41 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   cada fecha o ronda tiene "Programar fecha" (`RoundScheduleDialog.tsx`). Por día (`Fixtures/FixtureByDay.tsx`), los
   partidos de todos los cuadros agrupados por día, con filtro de cuadro y de rango. En Inicio, "Tus partidos"
   (`Games/MyGames.tsx`) para árbitros y planilleros, con sus propias superposiciones.
+
+## Cierre de la etapa (E3.10)
+
+- Aceptación: `backend/tests/api/routes/test_acceptance_liga_empresarial.py` arma los dos formatos de la Liga Empresarial
+  solo por la API (el actual, con delegados, planteles y la Fecha 1 programada; y el anterior, de 8 equipos con dos copas
+  de 4), y `frontend/tests/liga-empresarial.spec.ts` recorre el formato actual entero en la pantalla.
+- El "hoy" del backend (alta en un plantel, edad de una persona) es el día de Argentina, no el de UTC: de noche, en UTC
+  ya es mañana. La administración arranca en modo claro, como dice `frontend/DESIGN.md`.
+- Queda para la etapa 4 (`grep -rn "TODO(E4" backend frontend/src`):
+  - `services/fixtures.py`: no borrar el fixture de un cuadro con partidos jugados.
+  - `services/knockout_fixture.py`: no regenerar la llave de un cuadro con partidos jugados.
+  - `services/rosters.py`: no borrar del plantel a un jugador que ya jugó partidos del torneo (darlo de baja).
+  - Además, lo que el contrato ya dejaba para la etapa 4: resolver los cupos de posición con la tabla, completar los
+    cruces al avanzar (con `reseed_next_round` si el reacomodo es del mejor contra el peor), los estados del partido
+    después de `scheduled` y confirmar la localía de las series al mejor de N.
+
+## Decisiones de cierre
+
+Dudas que surgieron en la etapa y cómo quedaron. Las marcadas **a confirmar** necesitan la palabra de la liga; las
+demás se tomaron por criterio (FIBA, reversibles y sin datos en juego) y se pueden cambiar.
+
+| Tema | Decisión |
+| --- | --- |
+| Árbitros por partido | Hasta 3 (FIBA: crew chief y hasta dos umpires). |
+| Mínimo para los líderes | Porcentaje de los partidos del equipo (50 %), para que sirva igual en torneos cortos y largos. |
+| Topes del reglamento | Hasta 8 cuartos de hasta 20 minutos, suplementario de 1 a 10, alineación hasta 30, puntos de 0 a 10. |
+| Un equipo por cuadro en cada fase | Se queda: los cuadros de una fase se juegan en paralelo. |
+| Sede, planillero o árbitro con partidos sin terminar | 409: el administrador reasigna antes de borrar o quitar el rol. |
+| Borrar un torneo con inscriptos, planteles o cuadros | En cascada, con confirmación. Con partidos jugados (etapa 4) se va a bloquear. |
+| Baja de un jugador | Sin fechas futuras; volver a darlo de alta crea otra entrada. |
+| Jugador en dos equipos del mismo torneo | Se permite si las fechas no se pisan (pase a mitad de torneo). **A confirmar** si la liga lo prohíbe. |
+| Menor sin consentimiento | Aviso, no bloquea (decisión de cada organización). |
+| Delegado | Gestiona el plantel de sus equipos; ve los demás en solo lectura; no edita los datos del equipo. |
+| Regenerar el fixture | Da siempre el mismo (sale del orden de los cupos). Para otro orden, se reordenan los cupos en Formato. |
+| Margen para los avisos de superposición | Tiempo de juego + 45 minutos. |
+| Localía en series al mejor de N | Alternada, con el lado de arriba de local en los impares (`top_side_hosts`). **A confirmar.** |
+| `best_of` | Uno por cuadro. **A confirmar** si la final o el tercer puesto se juegan a otra cantidad. |
+| "Tus partidos" | Muestra también los pasados; en la etapa 4, con los estados del partido, solo los próximos. |
