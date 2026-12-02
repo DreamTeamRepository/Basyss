@@ -150,7 +150,7 @@ test("Reenviar la invitación al delegado desde el equipo: al aceptar queda asig
   await guestPage.getByLabel("Contraseña", { exact: true }).fill(password)
   await guestPage.getByLabel("Repetí la contraseña").fill(password)
   await guestPage.getByRole("button", { name: "Aceptar invitación" }).click()
-  await guestPage.waitForURL(`/${slug}`)
+  await guestPage.waitForURL(`/${slug}/admin`)
   await guest.close()
 
   await page.reload()
