@@ -9,12 +9,17 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import col, select
+from fastapi.responses import StreamingResponse
+from sqlmodel import Session, col, select
 
 from app.api.deps import ORG_NOT_FOUND, SessionDep
+from app.core.db import engine
+from app.domain.game_status import GameStatus
 from app.domain.roster import RosterRole
 from app.models import (
+    DetailLevel,
     Feature,
+    Game,
     GameBoxScorePublic,
     Group,
     Organization,
@@ -33,6 +38,7 @@ from app.models import (
 from app.models.public import (
     PublicGame,
     PublicGroup,
+    PublicLiveGame,
     PublicOrganization,
     PublicPlayer,
     PublicTeam,
@@ -40,7 +46,16 @@ from app.models.public import (
     PublicTournament,
     PublicTournamentDetail,
 )
-from app.services import box_scores, people, player_stats, schedule, stages, standings
+from app.services import (
+    box_scores,
+    live,
+    people,
+    player_stats,
+    schedule,
+    stages,
+    standings,
+)
+from app.services import plays as plays_service
 from app.services import tournaments as tournaments_service
 
 router = APIRouter(prefix="/public/orgs/{org_slug}", tags=["public"])
@@ -100,11 +115,33 @@ def _game(g: TournamentGamePublic) -> PublicGame:
 def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     """El inicio de la organización: su nombre y sus torneos."""
     tournaments = tournaments_service.list_tournaments(session, org.organization)
+    live_games = []
+    for t in tournaments:
+        for g in schedule.tournament_games(session, org.organization, t.id):
+            if g.status != GameStatus.LIVE:
+                continue
+            home, away = g.home_score, g.away_score
+            game = session.get(Game, g.id)
+            if game and game.detail_level == DetailLevel.PLAY_BY_PLAY:
+                score = plays_service.list_plays(session, game)
+                home, away = score.home_score, score.away_score
+            live_games.append(
+                PublicLiveGame(
+                    id=g.id,
+                    tournament_id=t.id,
+                    tournament_name=t.name,
+                    home=g.home.label,
+                    away=g.away.label,
+                    home_score=home,
+                    away_score=away,
+                )
+            )
     return PublicOrganization(
         name=org.organization.name,
         slug=org.organization.slug,
         tournaments=[_tournament(t) for t in tournaments],
         player_stats=org.player_stats,
+        live_games=live_games,
     )
 
 
@@ -348,4 +385,44 @@ def read_public_player(
         efficiency=line.efficiency,
         efficiency_average=line.efficiency_average,
         efficiency_explained=EFFICIENCY_EXPLAINED,
+    )
+
+
+@router.get("/tournaments/{tournament_id}/games/{game_id}/plays")
+def read_public_plays(
+    session: SessionDep,
+    org: PublicOrgDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    after: int = 0,
+) -> Any:
+    """Las jugadas del partido desde el cursor `after` (el último `seq` que vio el
+    cliente), con el marcador (E9.1). Sin datos de la carga."""
+    _, game = schedule.get_game(session, org.organization, tournament_id, game_id)
+    plays, home, away = plays_service.plays_after(session, game, after)
+    cursor = int(str(plays[-1]["seq"])) if plays else after
+    return {"plays": plays, "cursor": cursor, "home_score": home, "away_score": away}
+
+
+@router.get("/tournaments/{tournament_id}/games/{game_id}/live")
+def live_game(
+    session: SessionDep,
+    org: PublicOrgDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    after: int = 0,
+) -> StreamingResponse:
+    """Las novedades del partido por SSE (E9.1): primero lo que le falta al cliente
+    desde `after` y después cada jugada que llega. Al reconectar, EventSource manda el
+    último id como `Last-Event-ID`; el cliente lo pasa como `after`."""
+    _, game = schedule.get_game(session, org.organization, tournament_id, game_id)
+
+    def read(cursor: int) -> tuple[list[dict[str, object]], int, int]:
+        with Session(engine) as fresh:
+            return plays_service.plays_after(fresh, game, cursor)
+
+    return StreamingResponse(
+        live.stream(game.id, after, read),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

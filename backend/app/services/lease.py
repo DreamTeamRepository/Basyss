@@ -1,7 +1,8 @@
 """La carga del partido y el reloj de juego (E7.3): un permiso de un solo dispositivo,
 como en el modelo `specs/CargaSinConexion.tla`."""
 
-from datetime import timedelta
+import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlmodel import Session, col, select
 
@@ -34,7 +35,13 @@ def _leases(session: Session, game: Game) -> list[ScoringLease]:
 
 def _grants(leases: list[ScoringLease]) -> list[Grant]:
     return [
-        Grant(lease.epoch, lease.device_id, lease.expires_at, lease.released)
+        Grant(
+            lease.epoch,
+            lease.device_id,
+            lease.expires_at,
+            lease.released,
+            lease.released_at,
+        )
         for lease in leases
     ]
 
@@ -86,6 +93,7 @@ def acquire(
                 lease for lease in leases if vigente and lease.epoch == vigente.epoch
             )
             old.released = True
+            old.released_at = now
             session.add(old)
         lease = ScoringLease(
             game_id=game.id,
@@ -108,20 +116,40 @@ def release(session: Session, game: Game, device_id: str) -> GameLeasePublic:
         raise ConflictError("Este dispositivo no tiene la carga")
     lease = next(lease for lease in leases if lease.epoch == vigente.epoch)
     lease.released = True
+    lease.released_at = get_datetime_utc()
     session.add(lease)
     session.commit()
     return GameLeasePublic(lease=None)
 
 
+def played_at(play_id: uuid.UUID) -> datetime:
+    """La hora del dispositivo al cargar la jugada: los primeros 48 bits del UUIDv7."""
+    return datetime.fromtimestamp((play_id.int >> 80) / 1000, tz=UTC)
+
+
 def check_play(
-    session: Session, game: Game, actor: Actor, device_id: str | None, epoch: int | None
+    session: Session,
+    game: Game,
+    actor: Actor,
+    device_id: str | None,
+    epoch: int | None,
+    play_id: uuid.UUID | None = None,
 ) -> bool:
     """Si la jugada puede entrar y si viene con un permiso viejo (se marca). Sin ningún
     permiso de ese dispositivo, no entra. El administrador puede cargar sin la carga
     (por ejemplo, corregir después del partido)."""
     result = check(
-        _grants(_leases(session, game)), device_id, epoch, get_datetime_utc()
+        _grants(_leases(session, game)),
+        device_id,
+        epoch,
+        get_datetime_utc(),
+        played_at(play_id) if play_id is not None and play_id.version == 7 else None,
     )
+    if result == LeaseCheck.LATE:
+        raise ConflictError(
+            "Este dispositivo ya no tenía la carga cuando cargó la jugada: la pasaron a "
+            "otro o venció"
+        )
     if result == LeaseCheck.FORBIDDEN:
         if actor == Actor.ADMIN and device_id is None:
             return False
