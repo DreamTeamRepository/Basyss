@@ -254,7 +254,9 @@ def create_play(
     except PlayError as e:
         raise UnprocessableError(str(e)) from e
     conflict = _check_correction(session, game, data)
-    stale = lease.check_play(session, game, actor, data.device_id, data.lease_epoch)
+    stale = lease.check_play(
+        session, game, actor, data.device_id, data.lease_epoch, data.id
+    )
     home, away = lineups.sides(session, organization, tournament, game)
     _check_people(session, data, {Side.HOME: home, Side.AWAY: away})
 
