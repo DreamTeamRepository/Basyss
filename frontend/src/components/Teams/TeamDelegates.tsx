@@ -20,6 +20,7 @@ import {
   invitationsQueryOptions,
   membersQueryOptions,
 } from "@/components/Organization/queries"
+import ResendInvitation from "@/components/Organization/ResendInvitation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -73,7 +74,8 @@ type Tab = "pick" | "invite"
 /**
  * Los delegados de un equipo: el administrador los elige entre los usuarios con
  * membresía de delegado en la organización o invita a uno por email (al aceptar, queda
- * asignado), y los quita. Las invitaciones pendientes del equipo se ven y se anulan acá.
+ * asignado), y los quita. Las invitaciones pendientes del equipo se ven, se reenvían y se
+ * anulan acá.
  */
 const TeamDelegates = ({ orgSlug, team }: TeamDelegatesProps) => {
   const [isOpen, setIsOpen] = useState(false)
@@ -194,7 +196,7 @@ const TeamDelegates = ({ orgSlug, team }: TeamDelegatesProps) => {
                   className="flex items-center gap-3 px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
+                    <p className="text-sm font-medium break-words">
                       {invitation.email}
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -202,16 +204,22 @@ const TeamDelegates = ({ orgSlug, team }: TeamDelegatesProps) => {
                       <span>Vence el {formatDate(invitation.expires_at)}</span>
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Anular la invitación a ${invitation.email}`}
-                    disabled={revoke.isPending}
-                    onClick={() => revoke.mutate(invitation)}
-                  >
-                    <Ban aria-hidden />
-                    Anular
-                  </Button>
+                  <div className="flex shrink-0 flex-col items-end sm:flex-row">
+                    <ResendInvitation
+                      orgSlug={orgSlug}
+                      invitation={invitation}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Anular la invitación a ${invitation.email}`}
+                      disabled={revoke.isPending}
+                      onClick={() => revoke.mutate(invitation)}
+                    >
+                      <Ban aria-hidden />
+                      Anular
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

@@ -91,8 +91,25 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   dice "delegado del equipo X" y `InvitationPreview.team_name` lo muestra en la pantalla para aceptar.
 - `InvitationPublic` suma `team_id` y `team_name`: en Miembros, la invitación dice de qué equipo; en Equipos, el
   diálogo de delegados lista las pendientes de ese equipo ("Invitación pendiente", con Anular, que es
-  `DELETE /orgs/{org_slug}/invitations/{id}`). No hay "reenviar" aparte, como en las invitaciones comunes: invitar de
-  nuevo al mismo email reemplaza la anterior.
+  `DELETE /orgs/{org_slug}/invitations/{id}`, y Reenviar, ver E3.15). Invitar de nuevo al mismo email sigue
+  reemplazando la anterior.
+
+## Reenviar invitaciones (E3.15)
+
+- `POST /orgs/{org_slug}/invitations/{invitation_id}/resend` (administrador) devuelve `InvitationCreated`. Vale para
+  toda invitación, porque comparten el modelo `Invitation`: de miembro, de delegado de un equipo (`team_id`) y de
+  reclamo de una persona (`person_id`). 404 si es de otra organización; 409 si ya se aceptó o se anuló, si la persona
+  ya fue reclamada o si el email ya tiene ese rol (como al invitar).
+- **Renueva el vencimiento y cambia el token**: el link anterior deja de servir (lo más seguro: un link viejo que
+  quedó en un chat no se puede usar). Es la misma invitación (mismo id y fecha de envío original), no una nueva, así
+  la lista no suma una "Anulada" que nadie anuló. Sin migración.
+- También se reenvía una **vencida**: vuelve a quedar pendiente. Anular sigue siendo solo para las pendientes.
+- Manda el mismo email que al invitar (`organizations._send_invitation_email`, compartido con `invite`). Sin email
+  configurado, `link` trae el link nuevo para copiarlo, como "Invitar miembro".
+- Pantalla: "Reenviar" junto a "Anular" en las invitaciones de Miembros (pendientes y vencidas) y en las pendientes del
+  diálogo de delegados del equipo (`components/Organization/ResendInvitation.tsx`). Toast "Reenviamos la invitación a
+  x@y.com" o, sin email, el diálogo "Link nuevo" con el link para copiar. Las de reclamo se reenvían desde Miembros
+  (la ficha de la persona no lista sus invitaciones).
 
 ## Servicios para reutilizar (E3.5)
 
@@ -283,6 +300,7 @@ demás se tomaron por criterio (FIBA, reversibles y sin datos en juego) y se pue
 | Altas en el plantel | Hasta el día del primer partido de la fase de playoffs (la primera con eliminación); las bajas siguen (decidido por la liga, E3.11). |
 | Menor sin consentimiento | Aviso, no bloquea (decisión de cada organización). |
 | Delegado | Gestiona el plantel de sus equipos; ve los demás en solo lectura; no edita los datos del equipo. |
+| Reenviar una invitación | Botón "Reenviar" (E3.15, pedido por el dueño del producto): renueva el vencimiento y el link, y el anterior deja de servir; la invitación es la misma. También para las vencidas. Sin email, muestra el link nuevo. |
 | Invitar al delegado desde el equipo | Atajo en el diálogo de delegados (E3.13): si ya es delegado de la organización, se asigna; si no, la invitación recuerda el equipo y al aceptarla queda asignado. A un miembro con otro rol también se lo invita (no se le suma el rol sin que acepte). |
 | Regenerar el fixture | Da siempre el mismo (sale del orden de los cupos). Para otro orden, se reordenan los cupos en Formato o se sortea ("Sortear el orden": al azar, independiente del anterior). Decidido por la liga. |
 | Orden de los cuadros de una fase | Se reordenan ("Mover antes" y "Mover después"); los nuevos van al final. Decidido por la liga. |
