@@ -13,9 +13,9 @@ la Liga Empresarial que se juega en la Sociedad Sportiva Devoto:
   Plata (5° a 7°, triangular), programadas en las dos semanas siguientes.
 - Árbitros y planillera en todos los partidos.
 
-Los resultados reales de las fechas 1 a 6 quedan en `RESULTS`: se cargan cuando exista la
-carga de resultados (TODO(E4.2)). Los de la fecha 7 y los cruces quedan abiertos para
-probar la carga.
+Los resultados reales de las fechas 1 a 6 (`RESULTS`) se cargan y quedan cerrados, así la
+tabla de posiciones arranca como en la liga. La fecha 7 y la fase final quedan abiertas para
+probar la carga de resultados, la tabla y las copas que se completan solas.
 
 Usuarios (contraseña `basquet2026`, salvo el administrador de la plataforma):
 
@@ -472,6 +472,17 @@ def seed(session: Session, client: Any, today: date) -> Organization:
                     "scorekeeper_user_id": str(scorekeeper.id),
                 },
             )
+
+    # Los resultados reales de las fechas 1 a 6 (E4.2), cerrados como los cerraría el
+    # administrador: la tabla queda con los puestos reales y la fecha 7, abierta.
+    played = [result for fecha in RESULTS for result in fecha]
+    for game_id, result in zip(game_ids[: len(played)], played, strict=True):
+        api(
+            "put",
+            f"{t}/games/{game_id}/result",
+            {"home_score": result.home_points, "away_score": result.away_points},
+        )
+        api("post", f"{t}/games/{game_id}/status", {"status": "closed"})
 
     # --- Fase final: Copa de Oro y Copa de Plata ---------------------------------------
     final = api("post", f"{t}/stages", {"name": "Fase final"})
