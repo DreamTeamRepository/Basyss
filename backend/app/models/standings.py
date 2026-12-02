@@ -5,9 +5,10 @@ y se puede reconstruir desde cero; nunca se edita a mano (ADR 0002)."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
+from app.domain.standings import Criterion
 from app.models.common import get_datetime_utc
 from app.models.teams import RegistrationTeam
 
@@ -32,6 +33,8 @@ class StandingRow(SQLModel, table=True):
     points_for: int = 0
     points_against: int = 0
     points: int = 0
+    # El criterio del Apéndice D que definió la posición (`Criterion`, E4.4).
+    criterion: Criterion = Field(default=Criterion.POINTS, sa_type=String(30))
     # La versión del cálculo que la generó (`STANDINGS_VERSION`).
     version: int
     updated_at: datetime = Field(default_factory=get_datetime_utc)
@@ -50,6 +53,9 @@ class StandingRowPublic(SQLModel):
     points_against: int
     diff: int
     points: int
+    criterion: Criterion
+    # Cómo se lee el criterio: "Diferencia entre los empatados".
+    criterion_name: str
 
 
 class StandingsPublic(SQLModel):

@@ -281,6 +281,11 @@ export type CorrectionsPublic = {
 };
 
 /**
+ * Criterion
+ */
+export type Criterion = 'points' | 'head_to_head_points' | 'head_to_head_diff' | 'head_to_head_points_for' | 'diff' | 'points_for' | 'draw';
+
+/**
  * DocumentType
  */
 export type DocumentType = 'dni' | 'passport' | 'other';
@@ -2065,6 +2070,11 @@ export type StandingRowPublic = {
      * Points
      */
     points: number;
+    criterion: Criterion;
+    /**
+     * Criterion Name
+     */
+    criterion_name: string;
 };
 
 /**
