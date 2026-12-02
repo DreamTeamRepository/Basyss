@@ -8,26 +8,19 @@ suyo (cascada).
 import uuid
 from datetime import date, datetime, time
 from enum import StrEnum
+from typing import Any
 
 from pydantic import field_validator
-from sqlalchemy import CheckConstraint, Index, String, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, Index, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
+from app.domain.game_status import GameStatus as GameStatus
 from app.domain.knockout import MatchupResult
 from app.domain.scheduling import MAX_INTERVAL_MINUTES, ConflictKind, to_utc
 from app.models.common import get_datetime_utc
 
 # Árbitros de un partido: en el básquet amateur, uno a tres (FIBA usa dos o tres).
 MAX_REFEREES = 3
-
-
-class GameStatus(StrEnum):
-    """Los estados de un partido. Por ahora todos nacen programados (etapa 4: el resto)."""
-
-    SCHEDULED = "scheduled"
-    LIVE = "live"
-    FINAL = "final"
-    CLOSED = "closed"
 
 
 def _side_check(side: str) -> str:
@@ -162,6 +155,27 @@ class GameReferee(SQLModel, table=True):
         foreign_key="org_person.id", nullable=False, ondelete="CASCADE", index=True
     )
     created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class GameCorrection(SQLModel, table=True):
+    """Un cambio a un partido cerrado (E4.1): quién, cuándo, qué dato y sus valores antes
+    y después. Nunca se edita ni se borra; se va con el partido."""
+
+    __tablename__ = "game_correction"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    game_id: uuid.UUID = Field(
+        foreign_key="game.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    # Si se borra el usuario, la corrección queda (sin autor).
+    user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
+    # El dato que cambió ("status", y en E4.2 el resultado).
+    field: str = Field(max_length=50)
+    before: Any = Field(default=None, sa_type=JSON, nullable=True)
+    after: Any = Field(default=None, sa_type=JSON, nullable=True)
+    created_at: datetime = Field(default_factory=get_datetime_utc, index=True)
 
 
 # --- Esquemas de la API (programación) -----------------------------------------------
@@ -309,4 +323,27 @@ class TournamentGamePublic(GamePublic):
 
 class TournamentGamesPublic(SQLModel):
     data: list[TournamentGamePublic]
+    count: int
+
+
+# --- Esquemas de la API (estados y correcciones, E4.1) -------------------------------
+
+
+class GameStatusUpdate(SQLModel):
+    status: GameStatus
+
+
+class GameCorrectionPublic(SQLModel):
+    id: uuid.UUID
+    field: str
+    before: Any
+    after: Any
+    created_at: datetime
+    user_id: uuid.UUID | None
+    # El nombre o el correo de quien corrigió (vacío si el usuario ya no existe).
+    user_name: str | None
+
+
+class GameCorrectionsPublic(SQLModel):
+    data: list[GameCorrectionPublic]
     count: int
