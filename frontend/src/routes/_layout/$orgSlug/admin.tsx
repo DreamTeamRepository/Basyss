@@ -6,7 +6,7 @@ import NotFound from "@/components/Common/NotFound"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isNotFound, organizationQueryOptions } from "@/hooks/useOrganizations"
 
-export const Route = createFileRoute("/_layout/$orgSlug")({
+export const Route = createFileRoute("/_layout/$orgSlug/admin")({
   component: OrganizationLayout,
 })
 

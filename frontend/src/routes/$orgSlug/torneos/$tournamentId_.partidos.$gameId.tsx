@@ -1,0 +1,168 @@
+import { useQuery } from "@tanstack/react-query"
+import { createFileRoute, Link } from "@tanstack/react-router"
+
+import { PublicService, type TeamBoxScorePublic } from "@/client"
+import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
+import { publicKey } from "@/components/Public/queries"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { formatGameDate } from "@/lib/schedule"
+
+export const Route = createFileRoute(
+  "/$orgSlug/torneos/$tournamentId_/partidos/$gameId",
+)({
+  component: PublicGamePage,
+})
+
+const COLUMNS: Array<
+  [string, (l: TeamBoxScorePublic["lines"][number]) => number]
+> = [
+  [
+    "Pts",
+    (l) => 2 * (l.two_made ?? 0) + 3 * (l.three_made ?? 0) + (l.free_made ?? 0),
+  ],
+  ["Reb", (l) => (l.offensive_rebounds ?? 0) + (l.defensive_rebounds ?? 0)],
+  ["Asist", (l) => l.assists ?? 0],
+  ["Rob", (l) => l.steals ?? 0],
+  ["Tap", (l) => l.blocks ?? 0],
+  ["Faltas", (l) => l.fouls ?? 0],
+]
+
+function TeamBox({ team }: { team: TeamBoxScorePublic }) {
+  return (
+    <section
+      aria-label={`Planilla de ${team.team_name}`}
+      className="flex flex-col gap-2"
+    >
+      <h3 className="font-semibold">
+        {team.team_name} · {team.points} puntos
+      </h3>
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Jugador</TableHead>
+              {COLUMNS.map(([name]) => (
+                <TableHead key={name} className="text-right">
+                  {name}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {team.lines.map((line) => (
+              <TableRow key={line.roster_entry_id}>
+                <TableCell className="font-medium whitespace-nowrap">
+                  {line.jersey_number ?? "–"} {line.first_name} {line.last_name}
+                </TableCell>
+                {COLUMNS.map(([name, value]) => (
+                  <TableCell key={name} className="text-right tabular">
+                    {value(line)}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </section>
+  )
+}
+
+/** La página pública del partido: resultado, parciales y, si el plan lo incluye, la
+ * planilla de cada equipo. */
+function PublicGamePage() {
+  const { orgSlug, tournamentId, gameId } = Route.useParams()
+  const path = {
+    org_slug: orgSlug,
+    tournament_id: tournamentId,
+    game_id: gameId,
+  }
+  const { data: game, isPending } = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "game", gameId],
+    queryFn: async () => (await PublicService.readPublicGame({ path })).data,
+  })
+  const { data: box } = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "box", gameId],
+    queryFn: async () =>
+      (await PublicService.readPublicBoxScore({ path })).data,
+    retry: false,
+  })
+  if (isPending) return <Skeleton className="h-48 w-full" />
+  if (!game) return null
+  const played = game.home_score !== null && game.away_score !== null
+  return (
+    <div className="flex flex-col gap-6">
+      <Link
+        to="/$orgSlug/torneos/$tournamentId"
+        params={{ orgSlug, tournamentId }}
+        className="text-sm text-muted-foreground hover:underline"
+      >
+        ← Volver al torneo
+      </Link>
+      <section aria-label="Resultado" className="flex flex-col gap-1">
+        <p className="text-sm text-muted-foreground">
+          {game.stage_name} · {game.group_name} · {game.round_name}
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {game.home}{" "}
+          {played ? (
+            <span className="tabular">
+              {game.home_score} a {game.away_score}
+            </span>
+          ) : (
+            "vs."
+          )}{" "}
+          {game.away}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {STATUS_LABELS[game.status]}
+          {game.scheduled_at && ` · ${formatGameDate(game.scheduled_at)}`}
+          {game.venue_name && ` · ${game.venue_name}`}
+        </p>
+        {game.referees.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Árbitros: {game.referees.join(", ")}
+          </p>
+        )}
+      </section>
+      {game.periods && game.periods.length > 0 && (
+        <section aria-label="Parciales" className="overflow-x-auto">
+          <Table className="w-auto">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Equipo</TableHead>
+                {game.periods.map((_, index) => (
+                  <TableHead key={index} className="text-right">
+                    {index < 4 ? `${index + 1}C` : `S${index - 3}`}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {[game.home, game.away].map((team, side) => (
+                <TableRow key={team}>
+                  <TableCell className="font-medium">{team}</TableCell>
+                  {game.periods?.map((period, index) => (
+                    <TableCell key={index} className="text-right tabular">
+                      {period[side]}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+      )}
+      {box?.home && box.home.lines.length > 0 && <TeamBox team={box.home} />}
+      {box?.away && box.away.lines.length > 0 && <TeamBox team={box.away} />}
+    </div>
+  )
+}

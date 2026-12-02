@@ -13,7 +13,7 @@ import { canManageOrganization } from "@/lib/roles"
 const NONE = new Set<string>()
 
 export const Route = createFileRoute(
-  "/_layout/$orgSlug/torneos/$tournamentId/equipos",
+  "/_layout/$orgSlug/admin/torneos/$tournamentId/equipos",
 )({
   component: Registrations,
   head: () => ({

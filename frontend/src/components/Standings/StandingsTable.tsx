@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query"
 
-import { StandingsService } from "@/client"
+import { type StandingsPublic, StandingsService } from "@/client"
 import { stagesKey } from "@/components/Formats/queries"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -61,6 +61,17 @@ const StandingsTable = ({
   )
   if (isPending) return <Skeleton className="h-40 w-full" />
   if (!data) return null
+  return <StandingsView data={data} groupName={groupName} />
+}
+
+/** La tabla ya cargada: la usan la administración y las páginas públicas. */
+export const StandingsView = ({
+  data,
+  groupName,
+}: {
+  data: StandingsPublic
+  groupName: string
+}) => {
   return (
     <section
       aria-label={`Tabla de ${groupName}`}

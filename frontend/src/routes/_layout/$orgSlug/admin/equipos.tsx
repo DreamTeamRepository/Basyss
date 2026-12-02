@@ -1,80 +1,80 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { MapPin } from "lucide-react"
+import { Shield } from "lucide-react"
 import { useMemo } from "react"
 
 import { DataTable } from "@/components/Common/DataTable"
 import { PendingRows } from "@/components/People/PageStates"
-import { getVenueColumns } from "@/components/Venues/columns"
-import { venuesQueryOptions } from "@/components/Venues/queries"
-import VenueDialog from "@/components/Venues/VenueDialog"
+import { getTeamColumns } from "@/components/Teams/columns"
+import { teamsQueryOptions } from "@/components/Teams/queries"
+import TeamDialog from "@/components/Teams/TeamDialog"
 import useAuth from "@/hooks/useAuth"
 import { organizationQueryOptions } from "@/hooks/useOrganizations"
 import { canManageOrganization } from "@/lib/roles"
 
-export const Route = createFileRoute("/_layout/$orgSlug/sedes")({
-  component: Venues,
+export const Route = createFileRoute("/_layout/$orgSlug/admin/equipos")({
+  component: Teams,
   head: () => ({
     meta: [
       {
-        title: "Sedes · Basyss",
+        title: "Equipos · Basyss",
       },
     ],
   }),
 })
 
-function Venues() {
+function Teams() {
   const { orgSlug } = Route.useParams()
   const { user } = useAuth()
   // El layout de la organización ya la cargó.
   const { data: organization } = useSuspenseQuery(
     organizationQueryOptions(orgSlug),
   )
-  // Las ve cualquier miembro; las gestiona el administrador.
+  // Los ve cualquier miembro; los gestiona el administrador.
   const canManage = canManageOrganization(organization.roles, user)
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Sedes</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Equipos</h1>
           <p className="text-muted-foreground">
-            Las canchas donde {organization.name} programa sus partidos
+            Los equipos de {organization.name} y sus delegados
           </p>
         </div>
-        {canManage && <VenueDialog orgSlug={orgSlug} />}
+        {canManage && <TeamDialog orgSlug={orgSlug} />}
       </div>
 
-      <VenuesTable orgSlug={orgSlug} canManage={canManage} />
+      <TeamsTable orgSlug={orgSlug} canManage={canManage} />
     </div>
   )
 }
 
-function VenuesTable({
+function TeamsTable({
   orgSlug,
   canManage,
 }: {
   orgSlug: string
   canManage: boolean
 }) {
-  const { data, isPending } = useQuery(venuesQueryOptions(orgSlug))
+  const { data, isPending } = useQuery(teamsQueryOptions(orgSlug))
   const columns = useMemo(
-    () => getVenueColumns(orgSlug, canManage),
+    () => getTeamColumns(orgSlug, canManage),
     [orgSlug, canManage],
   )
 
   if (isPending) return <PendingRows />
 
-  const venues = data?.data ?? []
-  if (venues.length === 0) {
+  const teams = data?.data ?? []
+  if (teams.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center">
-        <MapPin className="size-8 text-muted-foreground" aria-hidden />
-        <p className="font-semibold">Todavía no hay sedes</p>
+        <Shield className="size-8 text-muted-foreground" aria-hidden />
+        <p className="font-semibold">Todavía no hay equipos</p>
         <p className="max-w-sm text-sm text-muted-foreground">
           {canManage
-            ? "Cargá las canchas donde se juega para poder programar los partidos."
-            : "El administrador de la organización todavía no cargó las canchas donde se juega."}
+            ? "Cargá los equipos de la organización para inscribirlos en los torneos."
+            : "El administrador de la organización todavía no cargó los equipos."}
         </p>
       </div>
     )
@@ -83,9 +83,9 @@ function VenuesTable({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {venues.length === 1 ? "1 sede" : `${venues.length} sedes`}
+        {teams.length === 1 ? "1 equipo" : `${teams.length} equipos`}
       </p>
-      <DataTable columns={columns} data={venues} />
+      <DataTable columns={columns} data={teams} />
     </div>
   )
 }

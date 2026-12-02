@@ -1,0 +1,117 @@
+"""Páginas públicas (E4.6 y E6.6): sin iniciar sesión, solo datos públicos, solo si el
+plan las incluye y sin acceso cruzado entre organizaciones."""
+
+import json
+import random
+import string
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.core.config import settings
+from app.models import Organization, Plan
+from tests.api.routes.test_standings import Tabla
+
+API = settings.API_V1_STR
+
+
+@pytest.fixture
+def tabla(client: TestClient, db: Session) -> Tabla:
+    tabla = Tabla(client, db)
+    tabla.result(tabla.games[0], {"home_score": 70, "away_score": 61})
+    return tabla
+
+
+def public(client: TestClient, slug: str, path: str = "") -> tuple[int, object]:
+    r = client.get(f"{API}/public/orgs/{slug}{path}")
+    return r.status_code, r.json()
+
+
+def test_public_pages_without_login(client: TestClient, tabla: Tabla) -> None:
+    liga = tabla.liga
+    slug = liga.organization.slug
+    status, org = public(client, slug)
+    assert status == 200 and isinstance(org, dict)
+    assert org["name"] == liga.organization.name and org["player_stats"] is True
+    assert [t["id"] for t in org["tournaments"]] == [liga.tournament]
+
+    status, detail = public(client, slug, f"/tournaments/{liga.tournament}")
+    assert status == 200 and isinstance(detail, dict)
+    assert [g["id"] for g in detail["groups"]] == [tabla.group["id"]]
+    played = next(g for g in detail["games"] if g["id"] == tabla.games[0]["id"])
+    assert (played["home_score"], played["away_score"]) == (70, 61)
+    assert played["status"] == "final"
+    # Sin datos privados: ni usuarios, ni documentos, ni el planillero.
+    text = json.dumps(detail)
+    for private in ("document", "birth", "email", "scorekeeper", "user_id", "@"):
+        assert private not in text
+
+    group = tabla.group["id"]
+    status, standings = public(
+        client, slug, f"/tournaments/{liga.tournament}/groups/{group}/standings"
+    )
+    assert status == 200 and isinstance(standings, dict)
+    assert sum(r["played"] for r in standings["rows"]) == 2
+
+    game = tabla.games[0]["id"]
+    status, one = public(client, slug, f"/tournaments/{liga.tournament}/games/{game}")
+    assert status == 200 and isinstance(one, dict) and one["home_score"] == 70
+    status, _ = public(
+        client, slug, f"/tournaments/{liga.tournament}/games/{game}/box-score"
+    )
+    assert status == 200
+    status, _ = public(client, slug, f"/tournaments/{liga.tournament}/leaders")
+    assert status == 200
+
+
+def test_not_public(client: TestClient, db: Session, tabla: Tabla) -> None:
+    liga = tabla.liga
+    slug = liga.organization.slug
+    assert public(client, "no-existe")[0] == 404
+
+    # Un plan con páginas públicas pero sin estadísticas por jugador.
+    plan = Plan(
+        code="publico-" + "".join(random.choices(string.ascii_lowercase, k=8)),
+        name="Público",
+        features=["public_site"],
+    )
+    db.add(plan)
+    db.commit()
+    organization = db.get(Organization, liga.organization.id)
+    assert organization
+    organization.plan_id = plan.id
+    db.add(organization)
+    db.commit()
+    assert public(client, slug)[1]["player_stats"] is False  # type: ignore[index]
+    game = tabla.games[0]["id"]
+    t = f"/tournaments/{liga.tournament}"
+    assert public(client, slug, f"{t}/games/{game}/box-score")[0] == 404
+    assert public(client, slug, f"{t}/leaders")[0] == 404
+    assert public(client, slug, t)[0] == 200
+
+    # Sin páginas públicas en el plan, la organización no existe.
+    plan.features = []
+    db.add(plan)
+    db.commit()
+    assert public(client, slug)[0] == 404
+
+    # Desactivada, tampoco.
+    plan.features = ["public_site"]
+    organization.is_active = False
+    db.add_all([plan, organization])
+    db.commit()
+    assert public(client, slug)[0] == 404
+
+
+def test_cross_organization(client: TestClient, db: Session, tabla: Tabla) -> None:
+    other = Tabla(client, db)
+    t = f"/tournaments/{tabla.liga.tournament}"
+    slug = other.liga.organization.slug
+    assert public(client, slug, t)[0] == 404
+    group = tabla.group["id"]
+    assert public(client, slug, f"{t}/groups/{group}/standings")[0] == 404
+    game = tabla.games[0]["id"]
+    assert public(client, slug, f"{t}/games/{game}")[0] == 404
+    assert public(client, slug, f"{t}/games/{game}/box-score")[0] == 404
+    assert public(client, slug, f"{t}/leaders")[0] == 404

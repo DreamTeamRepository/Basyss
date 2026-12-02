@@ -88,7 +88,7 @@ test("Invite shows a link to copy without emails", async ({
   const slug = await createOrganization(request)
   const email = randomEmail()
 
-  await page.goto(`/${slug}/miembros`)
+  await page.goto(`/${slug}/admin/miembros`)
   await page.getByRole("button", { name: "Invitar" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByText("lo copiás y se lo mandás")).toBeVisible()

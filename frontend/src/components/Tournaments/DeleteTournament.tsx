@@ -43,7 +43,7 @@ const DeleteTournament = ({ orgSlug, tournament }: DeleteTournamentProps) => {
       queryClient.removeQueries({
         queryKey: tournamentKey(orgSlug, tournament.id),
       })
-      navigate({ to: "/$orgSlug/torneos", params: { orgSlug } })
+      navigate({ to: "/$orgSlug/admin/torneos", params: { orgSlug } })
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {

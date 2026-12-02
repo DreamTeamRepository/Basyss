@@ -31,7 +31,9 @@ import { isNotFound, organizationQueryOptions } from "@/hooks/useOrganizations"
 import { canManagePeople, canReadPeople, fullName } from "@/lib/people"
 import { canManageOrganization } from "@/lib/roles"
 
-export const Route = createFileRoute("/_layout/$orgSlug/personas/$personId")({
+export const Route = createFileRoute(
+  "/_layout/$orgSlug/admin/personas/$personId",
+)({
   component: PersonDetail,
   head: () => ({
     meta: [
@@ -45,7 +47,7 @@ export const Route = createFileRoute("/_layout/$orgSlug/personas/$personId")({
 function BackLink({ orgSlug }: { orgSlug: string }) {
   return (
     <Button variant="ghost" size="sm" className="-ml-3 w-fit" asChild>
-      <RouterLink to="/$orgSlug/personas" params={{ orgSlug }}>
+      <RouterLink to="/$orgSlug/admin/personas" params={{ orgSlug }}>
         <ArrowLeft aria-hidden />
         Personas
       </RouterLink>

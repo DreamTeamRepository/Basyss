@@ -73,7 +73,7 @@ export function OrgSwitcher({ current }: OrgSwitcherProps) {
             {organizations.map((organization) => (
               <DropdownMenuItem key={organization.id} asChild>
                 <RouterLink
-                  to="/$orgSlug"
+                  to="/$orgSlug/admin"
                   params={{ orgSlug: organization.slug }}
                   onClick={() => isMobile && setOpenMobile(false)}
                 >

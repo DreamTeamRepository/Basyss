@@ -135,7 +135,7 @@ const RegisterTeams = ({
                 : "La organización todavía no tiene equipos."}{" "}
               Para sumar uno, cargalo en{" "}
               <RouterLink
-                to="/$orgSlug/equipos"
+                to="/$orgSlug/admin/equipos"
                 params={{ orgSlug }}
                 className="font-medium text-foreground underline underline-offset-4"
               >

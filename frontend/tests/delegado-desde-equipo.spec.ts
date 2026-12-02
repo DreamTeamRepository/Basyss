@@ -38,7 +38,7 @@ test("Invitar al delegado desde el equipo: al aceptar queda asignado", async ({
   const slug = await createOrganization(request)
   const email = randomEmail()
 
-  await page.goto(`/${slug}/equipos`)
+  await page.goto(`/${slug}/admin/equipos`)
   const tato = page.getByRole("row").filter({ hasText: "Maxikiosco Tato" })
   await expect(tato).toContainText("Sin delegados")
   await tato
@@ -91,7 +91,7 @@ test("Invitar al delegado desde el equipo: al aceptar queda asignado", async ({
   await guestPage.getByLabel("Contraseña", { exact: true }).fill(password)
   await guestPage.getByLabel("Repetí la contraseña").fill(password)
   await guestPage.getByRole("button", { name: "Aceptar invitación" }).click()
-  await guestPage.waitForURL(`/${slug}`)
+  await guestPage.waitForURL(`/${slug}/admin`)
   await guest.close()
 
   // Quedó como delegada del equipo, sin la invitación pendiente.
@@ -145,7 +145,7 @@ test("Sin email, invitar al delegado muestra el link para copiarlo", async ({
   const slug = await createOrganization(request)
   const email = randomEmail()
 
-  await page.goto(`/${slug}/equipos`)
+  await page.goto(`/${slug}/admin/equipos`)
   await page
     .getByRole("button", { name: "Delegados de Maxikiosco Tato" })
     .click()
