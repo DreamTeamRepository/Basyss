@@ -30,17 +30,21 @@ from app.models import (
     OrgPerson,
     Person,
     Plan,
+    PlayerTournamentStats,
     Registration,
     RosterEntry,
     Season,
     Stage,
     StandingsPublic,
     Team,
+    Tournament,
     TournamentGamePublic,
     TournamentLeadersPublic,
     TournamentPublic,
 )
 from app.models.public import (
+    CareerTournament,
+    PublicCareer,
     PublicGame,
     PublicGroup,
     PublicLineup,
@@ -643,3 +647,66 @@ def read_public_sitemap(session: SessionDep, org: PublicOrgDep) -> Response:
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
     )
     return Response(content=xml, media_type="application/xml")
+
+
+# --- Perfil de carrera (E10.1) --------------------------------------------------------
+
+people_router = APIRouter(prefix="/public/people", tags=["public"])
+
+
+@people_router.get("/{person_id}/career", response_model=PublicCareer)
+def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
+    """Las estadísticas de una persona sumando todos sus torneos en las organizaciones
+    públicas (E10.1). Un menor no tiene perfil público (404)."""
+    person = session.get(Person, person_id)
+    if not person or people.is_minor(person):
+        raise HTTPException(status_code=404, detail="Perfil no encontrado")
+    rows = session.exec(
+        select(PlayerTournamentStats, Tournament, Organization, Team)
+        .join(OrgPerson, col(OrgPerson.id) == col(PlayerTournamentStats.org_person_id))
+        .join(
+            Tournament, col(Tournament.id) == col(PlayerTournamentStats.tournament_id)
+        )
+        .join(Organization, col(Organization.id) == col(Tournament.organization_id))
+        .join(
+            Registration,
+            col(Registration.id) == col(PlayerTournamentStats.registration_id),
+        )
+        .join(Team, col(Team.id) == col(Registration.team_id))
+        .where(OrgPerson.person_id == person_id, col(Organization.is_active))
+    ).all()
+    # Solo las organizaciones que publican páginas y estadísticas por jugador.
+    shown = {
+        org.id
+        for _, _, org, _ in rows
+        if (plan := session.get(Plan, org.plan_id))
+        and Feature.PUBLIC_SITE in plan.features
+        and Feature.PLAYER_STATS in plan.features
+    }
+    lines = [row for row in rows if row[2].id in shown]
+    if not lines:
+        raise HTTPException(status_code=404, detail="Perfil no encontrado")
+
+    def points(s: PlayerTournamentStats) -> int:
+        return 2 * s.two_made + 3 * s.three_made + s.free_made
+
+    return PublicCareer(
+        person_id=person.id,
+        name=f"{person.first_name} {person.last_name}",
+        games=sum(s.games for s, *_ in lines),
+        points=sum(points(s) for s, *_ in lines),
+        rebounds=sum(s.offensive_rebounds + s.defensive_rebounds for s, *_ in lines),
+        assists=sum(s.assists for s, *_ in lines),
+        tournaments=[
+            CareerTournament(
+                organization_name=org.name,
+                organization_slug=org.slug,
+                tournament_id=tournament.id,
+                tournament_name=tournament.name,
+                team_name=team.name,
+                games=s.games,
+                points=points(s),
+            )
+            for s, tournament, org, team in lines
+        ],
+    )

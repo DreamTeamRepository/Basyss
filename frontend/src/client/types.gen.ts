@@ -227,6 +227,40 @@ export type BoxScoreUpdate = {
 };
 
 /**
+ * CareerTournament
+ */
+export type CareerTournament = {
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Points
+     */
+    points: number;
+};
+
+/**
  * CategoriesPublic
  */
 export type CategoriesPublic = {
@@ -2363,6 +2397,42 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * PublicCareer
+ *
+ * E10.1: la carrera de una persona sumando todas sus organizaciones públicas.
+ */
+export type PublicCareer = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Tournaments
+     */
+    tournaments: Array<CareerTournament>;
 };
 
 /**
@@ -5115,6 +5185,36 @@ export type publicReadPublicSitemapResponses = {
      */
     200: unknown;
 };
+
+export type publicReadPublicCareerData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/people/{person_id}/career';
+};
+
+export type publicReadPublicCareerErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicCareerError = publicReadPublicCareerErrors[keyof publicReadPublicCareerErrors];
+
+export type publicReadPublicCareerResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicCareer;
+};
+
+export type publicReadPublicCareerResponse = publicReadPublicCareerResponses[keyof publicReadPublicCareerResponses];
 
 export type usersReadMyOrganizationsData = {
     body?: never;

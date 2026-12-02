@@ -132,3 +132,25 @@ class PublicShot(SQLModel):
     y: float
     points: int
     made: bool
+
+
+class CareerTournament(SQLModel):
+    organization_name: str
+    organization_slug: str
+    tournament_id: uuid.UUID
+    tournament_name: str
+    team_name: str
+    games: int
+    points: int
+
+
+class PublicCareer(SQLModel):
+    """E10.1: la carrera de una persona sumando todas sus organizaciones públicas."""
+
+    person_id: uuid.UUID
+    name: str
+    games: int
+    points: int
+    rebounds: int
+    assists: int
+    tournaments: list[CareerTournament]
