@@ -2,6 +2,15 @@
 
 from sqlmodel import SQLModel
 
+from app.models.box_scores import (
+    BoxScoreLine,
+    BoxScoreLineIn,
+    BoxScoreLinePublic,
+    BoxScoreStats,
+    BoxScoreUpdate,
+    GameBoxScorePublic,
+    TeamBoxScorePublic,
+)
 from app.models.common import get_datetime_utc
 from app.models.competition import (
     CategoriesPublic,
@@ -18,6 +27,7 @@ from app.models.competition import (
 )
 from app.models.games import (
     MAX_REFEREES,
+    DetailLevel,
     FixturePublic,
     Game,
     GameCorrection,
@@ -296,6 +306,14 @@ __all__ = [
     "GameStatusUpdate",
     "GameResultUpdate",
     "StandingRow",
+    "BoxScoreLine",
+    "BoxScoreLineIn",
+    "BoxScoreLinePublic",
+    "BoxScoreStats",
+    "BoxScoreUpdate",
+    "GameBoxScorePublic",
+    "TeamBoxScorePublic",
+    "DetailLevel",
     "GameLineupsPublic",
     "Lineup",
     "LineupPlayer",

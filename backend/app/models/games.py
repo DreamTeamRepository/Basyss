@@ -20,6 +20,16 @@ from app.domain.results import Outcome, Side
 from app.domain.scheduling import MAX_INTERVAL_MINUTES, ConflictKind, to_utc
 from app.models.common import get_datetime_utc
 
+
+class DetailLevel(StrEnum):
+    """Lo que se registró del partido (ADR 0002): solo el resultado, la planilla
+    posterior (E6.2) o jugada a jugada (etapa 7)."""
+
+    RESULT_ONLY = "result_only"
+    BOX_SCORE = "box_score"
+    PLAY_BY_PLAY = "play_by_play"
+
+
 # Árbitros de un partido: en el básquet amateur, uno a tres (FIBA usa dos o tres).
 MAX_REFEREES = 3
 
@@ -144,6 +154,11 @@ class Game(SQLModel, table=True):
     periods: list[list[int]] | None = Field(default=None, sa_type=JSON, nullable=True)
     outcome: Outcome | None = Field(default=None, sa_type=String(20))
     loser_side: Side | None = Field(default=None, sa_type=String(10))
+    detail_level: DetailLevel = Field(
+        default=DetailLevel.RESULT_ONLY,
+        sa_type=String(20),
+        sa_column_kwargs={"server_default": DetailLevel.RESULT_ONLY.value},
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
@@ -290,6 +305,7 @@ class GamePublic(SQLModel):
     periods: list[list[int]] | None = None
     outcome: Outcome | None = None
     loser_side: Side | None = None
+    detail_level: DetailLevel = DetailLevel.RESULT_ONLY
     # Eliminación: un partido de la serie que se juega solo si hace falta (al mejor de 3,
     # el 3).
     if_needed: bool = False
