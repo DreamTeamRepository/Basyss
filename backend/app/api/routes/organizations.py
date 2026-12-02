@@ -133,6 +133,17 @@ def create_invitation(
     return service.invitation_created(invitation, token)
 
 
+@org_router.post(
+    "/invitations/{invitation_id}/resend", response_model=InvitationCreated
+)
+def resend_invitation(
+    session: SessionDep, ctx: OrgAdminDep, invitation_id: uuid.UUID
+) -> Any:
+    """Vuelve a mandar una invitación pendiente o vencida: renueva el vencimiento y el
+    link (el anterior deja de servir). Sin email, trae el link nuevo para copiarlo."""
+    return service.resend_invitation(session, ctx.organization, invitation_id)
+
+
 @org_router.delete("/invitations/{invitation_id}", response_model=Message)
 def delete_invitation(
     session: SessionDep, ctx: OrgAdminDep, invitation_id: uuid.UUID
