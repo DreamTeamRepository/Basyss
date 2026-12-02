@@ -83,7 +83,10 @@ from app.models.organizations import (
     OrganizationUpdate,
     OrgRole,
     Plan,
+    PlanCreate,
     PlanPublic,
+    PlansPublic,
+    PlanUpdate,
 )
 from app.models.people import (
     ADULT_AGE,
@@ -263,7 +266,10 @@ __all__ = [
     "OrganizationUpdate",
     "OrganizationsPublic",
     "Plan",
+    "PlanCreate",
     "PlanPublic",
+    "PlansPublic",
+    "PlanUpdate",
     "Registration",
     "RegistrationCreate",
     "RegistrationPublic",
