@@ -180,6 +180,8 @@ class ScoringLease(SQLModel, table=True):
     )
     expires_at: datetime
     released: bool = False
+    # Cuándo se soltó o se pasó (E8.5).
+    released_at: datetime | None = None
     created_at: datetime = Field(default_factory=get_datetime_utc)
 
 
