@@ -5,10 +5,11 @@ reemplazos, sin editar ni borrar nunca una jugada."""
 import uuid
 from typing import Any
 
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, col, delete, func, select
 
 from app.domain.game_status import Actor, GameStatus
 from app.domain.ordering import key_between, play_order
+from app.domain.play_projection import Projection, TimedPlay, project
 from app.domain.plays import (
     PlayError,
     PlayFacts,
@@ -23,16 +24,21 @@ from app.models import (
     BoxScoreLine,
     DetailLevel,
     Game,
+    GamePlayStatsPublic,
+    LineupPlayStats,
     Organization,
     Play,
     PlayCreate,
+    PlayerPlayStats,
     PlayPublic,
     PlaysPublic,
     RosterEntry,
+    TeamPlayStats,
     Tournament,
     User,
 )
-from app.services import lineups
+from app.models.common import get_datetime_utc
+from app.services import lineups, player_stats
 
 # Lo propio de cada tipo, guardado en `details`.
 _DETAILS = (
@@ -274,6 +280,8 @@ def create_play(
     )
     game.detail_level = DetailLevel.PLAY_BY_PLAY
     session.add_all([play, game])
+    session.flush()
+    rebuild(session, organization, tournament, game)
     session.commit()
     session.refresh(play)
     return play, True
@@ -314,3 +322,110 @@ def get_play(session: Session, game: Game, play_id: uuid.UUID) -> Play:
     if not play or play.game_id != game.id:
         raise NotFoundError("Jugada no encontrada")
     return play
+
+
+# --- Proyecciones (E7.4) --------------------------------------------------------------
+
+
+def _effective(session: Session, game: Game) -> list[Play]:
+    plays = session.exec(select(Play).where(Play.game_id == game.id)).all()
+    corrected = {p.corrects_play_id for p in plays if p.corrects_play_id is not None}
+    return sorted(
+        (p for p in plays if p.kind != PlayKind.VOID and p.id not in corrected),
+        key=lambda p: (*play_order(p.period, p.clock_ms, p.order_key), p.seq),
+    )
+
+
+def projection(session: Session, game: Game) -> Projection:
+    return project(
+        [
+            TimedPlay(_facts(p), p.period, p.clock_ms, p.linked_play_id)
+            for p in _effective(session, game)
+        ]
+    )
+
+
+def rebuild(
+    session: Session, organization: Organization, tournament: Tournament, game: Game
+) -> Projection:
+    """Rehace la planilla del partido desde sus jugadas: las estadísticas, los líderes
+    y las páginas públicas la leen como cualquier otra (E6.2 a E6.6)."""
+    result = projection(session, game)
+    home, away = lineups.sides(session, organization, tournament, game)
+    registration = {Side.HOME: home, Side.AWAY: away}
+    session.exec(delete(BoxScoreLine).where(col(BoxScoreLine.game_id) == game.id))
+    now = get_datetime_utc()
+    for entry_id, line in result.players.items():
+        reg = registration.get(result.player_side.get(entry_id, Side.HOME))
+        if reg is None:
+            continue
+        stats = {
+            k: v for k, v in vars(line).items() if k not in ("played_ms", "plus_minus")
+        }
+        session.add(
+            BoxScoreLine(
+                **stats,
+                minutes=round(line.played_ms / 60_000),
+                game_id=game.id,
+                registration_id=reg,
+                roster_entry_id=entry_id,
+                updated_at=now,
+            )
+        )
+    session.flush()
+    player_stats.refresh_tournament(session, tournament.id)
+    return result
+
+
+def play_stats_public(result: Projection) -> GamePlayStatsPublic:
+    def team(side: Side) -> TeamPlayStats:
+        t = result.teams[side]
+        return TeamPlayStats(
+            points=t.points,
+            possessions=round(t.possessions, 1),
+            efficiency=t.efficiency,
+        )
+
+    return GamePlayStatsPublic(
+        version=result.version,
+        players=[
+            PlayerPlayStats(
+                roster_entry_id=entry_id,
+                side=result.player_side.get(entry_id, Side.HOME),
+                points=line.points,
+                minutes=round(line.played_ms / 60_000, 1),
+                plus_minus=line.plus_minus,
+            )
+            for entry_id, line in result.players.items()
+        ],
+        lineups=[
+            LineupPlayStats(
+                side=lu.side,
+                roster_entry_ids=sorted(lu.players),
+                minutes=round(lu.played_ms / 60_000, 1),
+                points_for=lu.points_for,
+                points_against=lu.points_against,
+                plus_minus=lu.plus_minus,
+            )
+            for lu in result.lineups
+        ],
+        home=team(Side.HOME),
+        away=team(Side.AWAY),
+        warnings=result.warnings,
+    )
+
+
+def rebuild_all(session: Session) -> int:
+    """Rehace las proyecciones de todos los partidos jugada a jugada (el comando)."""
+    games = session.exec(
+        select(Game).where(Game.detail_level == DetailLevel.PLAY_BY_PLAY)
+    ).all()
+    for game in games:
+        organization = session.get(Organization, game.organization_id)
+        assert organization
+        tournament_id = player_stats.tournament_of_game(session, game)
+        tournament = session.get(Tournament, tournament_id)
+        assert tournament
+        rebuild(session, organization, tournament, game)
+    session.commit()
+    return len(games)

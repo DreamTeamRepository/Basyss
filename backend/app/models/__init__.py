@@ -125,7 +125,16 @@ from app.models.player_stats import (
     TournamentLeadersPublic,
     TournamentStatsPublic,
 )
-from app.models.plays import Play, PlayCreate, PlayPublic, PlaysPublic
+from app.models.plays import (
+    GamePlayStatsPublic,
+    LineupPlayStats,
+    Play,
+    PlayCreate,
+    PlayerPlayStats,
+    PlayPublic,
+    PlaysPublic,
+    TeamPlayStats,
+)
 from app.models.rosters import (
     RosterCandidate,
     RosterCandidatesPublic,
@@ -357,7 +366,11 @@ __all__ = [
     "LineupPlayerPublic",
     "LineupPublic",
     "LineupUpdate",
+    "GamePlayStatsPublic",
+    "LineupPlayStats",
     "Play",
+    "PlayerPlayStats",
+    "TeamPlayStats",
     "PlayCreate",
     "PlayPublic",
     "PlaysPublic",

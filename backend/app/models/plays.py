@@ -107,3 +107,41 @@ class PlaysPublic(SQLModel):
     count: int
     home_score: int
     away_score: int
+
+
+# --- Proyecciones (E7.4) --------------------------------------------------------------
+
+
+class PlayerPlayStats(SQLModel):
+    roster_entry_id: uuid.UUID
+    side: Side
+    points: int
+    minutes: float
+    plus_minus: int
+
+
+class LineupPlayStats(SQLModel):
+    side: Side
+    roster_entry_ids: list[uuid.UUID]
+    minutes: float
+    points_for: int
+    points_against: int
+    plus_minus: int
+
+
+class TeamPlayStats(SQLModel):
+    points: int
+    possessions: float
+    # Puntos cada 100 posesiones.
+    efficiency: float | None
+
+
+class GamePlayStatsPublic(SQLModel):
+    """Lo que sale de las jugadas del partido, con la versión del cálculo."""
+
+    version: int
+    players: list[PlayerPlayStats]
+    lineups: list[LineupPlayStats]
+    home: TeamPlayStats
+    away: TeamPlayStats
+    warnings: list[str]
