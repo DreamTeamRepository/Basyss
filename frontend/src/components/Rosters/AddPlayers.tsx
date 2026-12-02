@@ -448,10 +448,27 @@ const NewPlayer = ({ roster, teamName, onDone }: PickPlayersProps) => {
   )
 }
 
+interface AddPlayersButtonProps extends AddPlayersProps {
+  /**
+   * Con las altas cerradas (empezaron los playoffs), el id del aviso que lo explica: el
+   * botón queda deshabilitado y lo nombra como su descripción.
+   */
+  closedNoteId?: string
+}
+
 /** Dar de alta jugadores en el plantel: de la organización o cargando uno nuevo. */
-const AddPlayers = (props: AddPlayersProps) => {
+const AddPlayers = ({ closedNoteId, ...props }: AddPlayersButtonProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const close = () => setIsOpen(false)
+
+  if (closedNoteId) {
+    return (
+      <Button disabled aria-describedby={closedNoteId}>
+        <UserPlus aria-hidden />
+        Dar de alta jugadores
+      </Button>
+    )
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>

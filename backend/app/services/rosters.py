@@ -5,8 +5,11 @@ Reglas que sostiene este módulo:
 - Solo entra al plantel una persona de la organización con el rol jugador (422). Si es
   menor y le falta el consentimiento, se avisa pero no se bloquea: lo decide la
   organización.
-- Un jugador no puede estar dos veces a la vez en el plantel, ni en dos planteles del
-  mismo torneo en fechas que se pisan (409, con el equipo en el que está).
+- Sin pases a mitad de torneo: quien estuvo en el plantel de un equipo de un torneo
+  (activo o de baja) no entra en el de otro equipo del mismo torneo (409). Al mismo
+  plantel puede volver, en fechas que no se pisen con su paso anterior.
+- Las altas cierran el día en que empiezan los playoffs (`roster_closes_on`, 409); las
+  bajas siguen abiertas.
 - La camiseta (0 a 99) no se repite entre los jugadores activos del plantel (409).
 - Dar de baja pone la fecha de baja y conserva el historial. Volver a dar de alta crea
   otra entrada.
@@ -20,11 +23,21 @@ from datetime import date
 
 from sqlmodel import Session, col, func, select
 
-from app.domain.roster import Stint, check_stint, first_overlap
+from app.domain.roster import (
+    Stint,
+    check_joined_before,
+    check_roster_open,
+    check_stint,
+    first_overlap,
+    roster_closed,
+)
 from app.domain.scheduling import local_day
 from app.errors import ConflictError, DomainError, NotFoundError, UnprocessableError
 from app.models import (
     Category,
+    Game,
+    Group,
+    GroupFormat,
     Organization,
     OrgPerson,
     OrgPersonRole,
@@ -38,6 +51,7 @@ from app.models import (
     RosterNewPlayer,
     RosterPlayerAdd,
     Season,
+    Stage,
     Team,
     TeamRosterPublic,
     Tournament,
@@ -55,6 +69,38 @@ def _today() -> date:
     """El día de hoy en la hora de la organización (Argentina), no en UTC: de noche, en
     UTC ya es mañana."""
     return local_day(get_datetime_utc())
+
+
+def roster_closing(
+    session: Session, tournament_id: uuid.UUID
+) -> tuple[date | None, bool]:
+    """Cuándo cierran las altas del torneo y si ya cerraron."""
+    closes_on = roster_closes_on(session, tournament_id)
+    return closes_on, roster_closed(_today(), closes_on)
+
+
+def roster_closes_on(session: Session, tournament_id: uuid.UUID) -> date | None:
+    """El día en que cierran las altas del torneo: el del primer partido programado de la
+    fase de playoffs (la primera, por orden, con un cuadro de eliminación). None si esa
+    fase no existe o todavía no tiene partidos con día."""
+    stage_id = session.exec(
+        select(Stage.id)
+        .join(Group, col(Group.stage_id) == col(Stage.id))
+        .where(
+            Stage.tournament_id == tournament_id,
+            Group.format == GroupFormat.KNOCKOUT,
+        )
+        .order_by(col(Stage.order))
+        .limit(1)
+    ).first()
+    if stage_id is None:
+        return None
+    first_game = session.exec(
+        select(func.min(Game.scheduled_at))
+        .join(Group, col(Group.id) == col(Game.group_id))
+        .where(Group.stage_id == stage_id)
+    ).one()
+    return local_day(first_game) if first_game else None
 
 
 def _format_date(value: date) -> str:
@@ -229,14 +275,13 @@ def _check_overlap(
     *,
     exclude_id: uuid.UUID | None = None,
 ) -> None:
-    """El jugador no puede estar en dos planteles del torneo (ni dos veces en el mismo)
-    en fechas que se pisan."""
+    """El jugador no puede estar dos veces en el plantel en fechas que se pisan."""
     query = (
         select(RosterEntry, Team)
         .join(Registration, col(Registration.id) == col(RosterEntry.registration_id))
         .join(Team, col(Team.id) == col(Registration.team_id))
         .where(
-            Registration.tournament_id == registration.tournament_id,
+            RosterEntry.registration_id == registration.id,
             RosterEntry.org_person_id == org_person.id,
         )
         # Primero los activos: es lo que más importa decir.
@@ -264,6 +309,56 @@ def _check_overlap(
         f"{_full_name(person)} estuvo en el plantel de {team.name} del "
         f"{_format_date(entry.joined_on)} al {_format_date(entry.left_on)}: "
         "las fechas se pisan"
+    )
+
+
+def _check_no_transfer(
+    session: Session,
+    registration: Registration,
+    org_person: OrgPerson,
+    person: Person,
+) -> None:
+    """Sin pases a mitad de torneo: si estuvo en el plantel de otro equipo del torneo,
+    activo o de baja, no entra en este."""
+    found = session.exec(
+        select(RosterEntry, Team)
+        .join(Registration, col(Registration.id) == col(RosterEntry.registration_id))
+        .join(Team, col(Team.id) == col(Registration.team_id))
+        .where(
+            Registration.tournament_id == registration.tournament_id,
+            RosterEntry.registration_id != registration.id,
+            RosterEntry.org_person_id == org_person.id,
+        )
+        # Primero los activos: es lo que más importa decir.
+        .order_by(col(RosterEntry.left_on).is_not(None), col(RosterEntry.joined_on))
+    ).first()
+    if found is None:
+        return
+    entry, team = found
+    verb = "ya está" if entry.left_on is None else "ya estuvo"
+    raise ConflictError(
+        f"{_full_name(person)} {verb} en el plantel de {team.name} en este torneo: "
+        "no se permiten pases a mitad de torneo"
+    )
+
+
+def _check_can_join(
+    session: Session,
+    registration: Registration,
+    org_person: OrgPerson,
+    person: Person,
+    joined_on: date,
+) -> None:
+    """Lo que tiene que cumplir un alta, además de la camiseta: sin pases y sin pisarse
+    con un paso anterior por el mismo plantel."""
+    _check_no_transfer(session, registration, org_person, person)
+    _check_overlap(session, registration, org_person, person, Stint(joined_on))
+
+
+def _check_open(session: Session, registration: Registration, joined_on: date) -> None:
+    """Las altas cierran cuando empiezan los playoffs."""
+    check_roster_open(
+        joined_on, _today(), roster_closes_on(session, registration.tournament_id)
     )
 
 
@@ -316,6 +411,7 @@ def add_players(
     """Da de alta uno o varios jugadores. Es todo o nada: si uno no se puede, no entra
     ninguno. Una persona repetida en el pedido cuenta una vez."""
     joined_on = data.joined_on or _today()
+    _check_open(session, registration, joined_on)
     unique: dict[uuid.UUID, RosterPlayerAdd] = {}
     for player in data.players:
         unique.setdefault(player.person_id, player)
@@ -324,7 +420,7 @@ def add_players(
     entries: list[tuple[RosterEntry, OrgPerson, Person]] = []
     for player in players:
         org_person, person = _player(session, organization, player.person_id)
-        _check_overlap(session, registration, org_person, person, Stint(joined_on))
+        _check_can_join(session, registration, org_person, person, joined_on)
         _check_jersey(session, registration, player.jersey_number)
         entries.append(
             (
@@ -362,6 +458,7 @@ def add_new_player(
     """Carga una persona con el rol jugador (o la vincula, si su documento ya existe) y
     la da de alta en el plantel, todo junto."""
     joined_on = data.joined_on or _today()
+    _check_open(session, registration, joined_on)
     _check_jersey(session, registration, data.jersey_number)
     try:
         org_person, person = people.add_player(
@@ -371,7 +468,7 @@ def add_new_player(
             contact_email=str(data.contact_email) if data.contact_email else None,
             contact_phone=data.contact_phone,
         )
-        _check_overlap(session, registration, org_person, person, Stint(joined_on))
+        _check_can_join(session, registration, org_person, person, joined_on)
     except DomainError:
         session.rollback()
         raise
@@ -406,6 +503,11 @@ def update_entry(
     )
     if stint != Stint(entry.joined_on, entry.left_on):
         check_stint(stint, _today())
+        if stint.joined_on != entry.joined_on:
+            check_joined_before(
+                stint.joined_on,
+                roster_closes_on(session, registration.tournament_id),
+            )
         _check_overlap(
             session, registration, org_person, person, stint, exclude_id=entry.id
         )

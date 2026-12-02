@@ -1543,6 +1543,14 @@ export type RosterPublic = {
      * Active Count
      */
     active_count: number;
+    /**
+     * Roster Closes On
+     */
+    roster_closes_on: string | null;
+    /**
+     * Roster Closed
+     */
+    roster_closed: boolean;
 };
 
 /**

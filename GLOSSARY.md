@@ -89,8 +89,14 @@ El alta de un equipo en un torneo, o de un jugador en el plantel de un equipo pa
 _Evitar_: registro, alta, fichaje
 
 **Plantel**:
-Los jugadores inscriptos en un equipo para un torneo.
+Los jugadores inscriptos en un equipo para un torneo. Se suman jugadores hasta que empiezan los playoffs (el día del
+primer partido de la primera fase con un cuadro de eliminación); las bajas siguen abiertas.
 _Evitar_: roster, lista de buena fe
+
+**Pase**:
+Que un jugador pase de un equipo a otro dentro del mismo torneo. No se permite: quien estuvo en el plantel de un
+equipo de un torneo, aunque se haya dado de baja, no entra en el de otro equipo de ese torneo.
+_Evitar_: transferencia, traspaso
 
 **Sede**:
 Una cancha donde la organización programa partidos, con su dirección.
