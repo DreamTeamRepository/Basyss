@@ -8,7 +8,7 @@ Es pura: no sabe de la base ni de HTTP. Reglas:
 - Un W.O. no lleva planilla (no hubo partido).
 """
 
-from collections.abc import Sequence
+from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass
 
 from app.errors import DomainError
@@ -79,3 +79,65 @@ def points_warning(
     if score is None or not lines or total == score:
         return None
     return f"La planilla de {team} suma {total} puntos y el resultado dice {score}"
+
+
+@dataclass
+class Totals:
+    """Lo acumulado de un jugador (o equipo) en varios partidos (E6.3)."""
+
+    games: int = 0
+    two_made: int = 0
+    two_attempted: int = 0
+    three_made: int = 0
+    three_attempted: int = 0
+    free_made: int = 0
+    free_attempted: int = 0
+    offensive_rebounds: int = 0
+    defensive_rebounds: int = 0
+    assists: int = 0
+    steals: int = 0
+    turnovers: int = 0
+    blocks: int = 0
+    fouls: int = 0
+    fouls_drawn: int = 0
+    minutes: int = 0
+
+    def add(self, line: StatLine) -> None:
+        self.games += 1
+        for name in COUNTED:
+            setattr(self, name, getattr(self, name) + (getattr(line, name) or 0))
+
+    @property
+    def points(self) -> int:
+        return 2 * self.two_made + 3 * self.three_made + self.free_made
+
+    @property
+    def rebounds(self) -> int:
+        return self.offensive_rebounds + self.defensive_rebounds
+
+
+COUNTED = (
+    "two_made",
+    "two_attempted",
+    "three_made",
+    "three_attempted",
+    "free_made",
+    "free_attempted",
+    "offensive_rebounds",
+    "defensive_rebounds",
+    "assists",
+    "steals",
+    "turnovers",
+    "blocks",
+    "fouls",
+    "fouls_drawn",
+    "minutes",
+)
+
+
+def aggregate[K: Hashable](lines: Iterable[tuple[K, StatLine]]) -> dict[K, Totals]:
+    """Suma las líneas por clave (jugador, equipo): siempre desde cero."""
+    totals: dict[K, Totals] = {}
+    for key, line in lines:
+        totals.setdefault(key, Totals()).add(line)
+    return totals

@@ -1665,6 +1665,104 @@ export type PlanPublic = {
 };
 
 /**
+ * PlayerStatsPublic
+ */
+export type PlayerStatsPublic = {
+    /**
+     * Games
+     */
+    games?: number;
+    /**
+     * Two Made
+     */
+    two_made?: number;
+    /**
+     * Two Attempted
+     */
+    two_attempted?: number;
+    /**
+     * Three Made
+     */
+    three_made?: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted?: number;
+    /**
+     * Free Made
+     */
+    free_made?: number;
+    /**
+     * Free Attempted
+     */
+    free_attempted?: number;
+    /**
+     * Offensive Rebounds
+     */
+    offensive_rebounds?: number;
+    /**
+     * Defensive Rebounds
+     */
+    defensive_rebounds?: number;
+    /**
+     * Assists
+     */
+    assists?: number;
+    /**
+     * Steals
+     */
+    steals?: number;
+    /**
+     * Turnovers
+     */
+    turnovers?: number;
+    /**
+     * Blocks
+     */
+    blocks?: number;
+    /**
+     * Fouls
+     */
+    fouls?: number;
+    /**
+     * Fouls Drawn
+     */
+    fouls_drawn?: number;
+    /**
+     * Minutes
+     */
+    minutes?: number;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+};
+
+/**
  * PrivateUserCreate
  */
 export type PrivateUserCreate = {
@@ -2551,6 +2649,92 @@ export type TeamRostersPublic = {
 };
 
 /**
+ * TeamStatsPublic
+ */
+export type TeamStatsPublic = {
+    /**
+     * Games
+     */
+    games?: number;
+    /**
+     * Two Made
+     */
+    two_made?: number;
+    /**
+     * Two Attempted
+     */
+    two_attempted?: number;
+    /**
+     * Three Made
+     */
+    three_made?: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted?: number;
+    /**
+     * Free Made
+     */
+    free_made?: number;
+    /**
+     * Free Attempted
+     */
+    free_attempted?: number;
+    /**
+     * Offensive Rebounds
+     */
+    offensive_rebounds?: number;
+    /**
+     * Defensive Rebounds
+     */
+    defensive_rebounds?: number;
+    /**
+     * Assists
+     */
+    assists?: number;
+    /**
+     * Steals
+     */
+    steals?: number;
+    /**
+     * Turnovers
+     */
+    turnovers?: number;
+    /**
+     * Blocks
+     */
+    blocks?: number;
+    /**
+     * Fouls
+     */
+    fouls?: number;
+    /**
+     * Fouls Drawn
+     */
+    fouls_drawn?: number;
+    /**
+     * Minutes
+     */
+    minutes?: number;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+};
+
+/**
  * TeamUpdate
  *
  * Solo cambia lo que se manda; un null no cambia nada.
@@ -2812,6 +2996,24 @@ export type TournamentSeason = {
      * Name
      */
     name: string;
+};
+
+/**
+ * TournamentStatsPublic
+ */
+export type TournamentStatsPublic = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Players
+     */
+    players: Array<PlayerStatsPublic>;
+    /**
+     * Teams
+     */
+    teams: Array<TeamStatsPublic>;
 };
 
 /**
@@ -5133,6 +5335,40 @@ export type tournamentsUpdateTournamentResponses = {
 };
 
 export type tournamentsUpdateTournamentResponse = tournamentsUpdateTournamentResponses[keyof tournamentsUpdateTournamentResponses];
+
+export type tournamentsReadTournamentStatsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stats';
+};
+
+export type tournamentsReadTournamentStatsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadTournamentStatsError = tournamentsReadTournamentStatsErrors[keyof tournamentsReadTournamentStatsErrors];
+
+export type tournamentsReadTournamentStatsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentStatsPublic;
+};
+
+export type tournamentsReadTournamentStatsResponse = tournamentsReadTournamentStatsResponses[keyof tournamentsReadTournamentStatsResponses];
 
 export type teamsReadTeamsData = {
     body?: never;

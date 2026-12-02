@@ -111,6 +111,13 @@ from app.models.people import (
     PersonPublic,
     PersonRole,
 )
+from app.models.player_stats import (
+    PlayerStatsPublic,
+    PlayerTournamentStats,
+    StatTotals,
+    TeamStatsPublic,
+    TournamentStatsPublic,
+)
 from app.models.rosters import (
     RosterEntriesCreate,
     RosterEntriesPublic,
@@ -306,6 +313,11 @@ __all__ = [
     "GameStatusUpdate",
     "GameResultUpdate",
     "StandingRow",
+    "PlayerStatsPublic",
+    "PlayerTournamentStats",
+    "StatTotals",
+    "TeamStatsPublic",
+    "TournamentStatsPublic",
     "BoxScoreLine",
     "BoxScoreLineIn",
     "BoxScoreLinePublic",
