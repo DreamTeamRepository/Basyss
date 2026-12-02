@@ -15,6 +15,14 @@ from collections import defaultdict
 from sqlmodel import Session, col, delete, select
 
 from app.domain.box_score import COUNTED, StatLine, Totals, aggregate
+from app.domain.efficiency import (
+    Candidate,
+    SeasonCandidate,
+    efficiency,
+    game_mvp,
+    tournament_mvp,
+)
+from app.domain.ruleset import effective_ruleset
 from app.models import (
     BoxScoreLine,
     Game,
@@ -26,6 +34,8 @@ from app.models import (
     PlayerTournamentStats,
     Registration,
     RosterEntry,
+    Round,
+    RoundMvpPublic,
     Stage,
     StatTotals,
     Team,
@@ -130,10 +140,13 @@ def read_tournament_stats(
     team_games: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
     for stats, person, team in rows:
         values = {name: getattr(stats, name) for name in STAT_NAMES}
+        eff = efficiency(Totals(**values))
         players.append(
             PlayerStatsPublic(
                 **values,
                 **_derived(stats),
+                efficiency=eff,
+                efficiency_average=round(eff / stats.games, 1) if stats.games else 0.0,
                 person_id=person.id,
                 first_name=person.first_name,
                 last_name=person.last_name,
@@ -168,6 +181,105 @@ def read_tournament_stats(
             )
         )
     team_list.sort(key=lambda t: t.team_name)
-    return TournamentStatsPublic(
-        tournament_id=tournament.id, players=players, teams=team_list
+    min_percent = effective_ruleset(tournament.ruleset).leaders_min_games_percent
+    season = tournament_mvp(
+        [
+            SeasonCandidate(
+                player=index,
+                sort_name=f"{p.last_name} {p.first_name}",
+                games=p.games,
+                team_games=len(team_games[p.registration_id]),
+                total_efficiency=p.efficiency,
+                points=p.points,
+            )
+            for index, p in enumerate(players)
+        ],
+        min_percent,
     )
+    return TournamentStatsPublic(
+        tournament_id=tournament.id,
+        players=players,
+        teams=team_list,
+        mvp=players[season.player]
+        if season and isinstance(season.player, int)
+        else None,
+        round_mvps=_round_mvps(session, tournament),
+    )
+
+
+def _round_mvps(session: Session, tournament: Tournament) -> list[RoundMvpPublic]:
+    """El MVP de cada fecha o ronda con planillas, en el orden del torneo. "Ganador" para
+    el desempate: el equipo con más puntos en la planilla de ese partido."""
+    rows = session.exec(
+        select(BoxScoreLine, Round)
+        .join(Game, col(Game.id) == col(BoxScoreLine.game_id))
+        .join(Round, col(Round.id) == col(Game.round_id))
+        .join(Group, col(Group.id) == col(Game.group_id))
+        .join(Stage, col(Stage.id) == col(Group.stage_id))
+        .where(
+            Stage.tournament_id == tournament.id,
+            col(Game.status).in_(COUNTED_STATUS),
+        )
+        .order_by(col(Stage.order), col(Group.created_at), col(Round.number))
+    ).all()
+    if not rows:
+        return []
+    people = dict(
+        session.exec(
+            select(RosterEntry.id, Person)
+            .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
+            .join(Person, col(Person.id) == col(OrgPerson.person_id))
+            .where(col(RosterEntry.id).in_({line.roster_entry_id for line, _ in rows}))
+        ).all()
+    )
+    teams = dict(
+        session.exec(
+            select(Registration.id, Team.name)
+            .join(Team, col(Team.id) == col(Registration.team_id))
+            .where(Registration.tournament_id == tournament.id)
+        ).all()
+    )
+    groups = dict(session.exec(select(Group.id, Group.name)).all())
+    game_points: dict[uuid.UUID, dict[uuid.UUID, int]] = defaultdict(
+        lambda: defaultdict(int)
+    )
+    stats = []
+    for line, round_ in rows:
+        stat = StatLine(**{name: getattr(line, name) for name in COUNTED})
+        game_points[line.game_id][line.registration_id] += stat.points
+        stats.append((line, round_, stat))
+    by_round: dict[uuid.UUID, list[tuple[Candidate, RoundMvpPublic]]] = {}
+    for line, round_, stat in stats:
+        points = game_points[line.game_id]
+        won = points[line.registration_id] > max(
+            (v for k, v in points.items() if k != line.registration_id), default=0
+        )
+        person = people[line.roster_entry_id]
+        entries = by_round.setdefault(round_.id, [])
+        eff = efficiency(stat)
+        entries.append(
+            (
+                Candidate(
+                    player=len(entries),
+                    sort_name=f"{person.last_name} {person.first_name}",
+                    efficiency=eff,
+                    points=stat.points,
+                    won=won,
+                ),
+                RoundMvpPublic(
+                    round_id=round_.id,
+                    round_name=round_.name,
+                    group_name=groups.get(round_.group_id, ""),
+                    person_id=person.id,
+                    name=f"{person.first_name} {person.last_name}",
+                    team_name=teams.get(line.registration_id, ""),
+                    efficiency=eff,
+                ),
+            )
+        )
+    result: list[RoundMvpPublic] = []
+    for entries in by_round.values():
+        best = game_mvp([candidate for candidate, _ in entries])
+        if best is not None and isinstance(best.player, int):
+            result.append(entries[best.player][1])
+    return result

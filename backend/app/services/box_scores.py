@@ -15,6 +15,7 @@ import uuid
 from sqlmodel import Session, col, delete, select
 
 from app.domain.box_score import StatLine, check_line, points_warning
+from app.domain.efficiency import Candidate, efficiency, game_mvp
 from app.domain.game_status import Actor
 from app.domain.results import Outcome
 from app.domain.ruleset import effective_ruleset
@@ -89,6 +90,7 @@ def _team(
             starter=bool(player and player.starter),
             points=_stat_line(line).points,
             rebounds=_stat_line(line).rebounds,
+            efficiency=efficiency(_stat_line(line)),
         )
         for line, entry, person, player in rows
     ]
@@ -107,11 +109,34 @@ def read_box_score(
 ) -> GameBoxScorePublic:
     public = schedule.game_public(session, organization, tournament, game)
     home, away = public.home.registration_id, public.away.registration_id
+    home_box = _team(session, game, home, public.home_score) if home else None
+    away_box = _team(session, game, away, public.away_score) if away else None
+    winner = None
+    if public.home_score is not None and public.away_score is not None:
+        winner = home if public.home_score > public.away_score else away
+    by_entry: dict[uuid.UUID, BoxScoreLinePublic] = {}
+    candidates: list[Candidate] = []
+    for team_box in (home_box, away_box):
+        for line in team_box.lines if team_box else []:
+            by_entry[line.roster_entry_id] = line
+            candidates.append(
+                Candidate(
+                    player=line.roster_entry_id,
+                    sort_name=f"{line.last_name} {line.first_name}",
+                    efficiency=line.efficiency,
+                    points=line.points,
+                    won=team_box is not None and team_box.registration_id == winner,
+                )
+            )
+    mvp = game_mvp(candidates)
     return GameBoxScorePublic(
         game_id=game.id,
         detail_level=game.detail_level,
-        home=_team(session, game, home, public.home_score) if home else None,
-        away=_team(session, game, away, public.away_score) if away else None,
+        home=home_box,
+        away=away_box,
+        mvp=next(
+            (line for key, line in by_entry.items() if mvp and key == mvp.player), None
+        ),
     )
 
 

@@ -60,6 +60,9 @@ class PlayerStatsPublic(StatTotals):
     team_name: str
     points: int
     rebounds: int
+    efficiency: int = 0
+    # Promedio de valoración por partido.
+    efficiency_average: float = 0.0
 
 
 class TeamStatsPublic(StatTotals):
@@ -69,7 +72,21 @@ class TeamStatsPublic(StatTotals):
     rebounds: int
 
 
+class RoundMvpPublic(SQLModel):
+    round_id: uuid.UUID
+    round_name: str
+    group_name: str
+    person_id: uuid.UUID
+    name: str
+    team_name: str
+    efficiency: int
+
+
 class TournamentStatsPublic(SQLModel):
     tournament_id: uuid.UUID
     players: list[PlayerStatsPublic]
     teams: list[TeamStatsPublic]
+    # E6.4: el MVP del torneo (entre los que alcanzan el mínimo de partidos) y el de
+    # cada fecha o ronda con planillas.
+    mvp: PlayerStatsPublic | None = None
+    round_mvps: list[RoundMvpPublic] = Field(default_factory=list)

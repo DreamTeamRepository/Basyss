@@ -64,6 +64,8 @@ class BoxScoreLinePublic(BoxScoreStats):
     starter: bool
     points: int
     rebounds: int
+    # Valoración FIBA (E6.4).
+    efficiency: int = 0
 
 
 class TeamBoxScorePublic(SQLModel):
@@ -80,3 +82,5 @@ class GameBoxScorePublic(SQLModel):
     detail_level: str
     home: TeamBoxScorePublic | None
     away: TeamBoxScorePublic | None
+    # Mayor valoración; empatados, el del ganador, más puntos y orden alfabético (E6.4).
+    mvp: BoxScoreLinePublic | None = None

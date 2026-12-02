@@ -114,6 +114,7 @@ from app.models.people import (
 from app.models.player_stats import (
     PlayerStatsPublic,
     PlayerTournamentStats,
+    RoundMvpPublic,
     StatTotals,
     TeamStatsPublic,
     TournamentStatsPublic,
@@ -315,6 +316,7 @@ __all__ = [
     "StandingRow",
     "PlayerStatsPublic",
     "PlayerTournamentStats",
+    "RoundMvpPublic",
     "StatTotals",
     "TeamStatsPublic",
     "TournamentStatsPublic",

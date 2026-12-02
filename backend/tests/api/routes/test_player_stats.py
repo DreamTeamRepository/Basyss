@@ -1,6 +1,8 @@
 """Estadísticas acumuladas (E6.3): se actualizan con cada planilla, reconstruirlas da lo
 mismo, solo cuentan partidos terminados y acceso cruzado."""
 
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
@@ -67,3 +69,24 @@ def test_cross_access(client: TestClient, db: Session, a: Alineacion) -> None:
         headers=other.admin.headers,
     )
     assert r.status_code == 404
+
+
+def test_efficiency_and_mvps(a: Alineacion) -> None:
+    finish(a, 30, 21)
+    assert box(a, a.home, lines(a, a.home, [10, 10, 5, 5])).status_code == 200
+    r = box(a, a.away, lines(a, a.away, [11, 10]))
+    data = r.json()
+    # Cada línea: puntos + 3 rebotes + 1 asistencia − 2 dobles errados.
+    eff = {
+        line["points"]: line["efficiency"]
+        for team in (data["home"], data["away"])
+        for line in team["lines"]
+    }
+    assert eff[10] == 10 + 3 + 1 - 2
+    # 11 puntos (el mejor) pero perdió; empata en valoración con nadie: es el MVP.
+    assert data["mvp"]["points"] == 11
+    stats_data: Any = stats(a)
+    assert stats_data["mvp"]["points"] == 11
+    [round_mvp] = stats_data["round_mvps"]
+    assert round_mvp["round_name"] == "Fecha 1"
+    assert round_mvp["efficiency"] == 11 + 3 + 1 - 2

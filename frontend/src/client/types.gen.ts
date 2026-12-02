@@ -210,6 +210,10 @@ export type BoxScoreLinePublic = {
      * Rebounds
      */
     rebounds: number;
+    /**
+     * Efficiency
+     */
+    efficiency?: number;
 };
 
 /**
@@ -513,6 +517,7 @@ export type GameBoxScorePublic = {
     detail_level: string;
     home: TeamBoxScorePublic | null;
     away: TeamBoxScorePublic | null;
+    mvp?: BoxScoreLinePublic | null;
 };
 
 /**
@@ -1760,6 +1765,14 @@ export type PlayerStatsPublic = {
      * Rebounds
      */
     rebounds: number;
+    /**
+     * Efficiency
+     */
+    efficiency?: number;
+    /**
+     * Efficiency Average
+     */
+    efficiency_average?: number;
 };
 
 /**
@@ -2064,6 +2077,40 @@ export type RosterPublic = {
      * Active Count
      */
     active_count: number;
+};
+
+/**
+ * RoundMvpPublic
+ */
+export type RoundMvpPublic = {
+    /**
+     * Round Id
+     */
+    round_id: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Group Name
+     */
+    group_name: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
 };
 
 /**
@@ -3014,6 +3061,11 @@ export type TournamentStatsPublic = {
      * Teams
      */
     teams: Array<TeamStatsPublic>;
+    mvp?: PlayerStatsPublic | null;
+    /**
+     * Round Mvps
+     */
+    round_mvps?: Array<RoundMvpPublic>;
 };
 
 /**
