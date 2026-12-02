@@ -40,7 +40,7 @@ from app.models import (
     Tournament,
     get_datetime_utc,
 )
-from app.services import schedule
+from app.services import player_stats, schedule
 
 STAT_FIELDS = tuple(BoxScoreStats.model_fields)
 
@@ -189,6 +189,8 @@ def save_box_score(
     game.detail_level = DetailLevel.BOX_SCORE
     game.updated_at = now
     session.add(game)
+    session.flush()
+    player_stats.refresh_tournament(session, tournament.id)
     session.commit()
     session.refresh(game)
     return read_box_score(session, organization, tournament, game)

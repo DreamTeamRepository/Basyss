@@ -24,7 +24,7 @@ from app.models import (
     User,
     get_datetime_utc,
 )
-from app.services import standings
+from app.services import player_stats, standings
 
 
 def actor_for(
@@ -70,6 +70,9 @@ def change_status(
     session.add(game)
     session.flush()
     standings.refresh_group(session, game.group_id)
+    player_stats.refresh_tournament(
+        session, player_stats.tournament_of_game(session, game)
+    )
     session.commit()
     session.refresh(game)
     return game

@@ -29,3 +29,13 @@ Acuerdo de nombres para las tareas de la etapa 6 (#58). Complementa `docs/etapa-
   del equipo y sube el partido a `box_score` sin tocar el resultado. Si la suma no da el resultado, `warning`.
 - API: `GET .../games/{id}/box-score` y `PUT .../games/{id}/box-score/{registration_id}`.
 - Pantalla: pendiente (diálogo de alineación + planilla para el planillero).
+
+## Estadísticas acumuladas (E6.3)
+
+- `app/domain/box_score.aggregate` suma las líneas por clave en `Totals`, siempre desde cero.
+- Tabla `player_tournament_stats` (torneo, inscripción, persona en la organización, partidos y totales), migración
+  `27ead1fcfe67`. Cuentan las planillas de partidos finalizados o cerrados. `services/player_stats.refresh_tournament`
+  la reescribe en la misma transacción que cada planilla o cambio de estado; `rebuild_all` (y
+  `uv run python -m app.rebuild_standings`) la reconstruye.
+- Por partido, la planilla misma; por equipo, se suma al leer (`GET .../tournaments/{id}/stats` devuelve jugadores y
+  equipos). **Por organización todavía no hay endpoint**: se suma de las filas del jugador en todos sus torneos.
