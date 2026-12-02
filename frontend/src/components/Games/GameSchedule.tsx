@@ -1,5 +1,10 @@
 import { useParams } from "@tanstack/react-router"
-import { CalendarClock, ClipboardPen, TriangleAlert } from "lucide-react"
+import {
+  CalendarClock,
+  ClipboardList,
+  ClipboardPen,
+  TriangleAlert,
+} from "lucide-react"
 import { useState } from "react"
 
 import type { ConflictKind, GamePublic } from "@/client"
@@ -8,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { formatGameDate, isScheduled } from "@/lib/schedule"
 import { cn } from "@/lib/utils"
 import GameResultDialog, { STATUS_LABELS } from "./GameResultDialog"
+import GameSheetDialog from "./GameSheetDialog"
 
 /** El texto de los avisos: el tono de `warning` mezclado con el texto, para que se lea
  * sobre blanco (como el badge de pendiente). */
@@ -109,6 +115,43 @@ export const GameResultText = ({ game }: { game: GamePublic }) => {
 }
 
 /** El botón "Resultado" con su diálogo, para un partido de un torneo. */
+/** Abre la alineación y la planilla del partido (E6.1 y E6.2). */
+export const GameSheetButton = ({
+  game,
+  label,
+  orgSlug,
+  tournamentId,
+}: {
+  game: GamePublic
+  label: string
+  orgSlug: string
+  tournamentId: string
+}) => {
+  const [open, setOpen] = useState(false)
+  if (!game.home.registration_id || !game.away.registration_id) return null
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-my-1.5 h-9 shrink-0 px-2.5 text-xs sm:-my-1 sm:h-8 sm:px-2"
+        aria-label={`Planilla de ${label}`}
+        onClick={() => setOpen(true)}
+      >
+        <ClipboardList aria-hidden />
+        <span className="hidden sm:inline">Planilla</span>
+      </Button>
+      <GameSheetDialog
+        orgSlug={orgSlug}
+        tournamentId={tournamentId}
+        game={open ? game : null}
+        title={label}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  )
+}
+
 export const GameResultButton = ({
   game,
   label,
@@ -177,13 +220,21 @@ const GameSchedule = ({
         {onEdit && (
           <span className="-mr-2 flex shrink-0">
             {orgSlug && tournamentId && (
-              <GameResultButton
-                game={game}
-                label={label}
-                orgSlug={orgSlug}
-                tournamentId={tournamentId}
-                isAdmin
-              />
+              <>
+                <GameSheetButton
+                  game={game}
+                  label={label}
+                  orgSlug={orgSlug}
+                  tournamentId={tournamentId}
+                />
+                <GameResultButton
+                  game={game}
+                  label={label}
+                  orgSlug={orgSlug}
+                  tournamentId={tournamentId}
+                  isAdmin
+                />
+              </>
             )}
             {game.status !== "final" && game.status !== "closed" && (
               <Button

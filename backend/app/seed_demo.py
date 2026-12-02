@@ -15,7 +15,9 @@ la Liga Empresarial que se juega en la Sociedad Sportiva Devoto:
 - Árbitros y planillera en todos los partidos.
 
 Los resultados reales de las fechas 1 a 6 (`RESULTS`) se cargan y quedan cerrados, así la
-tabla de posiciones arranca como en la liga. La fecha 7 y la fase final quedan abiertas para
+tabla de posiciones arranca como en la liga. Cada uno lleva la alineación y la planilla de
+los dos equipos, al azar pero con los puntos del resultado (E6.7), así hay estadísticas,
+valoración, MVP y líderes para mirar. La fecha 7 y la fase final quedan abiertas para
 probar la carga de resultados, la tabla y las copas que se completan solas.
 
 Usuarios (contraseña `basquet2026`, salvo el administrador de la plataforma):
@@ -36,6 +38,7 @@ Solo corre con `FASTAPI_ENV=development` (nunca en producción).
 
 import argparse
 import logging
+import random
 import uuid
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -161,6 +164,49 @@ FECHA_7 = [
 TIMES = [(1, "21:45"), (3, "22:00"), (3, "23:00")]
 
 REFEREES = [("Juan", "Silbato", "25123456"), ("Laura", "Pito", "27654321")]
+
+
+MAX_LINEUP = 12
+
+
+def box_score_lines(
+    rng: random.Random, players: list[str], points: int
+) -> list[dict[str, Any]]:
+    """Totales al azar para una alineación, con los puntos que suman `points`.
+
+    Los titulares (los 5 primeros) juegan más: se llevan más puntos y más rebotes.
+    """
+    weights = [
+        rng.uniform(2, 5) if i < 5 else rng.uniform(0, 2) for i in range(len(players))
+    ]
+    shares = [int(points * w / sum(weights)) for w in weights]
+    shares[0] += points - sum(shares)
+    lines = []
+    for index, (entry, share) in enumerate(zip(players, shares, strict=True)):
+        three = rng.randint(0, share // 6)
+        free = (share - 3 * three) % 2 + 2 * rng.randint(0, (share - 3 * three) // 8)
+        two = (share - 3 * three - free) // 2
+        starter = index < 5
+        lines.append(
+            {
+                "roster_entry_id": entry,
+                "two_made": two,
+                "two_attempted": two + rng.randint(0, two + 2),
+                "three_made": three,
+                "three_attempted": three + rng.randint(0, three + 2),
+                "free_made": free,
+                "free_attempted": free + rng.randint(0, 2),
+                "offensive_rebounds": rng.randint(0, 3 if starter else 1),
+                "defensive_rebounds": rng.randint(0, 6 if starter else 2),
+                "assists": rng.randint(0, 4 if starter else 1),
+                "steals": rng.randint(0, 2),
+                "turnovers": rng.randint(0, 3),
+                "blocks": rng.randint(0, 1),
+                "fouls": rng.randint(0, 4),
+                "fouls_drawn": rng.randint(0, 3),
+            }
+        )
+    return lines
 
 
 def fecha_7_tuesday(today: date) -> date:
@@ -362,6 +408,7 @@ def seed(session: Session, client: Any, today: date) -> Organization:
     )
 
     # --- Planteles ---------------------------------------------------------------------
+    roster: dict[str, list[str]] = {short: [] for _, short in TEAMS}
     for t_index, (_, short) in enumerate(TEAMS, start=1):
         if short == "TyG":
             players = [(n, first, last) for n, first, last in TYG_PLAYERS]
@@ -383,6 +430,7 @@ def seed(session: Session, client: Any, today: date) -> Organization:
                     "joined_on": joined_on.isoformat(),
                 },
             )
+            roster[short].append(entry["id"])
             if (first, last) == TYG_DELEGATE:
                 claim(session, entry["person_id"], delegate_tyg)
     # La DT de Tiro y Gimnasia, en el cuerpo técnico de su plantel (suma el rol
@@ -489,6 +537,29 @@ def seed(session: Session, client: Any, today: date) -> Organization:
             f"{t}/games/{game_id}/result",
             {"home_score": result.home_points, "away_score": result.away_points},
         )
+        # E6.7: alineación y planilla de cada equipo, coherentes con el resultado.
+        rng = random.Random(str(game_id))
+        for short, points in (
+            (result.home, result.home_points),
+            (result.away, result.away_points),
+        ):
+            reg = registration[short]["id"]
+            lineup = rng.sample(roster[short], min(MAX_LINEUP, len(roster[short])))
+            api(
+                "put",
+                f"{t}/games/{game_id}/lineups/{reg}",
+                {
+                    "players": [
+                        {"roster_entry_id": e, "starter": i < 5, "captain": i == 0}
+                        for i, e in enumerate(lineup)
+                    ]
+                },
+            )
+            api(
+                "put",
+                f"{t}/games/{game_id}/box-score/{reg}",
+                {"lines": box_score_lines(rng, lineup, points)},
+            )
         api("post", f"{t}/games/{game_id}/status", {"status": "closed"})
 
     # --- Fase final: Copa de Oro y Copa de Plata ---------------------------------------

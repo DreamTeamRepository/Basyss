@@ -84,7 +84,7 @@ test("Series a 1, 3, 5 o 7 partidos y el orden de los cuadros de una fase", asyn
   })
   const dialog = page.getByRole("dialog")
 
-  await page.goto(`/${slug}/torneos/${tournamentId}/formato`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/formato`)
   const final = page.getByRole("region", { name: "Fase final" })
   await final.getByRole("button", { name: "Nuevo cuadro" }).click()
   await dialog.getByLabel("Nombre").fill("Copa de Oro")
@@ -184,7 +184,7 @@ test("Sortear el orden del fixture y de los cruces", async ({
   const dialog = page.getByRole("dialog")
 
   // Todos contra todos: sortear sin fixture lo arma directo.
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   await expect(
     page.getByText("Sale del orden de los cupos en Formato"),
   ).toBeVisible()

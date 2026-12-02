@@ -93,7 +93,10 @@ const EmptyOption = ({
   orgSlug,
 }: {
   children: string
-  to: "/$orgSlug/sedes" | "/$orgSlug/miembros" | "/$orgSlug/personas"
+  to:
+    | "/$orgSlug/admin/sedes"
+    | "/$orgSlug/admin/miembros"
+    | "/$orgSlug/admin/personas"
   orgSlug: string
 }) => (
   <FormDescription>
@@ -256,7 +259,7 @@ const GameScheduleDialog = ({
                     </SelectContent>
                   </Select>
                   {venues.data?.count === 0 && (
-                    <EmptyOption to="/$orgSlug/sedes" orgSlug={orgSlug}>
+                    <EmptyOption to="/$orgSlug/admin/sedes" orgSlug={orgSlug}>
                       Todavía no hay sedes.
                     </EmptyOption>
                   )}
@@ -287,7 +290,10 @@ const GameScheduleDialog = ({
                     </SelectContent>
                   </Select>
                   {members.data && scorekeepers.length === 0 && (
-                    <EmptyOption to="/$orgSlug/miembros" orgSlug={orgSlug}>
+                    <EmptyOption
+                      to="/$orgSlug/admin/miembros"
+                      orgSlug={orgSlug}
+                    >
                       Nadie tiene el rol planillero en la organización.
                     </EmptyOption>
                   )}
@@ -350,7 +356,10 @@ const GameScheduleDialog = ({
                       )}
                     </fieldset>
                     {referees.data && people.length === 0 && (
-                      <EmptyOption to="/$orgSlug/personas" orgSlug={orgSlug}>
+                      <EmptyOption
+                        to="/$orgSlug/admin/personas"
+                        orgSlug={orgSlug}
+                      >
                         Nadie tiene el rol árbitro en la organización.
                       </EmptyOption>
                     )}

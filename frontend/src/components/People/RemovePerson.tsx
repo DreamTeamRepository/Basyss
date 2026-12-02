@@ -47,7 +47,7 @@ const RemovePerson = ({
     onSuccess: async () => {
       showSuccessToast(`${name} ya no está en ${organizationName}`)
       setIsOpen(false)
-      await navigate({ to: "/$orgSlug/personas", params: { orgSlug } })
+      await navigate({ to: "/$orgSlug/admin/personas", params: { orgSlug } })
       queryClient.removeQueries({
         queryKey: [...peopleKey(orgSlug), "detail", person.person_id],
       })

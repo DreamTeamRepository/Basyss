@@ -128,7 +128,7 @@ test("Como administrador, cargar el plantel de un equipo", async ({
 }) => {
   const { slug, tournamentId } = await createLeague(request)
 
-  await page.goto(`/${slug}/torneos/${tournamentId}/equipos`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/equipos`)
   await page.getByRole("link", { name: "Plantel de Maxikiosco Tato" }).click()
   await expect(
     page.getByRole("heading", { name: /Plantel de Maxikiosco Tato/ }),
@@ -240,7 +240,7 @@ test.describe("Como delegado", () => {
     await logInUser(page, delegateEmail, delegatePassword)
 
     // Acceso directo desde el inicio de la organización.
-    await page.goto(`/${slug}`)
+    await page.goto(`/${slug}/admin`)
     await expect(
       page.getByRole("heading", { name: "Tus equipos" }),
     ).toBeVisible()
@@ -299,7 +299,7 @@ test.describe("Como delegado", () => {
 
     // Y si llega al de otro equipo, lo ve pero no lo puede cambiar.
     await page.goto(
-      `/${slug}/torneos/${tournamentId}/equipos/${tygRegistrationId}`,
+      `/${slug}/admin/torneos/${tournamentId}/equipos/${tygRegistrationId}`,
     )
     await expect(
       page.getByRole("heading", { name: /Plantel de Tiro y Gimnasia/ }),
@@ -324,7 +324,7 @@ test("Como administrador, cargar el cuerpo técnico", async ({
 }) => {
   const { slug, tournamentId, mktRegistrationId } = await createLeague(request)
   await page.goto(
-    `/${slug}/torneos/${tournamentId}/equipos/${mktRegistrationId}`,
+    `/${slug}/admin/torneos/${tournamentId}/equipos/${mktRegistrationId}`,
   )
   const staff = page.getByRole("region", { name: "Cuerpo técnico" })
   await expect(staff.getByText("No hay cuerpo técnico activo")).toBeVisible()
@@ -417,7 +417,7 @@ test("Las altas cierran cuando empiezan los playoffs", async ({
   const tomorrow = argentinaDay(1)
   await schedule(tomorrow)
   await page.goto(
-    `/${slug}/torneos/${tournamentId}/equipos/${mktRegistrationId}`,
+    `/${slug}/admin/torneos/${tournamentId}/equipos/${mktRegistrationId}`,
   )
   await expect(
     page.getByText(

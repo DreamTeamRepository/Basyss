@@ -77,7 +77,7 @@ test("Reenviar una invitación desde Miembros: el link anterior deja de servir",
   expect(invited.ok()).toBeTruthy()
   const firstToken = await nextToken(request, email)
 
-  await page.goto(`/${slug}/miembros`)
+  await page.goto(`/${slug}/admin/miembros`)
   const row = page.getByRole("row").filter({ hasText: email })
   await expect(row).toContainText("Pendiente")
   await expect(
@@ -115,7 +115,7 @@ test("Reenviar la invitación al delegado desde el equipo: al aceptar queda asig
   const { slug } = await createOrganization(request)
   const email = randomEmail()
 
-  await page.goto(`/${slug}/equipos`)
+  await page.goto(`/${slug}/admin/equipos`)
   const tato = page.getByRole("row").filter({ hasText: "Maxikiosco Tato" })
   await tato
     .getByRole("button", { name: "Delegados de Maxikiosco Tato" })
@@ -186,7 +186,7 @@ test("Sin email, reenviar muestra el link nuevo para copiarlo", async ({
   })
   expect(invited.ok()).toBeTruthy()
 
-  await page.goto(`/${slug}/miembros`)
+  await page.goto(`/${slug}/admin/miembros`)
   await page
     .getByRole("button", { name: `Reenviar la invitación a ${email}` })
     .click()

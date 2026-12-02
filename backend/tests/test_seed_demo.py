@@ -99,6 +99,15 @@ def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
     standings = get(client, admin, f"{t}/groups/{group_id}/standings")
     assert isinstance(standings, dict)
     assert sum(row["played"] for row in standings["rows"]) == 36
+    # Cada partido jugado tiene planilla y sus puntos son los del resultado (E6.7).
+    for game in regular[:18]:
+        box = get(client, admin, f"{t}/games/{game['id']}/box-score")
+        assert isinstance(box, dict)
+        assert (box["home"]["points"], box["away"]["points"]) == (
+            game["home_score"],
+            game["away_score"],
+        )
+        assert box["home"]["warning"] is None and box["away"]["warning"] is None
 
     # El plantel real de Tiro y Gimnasia y el de ejemplo de MKT.
     registrations = get(client, admin, f"{t}/registrations")

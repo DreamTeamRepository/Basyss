@@ -6,7 +6,12 @@ import type { GameRole, TournamentGamePublic } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatLongDay, groupByDay, localParts } from "@/lib/schedule"
-import { GameResultButton, GameResultText, GameWarnings } from "./GameSchedule"
+import {
+  GameResultButton,
+  GameResultText,
+  GameSheetButton,
+  GameWarnings,
+} from "./GameSchedule"
 import { myGamesQueryOptions } from "./queries"
 
 const ROLE_LABELS: Record<GameRole, string> = {
@@ -29,7 +34,7 @@ const MyGameRow = ({
   return (
     <li className="flex flex-col gap-1.5">
       <RouterLink
-        to="/$orgSlug/torneos/$tournamentId/fixture"
+        to="/$orgSlug/admin/torneos/$tournamentId/fixture"
         params={{ orgSlug, tournamentId: game.tournament_id }}
         aria-label={`${game.home.label} vs. ${game.away.label}, ${game.tournament_name}`}
         className="flex min-h-11 items-start gap-3 px-3 py-2.5 hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -66,14 +71,21 @@ const MyGameRow = ({
           <GameResultText game={game} />
           {game.my_roles?.includes("scorekeeper") &&
             game.status !== "closed" && (
-              <GameResultButton
-                game={game}
-                label={`${game.home.label} vs. ${game.away.label}`}
-                orgSlug={orgSlug}
-                tournamentId={game.tournament_id}
-                isAdmin={false}
-                className="ml-auto"
-              />
+              <span className="ml-auto flex">
+                <GameSheetButton
+                  game={game}
+                  label={`${game.home.label} vs. ${game.away.label}`}
+                  orgSlug={orgSlug}
+                  tournamentId={game.tournament_id}
+                />
+                <GameResultButton
+                  game={game}
+                  label={`${game.home.label} vs. ${game.away.label}`}
+                  orgSlug={orgSlug}
+                  tournamentId={game.tournament_id}
+                  isAdmin={false}
+                />
+              </span>
             )}
         </div>
       )}

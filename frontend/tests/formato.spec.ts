@@ -57,7 +57,7 @@ test("Armar el formato de la Liga Empresarial: fase regular, Copa de Oro y Copa 
   const { slug, tournamentId } = await createTournament(request)
   const dialog = page.getByRole("dialog")
 
-  await page.goto(`/${slug}/torneos/${tournamentId}`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}`)
   await page.getByRole("link", { name: "Formato" }).click()
   await expect(page.getByText("Todavía no hay fases")).toBeVisible()
 
