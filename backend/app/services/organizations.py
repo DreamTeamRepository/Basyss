@@ -29,11 +29,14 @@ from app.models import (
     Person,
     Plan,
     PlanPublic,
+    Team,
+    TeamDelegateInvited,
     User,
     UserCreate,
     get_datetime_utc,
 )
-from app.services import people
+from app.services import people, schedule, teams
+from app.services.teams import remove_delegate_from_all_teams
 from app.utils import generate_invitation_email, invitation_link, send_email
 
 # --- Organizaciones ---------------------------------------------------------------
@@ -175,24 +178,47 @@ def remove_member(
             raise ConflictError(
                 "La organización tiene que tener al menos un administrador"
             )
+    if membership.role == OrgRole.SCOREKEEPER:
+        # Sus partidos sin terminar se reasignan antes (409): así ninguno queda sin
+        # planillero sin que el administrador lo vea.
+        user = session.get(User, membership.user_id)
+        assert user  # Clave obligatoria.
+        schedule.ensure_not_scorekeeping(session, organization, user)
+    if membership.role == OrgRole.DELEGATE:
+        # Sin la membresía de delegado, deja de ser delegado de sus equipos.
+        remove_delegate_from_all_teams(session, organization, membership.user_id)
     session.delete(membership)
     session.commit()
 
 
-def add_membership(
-    session: Session, *, organization: Organization, user: User, role: OrgRole
-) -> Membership:
-    existing = session.exec(
+def _has_role(
+    session: Session, organization: Organization, user: User, role: OrgRole
+) -> Membership | None:
+    return session.exec(
         select(Membership).where(
             Membership.organization_id == organization.id,
             Membership.user_id == user.id,
             Membership.role == role,
         )
     ).first()
+
+
+def _ensure_membership(
+    session: Session, organization: Organization, user: User, role: OrgRole
+) -> Membership:
+    """La membresía del usuario en ese rol, creándola si no la tiene. Sin commit."""
+    existing = _has_role(session, organization, user, role)
     if existing:
         return existing
     membership = Membership(organization_id=organization.id, user_id=user.id, role=role)
     session.add(membership)
+    return membership
+
+
+def add_membership(
+    session: Session, *, organization: Organization, user: User, role: OrgRole
+) -> Membership:
+    membership = _ensure_membership(session, organization, user, role)
     session.commit()
     session.refresh(membership)
     return membership
@@ -205,7 +231,10 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def invitation_public(invitation: Invitation) -> InvitationPublic:
+def invitation_public(
+    invitation: Invitation, team: Team | None = None
+) -> InvitationPublic:
+    """Con `team`, el equipo de una invitación a delegado (el de `invitation.team_id`)."""
     return InvitationPublic(
         id=invitation.id,
         email=invitation.email,
@@ -213,13 +242,17 @@ def invitation_public(invitation: Invitation) -> InvitationPublic:
         status=invitation.status(get_datetime_utc()),
         created_at=invitation.created_at,
         expires_at=invitation.expires_at,
+        team_id=invitation.team_id,
+        team_name=team.name if team else None,
     )
 
 
-def invitation_created(invitation: Invitation, token: str) -> InvitationCreated:
+def invitation_created(
+    invitation: Invitation, token: str, team: Team | None = None
+) -> InvitationCreated:
     """Con el email apagado, el administrador recibe el link para compartirlo él."""
     return InvitationCreated(
-        **invitation_public(invitation).model_dump(),
+        **invitation_public(invitation, team).model_dump(),
         link=None if settings.emails_enabled else invitation_link(token),
     )
 
@@ -232,32 +265,29 @@ def invite(
     role: OrgRole,
     invited_by: User,
     person_id: uuid.UUID | None = None,
+    team: Team | None = None,
 ) -> tuple[Invitation, str]:
     """Crea la invitación y manda el email. Devuelve la invitación y el token en claro,
     que solo viaja en el link del email. Con person_id, es una invitación a reclamar esa
-    persona (ADR 0006)."""
+    persona (ADR 0006). Con team (y el rol de delegado), al aceptarla queda además como
+    delegado de ese equipo (ver `invite_team_delegate`)."""
     email = email.lower()
     user = crud.get_user_by_email(session=session, email=email)
-    if (
-        user
-        and person_id is None
-        and session.exec(
-            select(Membership).where(
-                Membership.organization_id == organization.id,
-                Membership.user_id == user.id,
-                Membership.role == role,
-            )
-        ).first()
-    ):
+    if user and person_id is None and _has_role(session, organization, user, role):
         raise ConflictError("Esa persona ya tiene ese rol en la organización")
 
     now = get_datetime_utc()
-    # Reenviar reemplaza a la invitación pendiente anterior del mismo email y rol.
+    # Reenviar reemplaza a la invitación pendiente anterior del mismo email y rol (y
+    # equipo: invitar a la misma persona como delegada de dos equipos deja las dos).
+    team_id = team.id if team else None
     for previous in session.exec(
         select(Invitation).where(
             Invitation.organization_id == organization.id,
             Invitation.email == email,
             Invitation.role == role,
+            col(Invitation.team_id).is_(None)
+            if team_id is None
+            else col(Invitation.team_id) == team_id,
             col(Invitation.accepted_at).is_(None),
             col(Invitation.revoked_at).is_(None),
         )
@@ -273,6 +303,7 @@ def invite(
         token_hash=_hash_token(token),
         invited_by_id=invited_by.id,
         person_id=person_id,
+        team_id=team_id,
         expires_at=now + timedelta(days=settings.INVITATION_EXPIRE_DAYS),
     )
     session.add(invitation)
@@ -285,6 +316,7 @@ def invite(
             organization_name=organization.name,
             role=role,
             token=token,
+            team_name=team.name if team else None,
         )
         send_email(
             email_to=email,
@@ -294,13 +326,52 @@ def invite(
     return invitation, token
 
 
-def list_invitations(session: Session, organization: Organization) -> list[Invitation]:
-    return list(
-        session.exec(
-            select(Invitation)
-            .where(Invitation.organization_id == organization.id)
-            .order_by(col(Invitation.created_at).desc())
-        ).all()
+def list_invitations(
+    session: Session, organization: Organization
+) -> list[InvitationPublic]:
+    """Las más nuevas primero, con el equipo de las invitaciones a delegado."""
+    rows = session.exec(
+        select(Invitation, Team)
+        .outerjoin(Team, col(Team.id) == col(Invitation.team_id))
+        .where(Invitation.organization_id == organization.id)
+        .order_by(col(Invitation.created_at).desc())
+    ).all()
+    return [invitation_public(invitation, team) for invitation, team in rows]
+
+
+def invite_team_delegate(
+    session: Session,
+    organization: Organization,
+    team_id: uuid.UUID,
+    email: str,
+    invited_by: User,
+) -> TeamDelegateInvited:
+    """El atajo para sumar al delegado de un equipo desde el equipo.
+
+    - Si el email ya es de un delegado de la organización, queda asignado al equipo sin
+      invitación (ya aceptó ser delegado).
+    - Si no (no tiene cuenta, no es miembro o es miembro con otro rol), se lo invita con
+      el rol de delegado y la invitación recuerda el equipo: al aceptarla suma la
+      membresía de delegado y queda asignado. Igual que con cualquier invitación, a quien
+      ya tiene cuenta no se le agrega un rol sin que lo acepte.
+    """
+    team = teams.get_team(session, organization, team_id)
+    user = crud.get_user_by_email(session=session, email=email.lower())
+    if user and _has_role(session, organization, user, OrgRole.DELEGATE):
+        teams.add_delegate(session, organization, team.id, user.id)
+        return TeamDelegateInvited(team=teams.team_public(session, team))
+
+    invitation, token = invite(
+        session,
+        organization=organization,
+        email=email,
+        role=OrgRole.DELEGATE,
+        invited_by=invited_by,
+        team=team,
+    )
+    return TeamDelegateInvited(
+        team=teams.team_public(session, team),
+        invitation=invitation_created(invitation, token, team),
     )
 
 
@@ -330,6 +401,7 @@ def preview_invitation(session: Session, token: str) -> InvitationPreview:
     invitation = _get_invitation_by_token(session, token)
     organization = session.get(Organization, invitation.organization_id)
     assert organization
+    team = session.get(Team, invitation.team_id) if invitation.team_id else None
     return InvitationPreview(
         organization_name=organization.name,
         organization_slug=organization.slug,
@@ -338,6 +410,7 @@ def preview_invitation(session: Session, token: str) -> InvitationPreview:
         status=invitation.status(get_datetime_utc()),
         user_exists=crud.get_user_by_email(session=session, email=invitation.email)
         is not None,
+        team_name=team.name if team else None,
     )
 
 
@@ -348,6 +421,8 @@ def accept_invitation(
 
     - Si el email ya tiene cuenta, hay que estar logueado con esa cuenta.
     - Si no, se crea la cuenta con el nombre y la contraseña que se mandan.
+    - La membresía, el reclamo de la persona y el equipo que delega (si la invitación lo
+      trae) se guardan juntos, en una sola transacción.
     """
     invitation = _get_invitation_by_token(session, token)
     if invitation.status(get_datetime_utc()) != InvitationStatus.PENDING:
@@ -381,7 +456,12 @@ def accept_invitation(
             ),
         )
 
-    add_membership(session, organization=organization, user=user, role=invitation.role)
+    _ensure_membership(session, organization, user, invitation.role)
+    if invitation.team_id:
+        # Borrar el equipo borra la invitación (en cascada): si está, el equipo existe.
+        team = session.get(Team, invitation.team_id)
+        assert team
+        teams.assign_delegate(session, team, user.id)
     if invitation.person_id:
         person = session.get(Person, invitation.person_id)
         if person:

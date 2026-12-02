@@ -29,6 +29,13 @@ pnpm dev                             # frontend en http://localhost:5173
 
 Para los tests del backend: `cd backend && uv run bash scripts/test.sh`.
 
+Datos para probar: `cd backend && uv run python -m app.seed_demo` crea la organización "Asociación de Ligas Comerciales"
+(`/asociacion-ligas-comerciales`) con la Liga Empresarial DEMO: los 7 equipos, sus planteles, la Fase regular con los
+cruces reales (fechas 1 a 6 ya jugadas y la 7 en la semana en curso) y la Fase final programada. Entran
+`admin@example.com` (administrador) y, con la contraseña `basquet2026`, `delegado.mkt@`, `delegado.tyg@`, `arbitro@` y
+`planillero@example.com`. Si ya existe no la toca; `--reset` la borra y la vuelve a crear. Necesita
+`FASTAPI_ENV=development` (está en el `.env`): no corre en producción. Detalle en `backend/app/seed_demo.py`.
+
 En Windows:
 - Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.
 - Si `pnpm` responde "pnpm is not installed for this Node.js version", está agarrando el shim de nvm: poné primero en

@@ -80,7 +80,14 @@ export const getInvitationColumns = (
     accessorKey: "role",
     header: "Rol",
     cell: ({ row }) => (
-      <Badge variant="secondary">{roleLabel(row.original.role)}</Badge>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <Badge variant="secondary">{roleLabel(row.original.role)}</Badge>
+        {row.original.team_name && (
+          <span className="text-muted-foreground text-xs">
+            de {row.original.team_name}
+          </span>
+        )}
+      </div>
     ),
   },
   {

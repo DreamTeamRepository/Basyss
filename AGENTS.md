@@ -75,7 +75,8 @@ Un solo contexto: `GLOSSARY.md` y `docs/adr/` en la raíz. Ver `docs/agents/doma
   | Persona · Documento · Invitación · Fusión · Pedido de corrección | `Person` · `document_type`/`document_number` · `Invitation` · `PersonMerge` · `IdentityCorrection` |
   | Persona en la organización · Rol (jugador, entrenador, delegado, árbitro) · Consentimiento | `OrgPerson` · `OrgPersonRole` (`PersonRole`) · `guardian_consent_at` |
   | Temporada · Torneo · Categoría · Fase · Reglamento | `Season` · `Tournament` · `Category` · `Stage` · `Ruleset` |
-  | Cuadro (todos contra todos · eliminación) · Fecha · Reacomodo · Tercer puesto · Sede | `Group` (`round_robin` · `knockout`) · `Round` · `Reseeding` · `third_place` · `Venue` |
+  | Cuadro (todos contra todos · eliminación) · Fecha o ronda · Reacomodo · Tercer puesto · Sede | `Group` (`round_robin` · `knockout`; tabla `stage_group`) · `Round` · `Reseeding` · `third_place` · `Venue` |
+  | Cupo · Cruce · Fecha libre | `GroupSlot` · `Matchup` · `RoundPublic.byes` |
   | Equipo · Jugador · Inscripción · Plantel | `Team` · `Player` · `Registration` · `Roster` |
   | Partido · Alineación · Titulares · Jugada · Reloj de juego · Carga | `Game` · `Lineup` · `Starters` · `Play` · `GameClock` · `ScoringLease` |
   | Programado · En juego · Finalizado · Cerrado | `scheduled` · `live` · `final` · `closed` |

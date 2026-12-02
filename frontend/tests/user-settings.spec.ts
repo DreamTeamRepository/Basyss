@@ -218,6 +218,8 @@ test("User can switch between theme modes", async ({ page }) => {
 
   await page.getByTestId("theme-button").click()
   await page.getByTestId("light-mode").click()
+  // Que el menú termine de cerrarse antes de volver a abrirlo.
+  await expect(page.getByTestId("light-mode")).not.toBeVisible()
   await expect(page.locator("html")).toHaveClass(/light/)
 })
 
@@ -225,14 +227,9 @@ test("Selected mode is preserved across sessions", async ({ page }) => {
   await page.goto("/settings")
 
   await page.getByTestId("theme-button").click()
-  if (
-    await page.evaluate(() =>
-      document.documentElement.classList.contains("dark"),
-    )
-  ) {
-    await page.getByTestId("light-mode").click()
-    await page.getByTestId("theme-button").click()
-  }
+  await page.getByTestId("light-mode").click()
+  // Que el menú termine de cerrarse antes de volver a abrirlo.
+  await expect(page.getByTestId("light-mode")).not.toBeVisible()
 
   const isLightMode = await page.evaluate(() =>
     document.documentElement.classList.contains("light"),

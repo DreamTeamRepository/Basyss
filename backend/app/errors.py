@@ -21,6 +21,13 @@ class ConflictError(DomainError):
     status_code = 409
 
 
+class UnprocessableError(DomainError):
+    """Un dato que se entiende pero no se puede usar (por ejemplo, un delegado que no
+    tiene ese rol en la organización)."""
+
+    status_code = 422
+
+
 class UnavailableError(DomainError):
     """La función depende de algo que no está configurado (por ejemplo, el email)."""
 
