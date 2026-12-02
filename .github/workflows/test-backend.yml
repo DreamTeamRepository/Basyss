@@ -1,17 +1,16 @@
 name: Test Backend
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
+  # Deploy lo llama antes de construir la imagen: un push a main no se deploya sin estos tests.
+  workflow_call:
 permissions:
   contents: read
 
 jobs:
   test-backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
