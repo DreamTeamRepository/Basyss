@@ -90,3 +90,25 @@ class TournamentStatsPublic(SQLModel):
     # cada fecha o ronda con planillas.
     mvp: PlayerStatsPublic | None = None
     round_mvps: list[RoundMvpPublic] = Field(default_factory=list)
+
+
+class LeaderPublic(SQLModel):
+    position: int
+    person_id: uuid.UUID
+    name: str
+    team_name: str
+    games: int
+    total: int
+    average: float
+
+
+class StatLeadersPublic(SQLModel):
+    # "points", "rebounds", "assists", "steals", "blocks", "efficiency".
+    stat: str
+    leaders: list[LeaderPublic]
+
+
+class TournamentLeadersPublic(SQLModel):
+    tournament_id: uuid.UUID
+    min_games_percent: int
+    stats: list[StatLeadersPublic]

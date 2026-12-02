@@ -50,3 +50,10 @@ Acuerdo de nombres para las tareas de la etapa 6 (#58). Complementa `docs/etapa-
 - API: `efficiency` en cada línea de la planilla y `mvp` del partido (`GET .../box-score`); en `GET .../stats`,
   `efficiency` y `efficiency_average` por jugador, `mvp` del torneo y `round_mvps` (uno por fecha o ronda con
   planillas; "ganador" para el desempate = el equipo con más puntos en la planilla de ese partido).
+
+## Líderes (E6.5)
+
+- `app/domain/efficiency.leaders`: por promedio por partido en puntos, rebotes, asistencias, robos, tapas y
+  valoración (`LEADER_STATS`), entre los que jugaron al menos `leaders_min_games_percent` de los partidos de su equipo
+  (redondeando para arriba). Empatados: más total y después orden alfabético. Los 5 primeros.
+- `GET .../tournaments/{id}/leaders`, desde la proyección de E6.3.

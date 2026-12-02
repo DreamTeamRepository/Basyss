@@ -90,3 +90,24 @@ def test_efficiency_and_mvps(a: Alineacion) -> None:
     [round_mvp] = stats_data["round_mvps"]
     assert round_mvp["round_name"] == "Fecha 1"
     assert round_mvp["efficiency"] == 11 + 3 + 1 - 2
+
+
+def test_leaders_by_hand(a: Alineacion) -> None:
+    """Un partido: local 10, 10, 5, 5 y visitante 11, 10 (todos con 3 rebotes y 1
+    asistencia). Líderes en puntos: 11, 10, 10, 10, 5. Con un mínimo del 100 % de los
+    partidos, siguen todos (jugaron el único partido)."""
+    a.liga.ok(
+        "patch",
+        f"tournaments/{a.liga.tournament}",
+        {"ruleset": {"leaders_min_games_percent": 100}},
+    )
+    finish(a, 30, 21)
+    assert box(a, a.home, lines(a, a.home, [10, 10, 5, 5])).status_code == 200
+    assert box(a, a.away, lines(a, a.away, [11, 10])).status_code == 200
+    data: Any = a.liga.ok("get", f"tournaments/{a.liga.tournament}/leaders")
+    assert data["min_games_percent"] == 100
+    by_stat = {s["stat"]: s["leaders"] for s in data["stats"]}
+    assert [p["total"] for p in by_stat["points"]] == [11, 10, 10, 10, 5]
+    assert by_stat["points"][0]["average"] == 11.0
+    assert [p["total"] for p in by_stat["efficiency"]][0] == 13
+    assert all(p["total"] == 3 for p in by_stat["rebounds"])

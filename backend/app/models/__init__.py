@@ -112,11 +112,14 @@ from app.models.people import (
     PersonRole,
 )
 from app.models.player_stats import (
+    LeaderPublic,
     PlayerStatsPublic,
     PlayerTournamentStats,
     RoundMvpPublic,
+    StatLeadersPublic,
     StatTotals,
     TeamStatsPublic,
+    TournamentLeadersPublic,
     TournamentStatsPublic,
 )
 from app.models.rosters import (
@@ -315,6 +318,9 @@ __all__ = [
     "GameResultUpdate",
     "StandingRow",
     "PlayerStatsPublic",
+    "LeaderPublic",
+    "StatLeadersPublic",
+    "TournamentLeadersPublic",
     "PlayerTournamentStats",
     "RoundMvpPublic",
     "StatTotals",
