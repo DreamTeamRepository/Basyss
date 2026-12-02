@@ -533,6 +533,54 @@ export type GameBoxScorePublic = {
 };
 
 /**
+ * GameClockPublic
+ */
+export type GameClockPublic = {
+    /**
+     * Period
+     */
+    period: number;
+    /**
+     * Remaining Ms
+     */
+    remaining_ms: number;
+    /**
+     * Running
+     */
+    running: boolean;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * GameClockUpdate
+ */
+export type GameClockUpdate = {
+    /**
+     * Device Id
+     */
+    device_id: string;
+    /**
+     * Lease Epoch
+     */
+    lease_epoch: number;
+    /**
+     * Period
+     */
+    period: number;
+    /**
+     * Remaining Ms
+     */
+    remaining_ms: number;
+    /**
+     * Running
+     */
+    running: boolean;
+};
+
+/**
  * GameCorrectionPublic
  */
 export type GameCorrectionPublic = {
@@ -578,6 +626,13 @@ export type GameCorrectionsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * GameLeasePublic
+ */
+export type GameLeasePublic = {
+    lease: LeasePublic | null;
 };
 
 /**
@@ -1171,6 +1226,42 @@ export type LeaderPublic = {
      * Average
      */
     average: number;
+};
+
+/**
+ * LeasePublic
+ */
+export type LeasePublic = {
+    /**
+     * Epoch
+     */
+    epoch: number;
+    /**
+     * Device Id
+     */
+    device_id: string;
+    /**
+     * Holder Name
+     */
+    holder_name: string | null;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+};
+
+/**
+ * LeaseRequest
+ */
+export type LeaseRequest = {
+    /**
+     * Device Id
+     */
+    device_id: string;
+    /**
+     * Take Over
+     */
+    take_over?: boolean;
 };
 
 /**
@@ -1922,6 +2013,14 @@ export type PlayCreate = {
      * After Play Id
      */
     after_play_id?: string | null;
+    /**
+     * Device Id
+     */
+    device_id?: string | null;
+    /**
+     * Lease Epoch
+     */
+    lease_epoch?: number | null;
 };
 
 /**
@@ -2003,6 +2102,14 @@ export type PlayPublic = {
      */
     after_play_id?: string | null;
     /**
+     * Device Id
+     */
+    device_id?: string | null;
+    /**
+     * Lease Epoch
+     */
+    lease_epoch?: number | null;
+    /**
      * Seq
      */
     seq: number;
@@ -2014,6 +2121,10 @@ export type PlayPublic = {
      * Conflict
      */
     conflict: boolean;
+    /**
+     * Stale Lease
+     */
+    stale_lease?: boolean;
     /**
      * Effective
      */
@@ -8220,6 +8331,203 @@ export type gamesSaveGameLineupResponses = {
 };
 
 export type gamesSaveGameLineupResponse = gamesSaveGameLineupResponses[keyof gamesSaveGameLineupResponses];
+
+export type gamesReleaseGameLeaseData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query: {
+        /**
+         * Device Id
+         */
+        device_id: string;
+    };
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/lease';
+};
+
+export type gamesReleaseGameLeaseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReleaseGameLeaseError = gamesReleaseGameLeaseErrors[keyof gamesReleaseGameLeaseErrors];
+
+export type gamesReleaseGameLeaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameLeasePublic;
+};
+
+export type gamesReleaseGameLeaseResponse = gamesReleaseGameLeaseResponses[keyof gamesReleaseGameLeaseResponses];
+
+export type gamesReadGameLeaseData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/lease';
+};
+
+export type gamesReadGameLeaseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReadGameLeaseError = gamesReadGameLeaseErrors[keyof gamesReadGameLeaseErrors];
+
+export type gamesReadGameLeaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameLeasePublic;
+};
+
+export type gamesReadGameLeaseResponse = gamesReadGameLeaseResponses[keyof gamesReadGameLeaseResponses];
+
+export type gamesAcquireGameLeaseData = {
+    body: LeaseRequest;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/lease';
+};
+
+export type gamesAcquireGameLeaseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesAcquireGameLeaseError = gamesAcquireGameLeaseErrors[keyof gamesAcquireGameLeaseErrors];
+
+export type gamesAcquireGameLeaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameLeasePublic;
+};
+
+export type gamesAcquireGameLeaseResponse = gamesAcquireGameLeaseResponses[keyof gamesAcquireGameLeaseResponses];
+
+export type gamesReadGameClockData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/clock';
+};
+
+export type gamesReadGameClockErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReadGameClockError = gamesReadGameClockErrors[keyof gamesReadGameClockErrors];
+
+export type gamesReadGameClockResponses = {
+    /**
+     * Response Games-Read Game Clock
+     *
+     * Successful Response
+     */
+    200: GameClockPublic | null;
+};
+
+export type gamesReadGameClockResponse = gamesReadGameClockResponses[keyof gamesReadGameClockResponses];
+
+export type gamesSetGameClockData = {
+    body: GameClockUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/clock';
+};
+
+export type gamesSetGameClockErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesSetGameClockError = gamesSetGameClockErrors[keyof gamesSetGameClockErrors];
+
+export type gamesSetGameClockResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameClockPublic;
+};
+
+export type gamesSetGameClockResponse = gamesSetGameClockResponses[keyof gamesSetGameClockResponses];
 
 export type gamesReadGamePlaysData = {
     body?: never;
