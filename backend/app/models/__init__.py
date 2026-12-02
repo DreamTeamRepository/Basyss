@@ -41,6 +41,15 @@ from app.models.games import (
     TournamentGamePublic,
     TournamentGamesPublic,
 )
+from app.models.lineups import (
+    GameLineupsPublic,
+    Lineup,
+    LineupPlayer,
+    LineupPlayerIn,
+    LineupPlayerPublic,
+    LineupPublic,
+    LineupUpdate,
+)
 from app.models.organizations import (
     RESERVED_SLUGS,
     Feature,
@@ -287,6 +296,13 @@ __all__ = [
     "GameStatusUpdate",
     "GameResultUpdate",
     "StandingRow",
+    "GameLineupsPublic",
+    "Lineup",
+    "LineupPlayer",
+    "LineupPlayerIn",
+    "LineupPlayerPublic",
+    "LineupPublic",
+    "LineupUpdate",
     "StandingRowPublic",
     "StandingsPublic",
     "GameCorrection",

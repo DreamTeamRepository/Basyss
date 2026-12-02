@@ -14,16 +14,19 @@ from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
 from app.models import (
     FixturePublic,
     GameCorrectionsPublic,
+    GameLineupsPublic,
     GamePublic,
     GameResultUpdate,
     GameScheduleUpdate,
     GameStatus,
     GameStatusUpdate,
+    LineupUpdate,
     OrgRole,
     RoundScheduleCreate,
     TournamentGamesPublic,
 )
 from app.services import game_status as status_service
+from app.services import lineups as lineups_service
 from app.services import results as results_service
 from app.services import schedule as service
 from app.services import stages as stages_service
@@ -137,6 +140,54 @@ def save_game_result(
     service.ensure_teams_known(session, ctx.organization, tournament, game)
     results_service.save_result(session, tournament, game, ctx.user, actor, data)
     return service.game_public(session, ctx.organization, tournament, game)
+
+
+@router.get("/games/{game_id}/lineups", response_model=GameLineupsPublic)
+def read_game_lineups(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Las alineaciones de los dos equipos (vacías si no se cargaron) y el máximo del
+    reglamento."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    return lineups_service.read_lineups(session, ctx.organization, tournament, game)
+
+
+@router.put(
+    "/games/{game_id}/lineups/{registration_id}", response_model=GameLineupsPublic
+)
+def save_game_lineup(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    registration_id: uuid.UUID,
+    data: LineupUpdate,
+) -> Any:
+    """Guarda (reemplaza) la alineación de un equipo: jugadores de su plantel vigente el
+    día del partido, cinco titulares, a lo sumo un capitán, el entrenador y el máximo del
+    reglamento. La cargan el administrador, el planillero del partido y los delegados del
+    equipo."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    return lineups_service.save_lineup(
+        session,
+        ctx.organization,
+        tournament,
+        game,
+        registration_id,
+        ctx.user,
+        actor,
+        data,
+    )
 
 
 @router.get("/games/{game_id}/corrections", response_model=GameCorrectionsPublic)

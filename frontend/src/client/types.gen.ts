@@ -362,6 +362,22 @@ export type GameCorrectionsPublic = {
 };
 
 /**
+ * GameLineupsPublic
+ */
+export type GameLineupsPublic = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Max Players
+     */
+    max_players: number;
+    home: LineupPublic | null;
+    away: LineupPublic | null;
+};
+
+/**
  * GamePublic
  */
 export type GamePublic = {
@@ -839,6 +855,102 @@ export type InvitationsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * LineupPlayerIn
+ */
+export type LineupPlayerIn = {
+    /**
+     * Roster Entry Id
+     */
+    roster_entry_id: string;
+    /**
+     * Jersey Number
+     */
+    jersey_number?: number | null;
+    /**
+     * Starter
+     */
+    starter?: boolean;
+    /**
+     * Captain
+     */
+    captain?: boolean;
+};
+
+/**
+ * LineupPlayerPublic
+ */
+export type LineupPlayerPublic = {
+    /**
+     * Roster Entry Id
+     */
+    roster_entry_id: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Jersey Number
+     */
+    jersey_number: number | null;
+    /**
+     * Starter
+     */
+    starter: boolean;
+    /**
+     * Captain
+     */
+    captain: boolean;
+};
+
+/**
+ * LineupPublic
+ */
+export type LineupPublic = {
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Players
+     */
+    players: Array<LineupPlayerPublic>;
+    /**
+     * Coach Person Id
+     */
+    coach_person_id: string | null;
+    /**
+     * Coach Name
+     */
+    coach_name: string | null;
+};
+
+/**
+ * LineupUpdate
+ */
+export type LineupUpdate = {
+    /**
+     * Players
+     */
+    players: Array<LineupPlayerIn>;
+    /**
+     * Coach Person Id
+     */
+    coach_person_id?: string | null;
 };
 
 /**
@@ -6308,6 +6420,86 @@ export type gamesSaveGameResultResponses = {
 };
 
 export type gamesSaveGameResultResponse = gamesSaveGameResultResponses[keyof gamesSaveGameResultResponses];
+
+export type gamesReadGameLineupsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/lineups';
+};
+
+export type gamesReadGameLineupsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReadGameLineupsError = gamesReadGameLineupsErrors[keyof gamesReadGameLineupsErrors];
+
+export type gamesReadGameLineupsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameLineupsPublic;
+};
+
+export type gamesReadGameLineupsResponse = gamesReadGameLineupsResponses[keyof gamesReadGameLineupsResponses];
+
+export type gamesSaveGameLineupData = {
+    body: LineupUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/lineups/{registration_id}';
+};
+
+export type gamesSaveGameLineupErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesSaveGameLineupError = gamesSaveGameLineupErrors[keyof gamesSaveGameLineupErrors];
+
+export type gamesSaveGameLineupResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameLineupsPublic;
+};
+
+export type gamesSaveGameLineupResponse = gamesSaveGameLineupResponses[keyof gamesSaveGameLineupResponses];
 
 export type gamesReadGameCorrectionsData = {
     body?: never;
