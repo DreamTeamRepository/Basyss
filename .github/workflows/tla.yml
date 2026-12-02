@@ -33,10 +33,12 @@ jobs:
         run: |
           shopt -s nullglob
           status=0
-          for cfg in specs/*.cfg; do
-            spec="${cfg%.cfg}.tla"
+          cd specs
+          # TLC pide correr en la carpeta del modelo (el nombre del archivo es el del módulo).
+          for cfg in *.cfg; do
+            spec="${cfg%%.*}.tla"  # Modelo.cfg y Modelo.vida.cfg son de Modelo.tla
             echo "::group::$spec"
-            java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -deadlock -config "$cfg" "$spec" || status=1
+            java -XX:+UseParallelGC -cp ../tla2tools.jar tlc2.TLC -workers auto -config "$cfg" "$spec" || status=1
             echo "::endgroup::"
           done
           exit $status
