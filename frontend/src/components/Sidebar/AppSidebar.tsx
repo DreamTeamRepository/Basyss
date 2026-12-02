@@ -51,14 +51,14 @@ export function AppSidebar() {
         {
           icon: LayoutDashboard,
           title: "Inicio",
-          path: `/${organization.slug}`,
+          path: `/${organization.slug}/admin`,
         },
         ...(canReadPeople(organization.roles, currentUser)
           ? [
               {
                 icon: Contact,
                 title: "Personas",
-                path: `/${organization.slug}/personas`,
+                path: `/${organization.slug}/admin/personas`,
                 matchNested: true,
               },
             ]
@@ -67,37 +67,37 @@ export function AppSidebar() {
         {
           icon: Trophy,
           title: "Torneos",
-          path: `/${organization.slug}/torneos`,
+          path: `/${organization.slug}/admin/torneos`,
           matchNested: true,
         },
         // Los ve cualquier miembro; solo el administrador los gestiona.
         {
           icon: Shield,
           title: "Equipos",
-          path: `/${organization.slug}/equipos`,
+          path: `/${organization.slug}/admin/equipos`,
         },
         // Las ve cualquier miembro; solo el administrador las gestiona.
         {
           icon: CalendarRange,
           title: "Temporadas",
-          path: `/${organization.slug}/temporadas`,
+          path: `/${organization.slug}/admin/temporadas`,
         },
         {
           icon: Layers,
           title: "Categorías",
-          path: `/${organization.slug}/categorias`,
+          path: `/${organization.slug}/admin/categorias`,
         },
         {
           icon: MapPin,
           title: "Sedes",
-          path: `/${organization.slug}/sedes`,
+          path: `/${organization.slug}/admin/sedes`,
         },
         ...(canManageOrganization(organization.roles, currentUser)
           ? [
               {
                 icon: Users,
                 title: "Miembros",
-                path: `/${organization.slug}/miembros`,
+                path: `/${organization.slug}/admin/miembros`,
               },
             ]
           : []),

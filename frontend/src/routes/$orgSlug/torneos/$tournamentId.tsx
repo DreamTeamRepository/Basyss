@@ -1,0 +1,192 @@
+import { useQuery } from "@tanstack/react-query"
+import { createFileRoute } from "@tanstack/react-router"
+
+import { PublicService } from "@/client"
+import PublicGameRow from "@/components/Public/PublicGameRow"
+import {
+  publicKey,
+  publicTournamentQueryOptions,
+  STAT_LABELS,
+} from "@/components/Public/queries"
+import { StandingsView } from "@/components/Standings/StandingsTable"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+
+export const Route = createFileRoute("/$orgSlug/torneos/$tournamentId")({
+  component: PublicTournament,
+})
+
+function PublicStandings({
+  orgSlug,
+  tournamentId,
+  groupId,
+  groupName,
+}: {
+  orgSlug: string
+  tournamentId: string
+  groupId: string
+  groupName: string
+}) {
+  const { data } = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "standings", groupId],
+    queryFn: async () =>
+      (
+        await PublicService.readPublicStandings({
+          path: {
+            org_slug: orgSlug,
+            tournament_id: tournamentId,
+            group_id: groupId,
+          },
+        })
+      ).data,
+  })
+  if (!data) return <Skeleton className="h-40 w-full" />
+  return <StandingsView data={data} groupName={groupName} />
+}
+
+function PublicLeaders({
+  orgSlug,
+  tournamentId,
+}: {
+  orgSlug: string
+  tournamentId: string
+}) {
+  const { data } = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "leaders"],
+    queryFn: async () =>
+      (
+        await PublicService.readPublicLeaders({
+          path: { org_slug: orgSlug, tournament_id: tournamentId },
+        })
+      ).data,
+  })
+  if (!data) return <Skeleton className="h-40 w-full" />
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {data.stats.map((stat) => {
+        const title = STAT_LABELS[stat.stat] ?? stat.stat
+        return (
+          <section
+            key={stat.stat}
+            aria-label={`Líderes en ${title}`}
+            className="rounded-lg border bg-card p-4"
+          >
+            <h3 className="mb-2 font-semibold">{title}</h3>
+            {stat.leaders.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Sin datos todavía.
+              </p>
+            ) : (
+              <ol className="flex flex-col gap-1 text-sm">
+                {stat.leaders.slice(0, 5).map((leader) => (
+                  <li
+                    key={leader.person_id}
+                    className="flex justify-between gap-2"
+                  >
+                    <span className="min-w-0 truncate">
+                      {leader.position}. {leader.name}{" "}
+                      <span className="text-muted-foreground">
+                        {leader.team_name}
+                      </span>
+                    </span>
+                    <span className="tabular">{leader.average.toFixed(1)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+/** El torneo público: fixture con resultados, tablas y líderes. */
+function PublicTournament() {
+  const { orgSlug, tournamentId } = Route.useParams()
+  const { data, isPending } = useQuery(
+    publicTournamentQueryOptions(orgSlug, tournamentId),
+  )
+  if (isPending) return <Skeleton className="h-64 w-full" />
+  if (!data) return null
+  const tables = data.groups.filter((g) => g.format === "round_robin")
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">{data.name}</h1>
+        <p className="text-muted-foreground">
+          {data.category_name} · {data.season_name}
+        </p>
+      </div>
+      <Tabs defaultValue="partidos">
+        <TabsList>
+          <TabsTrigger value="partidos">Partidos</TabsTrigger>
+          <TabsTrigger value="tablas">Posiciones</TabsTrigger>
+          {data.player_stats && (
+            <TabsTrigger value="lideres">Líderes</TabsTrigger>
+          )}
+        </TabsList>
+        <TabsContent value="partidos" className="flex flex-col gap-6 pt-2">
+          {data.groups.map((group) => {
+            const games = data.games.filter((g) => g.group_id === group.id)
+            const rounds = [...new Set(games.map((g) => g.round_name))]
+            return (
+              <section
+                key={group.id}
+                aria-label={`Partidos de ${group.name}`}
+                className="flex flex-col gap-3"
+              >
+                <h2 className="text-lg font-semibold">
+                  {group.stage_name === group.name
+                    ? group.name
+                    : `${group.stage_name} · ${group.name}`}
+                </h2>
+                {rounds.map((round) => (
+                  <div key={round} className="rounded-lg border bg-card">
+                    <h3 className="border-b px-3 py-2 text-sm font-medium text-muted-foreground">
+                      {round}
+                    </h3>
+                    <ul aria-label={`${group.name}, ${round}`}>
+                      {games
+                        .filter((g) => g.round_name === round)
+                        .map((game) => (
+                          <PublicGameRow
+                            key={game.id}
+                            game={game}
+                            orgSlug={orgSlug}
+                            tournamentId={tournamentId}
+                          />
+                        ))}
+                    </ul>
+                  </div>
+                ))}
+              </section>
+            )
+          })}
+        </TabsContent>
+        <TabsContent value="tablas" className="flex flex-col gap-6 pt-2">
+          {tables.length === 0 ? (
+            <p className="text-muted-foreground">
+              Este torneo no tiene tablas.
+            </p>
+          ) : (
+            tables.map((group) => (
+              <PublicStandings
+                key={group.id}
+                orgSlug={orgSlug}
+                tournamentId={tournamentId}
+                groupId={group.id}
+                groupName={group.name}
+              />
+            ))
+          )}
+        </TabsContent>
+        {data.player_stats && (
+          <TabsContent value="lideres" className="pt-2">
+            <PublicLeaders orgSlug={orgSlug} tournamentId={tournamentId} />
+          </TabsContent>
+        )}
+      </Tabs>
+    </div>
+  )
+}

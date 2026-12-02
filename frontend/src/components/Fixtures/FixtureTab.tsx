@@ -105,7 +105,7 @@ const FixtureTab = ({ orgSlug, tournamentId, canManage }: FixtureTabProps) => {
         <p className="max-w-sm text-sm text-muted-foreground">
           El fixture se arma por cuadro. Primero armá las fases y sus cuadros en{" "}
           <RouterLink
-            to="/$orgSlug/torneos/$tournamentId/formato"
+            to="/$orgSlug/admin/torneos/$tournamentId/formato"
             params={{ orgSlug, tournamentId }}
             className="font-medium text-foreground underline underline-offset-4"
           >

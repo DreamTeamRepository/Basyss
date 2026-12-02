@@ -25,7 +25,7 @@ type PeopleSearch = { role?: PersonRole; q?: string }
 
 const ALL = "all"
 
-export const Route = createFileRoute("/_layout/$orgSlug/personas/")({
+export const Route = createFileRoute("/_layout/$orgSlug/admin/personas/")({
   component: People,
   validateSearch: (search: Record<string, unknown>): PeopleSearch => ({
     role: isPersonRole(search.role) ? search.role : undefined,

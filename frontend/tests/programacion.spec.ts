@@ -126,7 +126,7 @@ test("Programar una fecha entera, un partido y ver los avisos y la vista por dí
   const { slug, tournamentId } = await createLeague(request)
   const dialog = page.getByRole("dialog")
 
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   const rounds = page.getByRole("list", { name: "Fechas de Fase regular" })
   const first = rounds.getByRole("article", { name: "Fecha 1" })
   await expect(first.getByText("Sin programar")).toHaveCount(3)
@@ -237,7 +237,7 @@ test.describe("Como planillera", () => {
     })
 
     await logInUser(page, scorekeeperEmail, scorekeeperPassword)
-    await page.goto(`/${slug}`)
+    await page.goto(`/${slug}/admin`)
     await expect(
       page.getByRole("heading", { name: "Tus partidos" }),
     ).toBeVisible()

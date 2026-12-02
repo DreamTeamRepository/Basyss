@@ -23,7 +23,7 @@ test("Create, edit and delete a venue", async ({ page, request }) => {
   const slug = await createOrganization(request)
   const name = "Sociedad Sportiva Devoto (SSD)"
 
-  await page.goto(`/${slug}`)
+  await page.goto(`/${slug}/admin`)
   await page.getByRole("link", { name: "Sedes" }).click()
   await expect(page.getByRole("heading", { name: "Sedes" })).toBeVisible()
   await expect(page.getByText("Todavía no hay sedes")).toBeVisible()

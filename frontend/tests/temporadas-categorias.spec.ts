@@ -16,7 +16,7 @@ const createOrganization = async (page: Page) => {
 
 test("Crear, editar y borrar una temporada", async ({ page }) => {
   const slug = await createOrganization(page)
-  await page.goto(`/${slug}/temporadas`)
+  await page.goto(`/${slug}/admin/temporadas`)
   await expect(page.getByRole("heading", { name: "Temporadas" })).toBeVisible()
   await expect(page.getByText("Todavía no hay temporadas")).toBeVisible()
 
@@ -69,7 +69,7 @@ test("Crear, editar y borrar una temporada", async ({ page }) => {
 
 test("Crear, editar y borrar una categoría", async ({ page }) => {
   const slug = await createOrganization(page)
-  await page.goto(`/${slug}/categorias`)
+  await page.goto(`/${slug}/admin/categorias`)
   await expect(page.getByRole("heading", { name: "Categorías" })).toBeVisible()
 
   // Alta: la rama es obligatoria.

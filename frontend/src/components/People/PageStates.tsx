@@ -22,7 +22,7 @@ export const PeopleForbidden = ({ orgSlug }: { orgSlug: string }) => (
       los planilleros, los entrenadores y los árbitros.
     </p>
     <Button asChild>
-      <RouterLink to="/$orgSlug" params={{ orgSlug }}>
+      <RouterLink to="/$orgSlug/admin" params={{ orgSlug }}>
         Volver a la organización
       </RouterLink>
     </Button>

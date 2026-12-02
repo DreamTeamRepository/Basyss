@@ -1910,6 +1910,110 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * PublicGame
+ */
+export type PublicGame = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Stage Name
+     */
+    stage_name: string;
+    /**
+     * Group Name
+     */
+    group_name: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    status: GameStatus;
+    /**
+     * Scheduled At
+     */
+    scheduled_at: string | null;
+    /**
+     * Venue Name
+     */
+    venue_name: string | null;
+    /**
+     * Home
+     */
+    home: string;
+    /**
+     * Away
+     */
+    away: string;
+    /**
+     * Home Score
+     */
+    home_score: number | null;
+    /**
+     * Away Score
+     */
+    away_score: number | null;
+    /**
+     * Periods
+     */
+    periods: Array<Array<number>> | null;
+    outcome: Outcome | null;
+    /**
+     * Referees
+     */
+    referees: Array<string>;
+};
+
+/**
+ * PublicGroup
+ */
+export type PublicGroup = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Stage Name
+     */
+    stage_name: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Format
+     */
+    format: string;
+};
+
+/**
+ * PublicOrganization
+ */
+export type PublicOrganization = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Tournaments
+     */
+    tournaments: Array<PublicTournament>;
+    /**
+     * Player Stats
+     */
+    player_stats: boolean;
+};
+
+/**
  * PublicSettings
  *
  * Lo que el frontend necesita saber de la configuración, sin datos sensibles.
@@ -1919,6 +2023,66 @@ export type PublicSettings = {
      * Emails Enabled
      */
     emails_enabled: boolean;
+};
+
+/**
+ * PublicTournament
+ */
+export type PublicTournament = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Category Name
+     */
+    category_name: string;
+};
+
+/**
+ * PublicTournamentDetail
+ */
+export type PublicTournamentDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Category Name
+     */
+    category_name: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Player Stats
+     */
+    player_stats: boolean;
+    /**
+     * Groups
+     */
+    groups: Array<PublicGroup>;
+    /**
+     * Games
+     */
+    games: Array<PublicGame>;
 };
 
 /**
@@ -3663,6 +3827,218 @@ export type loginRecoverPasswordHtmlContentResponses = {
 };
 
 export type loginRecoverPasswordHtmlContentResponse = loginRecoverPasswordHtmlContentResponses[keyof loginRecoverPasswordHtmlContentResponses];
+
+export type publicReadPublicOrganizationData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}';
+};
+
+export type publicReadPublicOrganizationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicOrganizationError = publicReadPublicOrganizationErrors[keyof publicReadPublicOrganizationErrors];
+
+export type publicReadPublicOrganizationResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicOrganization;
+};
+
+export type publicReadPublicOrganizationResponse = publicReadPublicOrganizationResponses[keyof publicReadPublicOrganizationResponses];
+
+export type publicReadPublicTournamentData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}';
+};
+
+export type publicReadPublicTournamentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicTournamentError = publicReadPublicTournamentErrors[keyof publicReadPublicTournamentErrors];
+
+export type publicReadPublicTournamentResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicTournamentDetail;
+};
+
+export type publicReadPublicTournamentResponse = publicReadPublicTournamentResponses[keyof publicReadPublicTournamentResponses];
+
+export type publicReadPublicStandingsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/standings';
+};
+
+export type publicReadPublicStandingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicStandingsError = publicReadPublicStandingsErrors[keyof publicReadPublicStandingsErrors];
+
+export type publicReadPublicStandingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StandingsPublic;
+};
+
+export type publicReadPublicStandingsResponse = publicReadPublicStandingsResponses[keyof publicReadPublicStandingsResponses];
+
+export type publicReadPublicGameData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}';
+};
+
+export type publicReadPublicGameErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicGameError = publicReadPublicGameErrors[keyof publicReadPublicGameErrors];
+
+export type publicReadPublicGameResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicGame;
+};
+
+export type publicReadPublicGameResponse = publicReadPublicGameResponses[keyof publicReadPublicGameResponses];
+
+export type publicReadPublicBoxScoreData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/box-score';
+};
+
+export type publicReadPublicBoxScoreErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicBoxScoreError = publicReadPublicBoxScoreErrors[keyof publicReadPublicBoxScoreErrors];
+
+export type publicReadPublicBoxScoreResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameBoxScorePublic;
+};
+
+export type publicReadPublicBoxScoreResponse = publicReadPublicBoxScoreResponses[keyof publicReadPublicBoxScoreResponses];
+
+export type publicReadPublicLeadersData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/leaders';
+};
+
+export type publicReadPublicLeadersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicLeadersError = publicReadPublicLeadersErrors[keyof publicReadPublicLeadersErrors];
+
+export type publicReadPublicLeadersResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentLeadersPublic;
+};
+
+export type publicReadPublicLeadersResponse = publicReadPublicLeadersResponses[keyof publicReadPublicLeadersResponses];
 
 export type usersReadMyOrganizationsData = {
     body?: never;

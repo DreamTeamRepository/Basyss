@@ -6,10 +6,13 @@ import { Link as RouterLink } from "@tanstack/react-router"
  * tocar las otras.
  */
 const TABS = [
-  { label: "Reglamento", to: "/$orgSlug/torneos/$tournamentId/reglamento" },
-  { label: "Equipos", to: "/$orgSlug/torneos/$tournamentId/equipos" },
-  { label: "Formato", to: "/$orgSlug/torneos/$tournamentId/formato" },
-  { label: "Fixture", to: "/$orgSlug/torneos/$tournamentId/fixture" },
+  {
+    label: "Reglamento",
+    to: "/$orgSlug/admin/torneos/$tournamentId/reglamento",
+  },
+  { label: "Equipos", to: "/$orgSlug/admin/torneos/$tournamentId/equipos" },
+  { label: "Formato", to: "/$orgSlug/admin/torneos/$tournamentId/formato" },
+  { label: "Fixture", to: "/$orgSlug/admin/torneos/$tournamentId/fixture" },
 ] as const
 
 interface TournamentTabsProps {

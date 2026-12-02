@@ -91,7 +91,7 @@ test("Armar, regenerar y borrar la llave de la Copa de Oro", async ({
   })
   const dialog = page.getByRole("dialog")
 
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   await page.getByRole("tab", { name: "Copa de Oro" }).click()
   await expect(
     page.getByText("Semis 1-4 y 2-3, final y tercer puesto."),
@@ -157,7 +157,7 @@ test("Una llave de 6 al mejor de 3: los dos mejores pasan directo", async ({
     slots: { registration_ids: registrationIds.slice(0, 6) },
   })
 
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   await page.getByRole("tab", { name: "Copa Challenger" }).click()
   await expect(
     page.getByText(
@@ -205,7 +205,7 @@ test("En el celular, las rondas van una debajo de la otra sin desplazar la pági
     slots: { registration_ids: registrationIds.slice(0, 4) },
   })
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   await page.getByRole("tab", { name: "Copa de Oro" }).click()
   await page.getByRole("button", { name: "Armar llave" }).click()
   const bracket = page.getByRole("list", { name: "Llave de Copa de Oro" })

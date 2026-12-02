@@ -57,7 +57,7 @@ const getColumns = (
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {canOpenPeople ? (
               <RouterLink
-                to="/$orgSlug/personas/$personId"
+                to="/$orgSlug/admin/personas/$personId"
                 params={{ orgSlug: roster.orgSlug, personId: entry.person_id }}
                 className="font-medium underline-offset-4 hover:underline"
               >
@@ -119,7 +119,7 @@ const EMPTY: RosterEntryPublic[] = []
 const BackToRegistrations = ({ roster }: { roster: RosterRef }) => (
   <Button variant="ghost" size="sm" className="-ml-3 w-fit" asChild>
     <RouterLink
-      to="/$orgSlug/torneos/$tournamentId/equipos"
+      to="/$orgSlug/admin/torneos/$tournamentId/equipos"
       params={{ orgSlug: roster.orgSlug, tournamentId: roster.tournamentId }}
     >
       <ArrowLeft aria-hidden />
