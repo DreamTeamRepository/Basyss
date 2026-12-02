@@ -93,7 +93,8 @@ test("Cargar el resultado, cerrar el partido y un W.O.", async ({
   const table = page.getByRole("region", { name: "Tabla de Fase regular" })
   const firstRow = table.getByRole("row").nth(1)
   await expect(firstRow).toContainText(home)
-  await expect(firstRow.getByRole("cell").last()).toHaveText("2")
+  // Columnas: #, Equipo, PJ, PG, PP, TF, TC, Dif, Pts y Desempate.
+  await expect(firstRow.getByRole("cell").nth(8)).toHaveText("2")
   await expect(firstRow).toContainText("+9")
 
   // El administrador lo cierra.
