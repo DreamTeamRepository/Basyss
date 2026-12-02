@@ -43,6 +43,11 @@ class Play(SQLModel, table=True):
         default=None, foreign_key="play.id", ondelete="RESTRICT"
     )
     conflict: bool = False
+    # La carga con que llegó (E7.3): `stale_lease` si ya no era la vigente (se acepta y
+    # se marca para que la revise el planillero).
+    device_id: str | None = Field(default=None, max_length=100)
+    lease_epoch: int | None = None
+    stale_lease: bool = False
     # Los datos propios de cada tipo (puntos, rebote, falta, cambio, titulares, n de m).
     details: dict[str, Any] = Field(
         default_factory=dict, sa_column=Column(JSON, nullable=False)
@@ -90,12 +95,16 @@ class PlayCreate(SQLModel):
     corrects_play_id: uuid.UUID | None = None
     # Para insertar una jugada olvidada justo después de otra del mismo instante.
     after_play_id: uuid.UUID | None = None
+    # La carga con que se cargó (E7.3).
+    device_id: str | None = Field(default=None, max_length=100)
+    lease_epoch: int | None = None
 
 
 class PlayPublic(PlayCreate):
     seq: int
     order_key: str
     conflict: bool
+    stale_lease: bool = False
     # Si cuenta: no la anularon ni la reemplazaron, y no es una anulación.
     effective: bool = True
     corrected_by: uuid.UUID | None = None
@@ -145,3 +154,77 @@ class GamePlayStatsPublic(SQLModel):
     home: TeamPlayStats
     away: TeamPlayStats
     warnings: list[str]
+
+
+# --- Carga y reloj de juego (E7.3) ----------------------------------------------------
+
+
+class ScoringLease(SQLModel, table=True):
+    """Cada permiso de carga que dio el servidor (el modelo TLA+ los numera: epoch). Se
+    guardan todos para saber si una jugada vino con un permiso que ya no es el vigente."""
+
+    __tablename__ = "scoring_lease"
+    __table_args__ = (
+        UniqueConstraint("game_id", "epoch", name="uq_scoring_lease_epoch"),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    game_id: uuid.UUID = Field(
+        foreign_key="game.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    epoch: int = Field(ge=1)
+    # Lo genera el dispositivo y lo guarda (una tablet, un navegador).
+    device_id: str = Field(min_length=1, max_length=100)
+    user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
+    expires_at: datetime
+    released: bool = False
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class GameClock(SQLModel, table=True):
+    """El reloj de juego del partido: lo arranca y lo frena quien tiene la carga."""
+
+    __tablename__ = "game_clock"
+
+    game_id: uuid.UUID = Field(
+        foreign_key="game.id", primary_key=True, ondelete="CASCADE"
+    )
+    period: int = Field(default=1, ge=1)
+    # Lo que faltaba del período en `updated_at`; si corre, sigue bajando desde ahí.
+    remaining_ms: int = Field(ge=0)
+    running: bool = False
+    updated_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class LeaseRequest(SQLModel):
+    device_id: str = Field(min_length=1, max_length=100)
+    # El administrador puede sacarle la carga a otro dispositivo (pasar la carga).
+    take_over: bool = False
+
+
+class LeasePublic(SQLModel):
+    epoch: int
+    device_id: str
+    holder_name: str | None
+    expires_at: datetime
+
+
+class GameLeasePublic(SQLModel):
+    lease: LeasePublic | None
+
+
+class GameClockUpdate(SQLModel):
+    device_id: str = Field(min_length=1, max_length=100)
+    lease_epoch: int = Field(ge=1)
+    period: int = Field(ge=1, le=20)
+    remaining_ms: int = Field(ge=0, le=20 * 60 * 1000)
+    running: bool
+
+
+class GameClockPublic(SQLModel):
+    period: int
+    remaining_ms: int
+    running: bool
+    updated_at: datetime

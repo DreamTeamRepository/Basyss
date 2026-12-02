@@ -38,7 +38,7 @@ from app.models import (
     User,
 )
 from app.models.common import get_datetime_utc
-from app.services import lineups, player_stats
+from app.services import lease, lineups, player_stats
 
 # Lo propio de cada tipo, guardado en `details`.
 _DETAILS = (
@@ -94,6 +94,9 @@ def to_public(play: Play) -> PlayPublic:
             "corrects_play_id": play.corrects_play_id,
             "order_key": play.order_key,
             "conflict": play.conflict,
+            "device_id": play.device_id,
+            "lease_epoch": play.lease_epoch,
+            "stale_lease": play.stale_lease,
             "tags": play.tags,
             "x": play.x,
             "y": play.y,
@@ -113,6 +116,7 @@ _SERVER_FIELDS = {
     "created_at",
     "order_key",
     "conflict",
+    "stale_lease",
     "effective",
     "corrected_by",
     "after_play_id",
@@ -250,6 +254,7 @@ def create_play(
     except PlayError as e:
         raise UnprocessableError(str(e)) from e
     conflict = _check_correction(session, game, data)
+    stale = lease.check_play(session, game, actor, data.device_id, data.lease_epoch)
     home, away = lineups.sides(session, organization, tournament, game)
     _check_people(session, data, {Side.HOME: home, Side.AWAY: away})
 
@@ -272,6 +277,9 @@ def create_play(
         order_key=order_key,
         corrects_play_id=data.corrects_play_id,
         conflict=conflict,
+        device_id=data.device_id,
+        lease_epoch=data.lease_epoch,
+        stale_lease=stale,
         details=_details(data),
         tags=[t.value for t in data.tags],
         x=data.x,
