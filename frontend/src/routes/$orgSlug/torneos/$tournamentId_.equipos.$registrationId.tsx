@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { PublicService } from "@/client"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import { publicKey } from "@/components/Public/queries"
+import ShotMap from "@/components/Public/ShotMap"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export const Route = createFileRoute(
@@ -28,6 +29,21 @@ function PublicTeamPage() {
           },
         })
       ).data,
+  })
+  const path = {
+    org_slug: orgSlug,
+    tournament_id: tournamentId,
+    registration_id: registrationId,
+  }
+  const advanced = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "advanced", registrationId],
+    queryFn: async () =>
+      (await PublicService.readPublicTeamAdvanced({ path })).data,
+  })
+  const shots = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "shots", registrationId],
+    queryFn: async () =>
+      (await PublicService.readPublicTeamShots({ path })).data,
   })
   if (isPending) return <Skeleton className="h-48 w-full" />
   if (!data) return null
@@ -71,6 +87,43 @@ function PublicTeamPage() {
           ))}
         </ul>
       </section>
+      {advanced.data && (
+        <section
+          aria-label="Estadísticas avanzadas"
+          className="flex flex-col gap-2"
+        >
+          <h2 className="text-lg font-semibold">Estadísticas avanzadas</h2>
+          <p className="text-sm text-muted-foreground">
+            De {advanced.data.games}{" "}
+            {advanced.data.games === 1
+              ? "partido cargado"
+              : "partidos cargados"}{" "}
+            jugada a jugada: {advanced.data.possessions} posesiones
+            {advanced.data.efficiency !== null &&
+              ` · ${advanced.data.efficiency} puntos cada 100 posesiones`}
+          </p>
+          <ul
+            aria-label="Quintetos"
+            className="flex flex-col divide-y rounded-lg border bg-card text-sm"
+          >
+            {advanced.data.lineups.map((lineup) => (
+              <li
+                key={lineup.players.join()}
+                className="flex justify-between gap-3 px-3 py-2"
+              >
+                <span className="min-w-0">{lineup.players.join(", ")}</span>
+                <span className="shrink-0 tabular">
+                  {lineup.minutes} min ·{" "}
+                  {lineup.plus_minus > 0
+                    ? `+${lineup.plus_minus}`
+                    : lineup.plus_minus}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ShotMap shots={shots.data ?? []} label={data.name} />
       <section aria-label="Partidos del equipo" className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Partidos</h2>
         <ul className="rounded-lg border bg-card">
