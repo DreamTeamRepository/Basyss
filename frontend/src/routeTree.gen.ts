@@ -32,6 +32,7 @@ import { Route as LayoutOrgSlugAdminEquiposRouteImport } from './routes/_layout/
 import { Route as LayoutOrgSlugAdminMiembrosRouteImport } from './routes/_layout/$orgSlug/admin/miembros'
 import { Route as LayoutOrgSlugAdminSedesRouteImport } from './routes/_layout/$orgSlug/admin/sedes'
 import { Route as LayoutOrgSlugAdminTemporadasRouteImport } from './routes/_layout/$orgSlug/admin/temporadas'
+import { Route as MesaOrgSlugTournamentIdGameIdRouteImport } from './routes/mesa.$orgSlug.$tournamentId.$gameId'
 import { Route as OrgSlugTorneosTournamentIdPartidosGameIdRouteImport } from './routes/$orgSlug/torneos/$tournamentId_.partidos.$gameId'
 import { Route as LayoutOrgSlugAdminPersonasIndexRouteImport } from './routes/_layout/$orgSlug/admin/personas/index'
 import { Route as LayoutOrgSlugAdminPersonasPersonIdRouteImport } from './routes/_layout/$orgSlug/admin/personas/$personId'
@@ -165,6 +166,12 @@ const LayoutOrgSlugAdminTemporadasRoute =
     path: '/temporadas',
     getParentRoute: () => LayoutOrgSlugAdminRoute,
   } as any)
+const MesaOrgSlugTournamentIdGameIdRoute =
+  MesaOrgSlugTournamentIdGameIdRouteImport.update({
+    id: '/mesa/$orgSlug/$tournamentId/$gameId',
+    path: '/mesa/$orgSlug/$tournamentId/$gameId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OrgSlugTorneosTournamentIdPartidosGameIdRoute =
   OrgSlugTorneosTournamentIdPartidosGameIdRouteImport.update({
     id: '/torneos/$tournamentId_/partidos/$gameId',
@@ -254,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/admin/miembros': typeof LayoutOrgSlugAdminMiembrosRoute
   '/$orgSlug/admin/sedes': typeof LayoutOrgSlugAdminSedesRoute
   '/$orgSlug/admin/temporadas': typeof LayoutOrgSlugAdminTemporadasRoute
+  '/mesa/$orgSlug/$tournamentId/$gameId': typeof MesaOrgSlugTournamentIdGameIdRoute
   '/$orgSlug/admin/': typeof LayoutOrgSlugAdminIndexRoute
   '/$orgSlug/torneos/$tournamentId/partidos/$gameId': typeof OrgSlugTorneosTournamentIdPartidosGameIdRoute
   '/$orgSlug/admin/personas/$personId': typeof LayoutOrgSlugAdminPersonasPersonIdRoute
@@ -286,6 +294,7 @@ export interface FileRoutesByTo {
   '/$orgSlug/admin/miembros': typeof LayoutOrgSlugAdminMiembrosRoute
   '/$orgSlug/admin/sedes': typeof LayoutOrgSlugAdminSedesRoute
   '/$orgSlug/admin/temporadas': typeof LayoutOrgSlugAdminTemporadasRoute
+  '/mesa/$orgSlug/$tournamentId/$gameId': typeof MesaOrgSlugTournamentIdGameIdRoute
   '/$orgSlug/admin': typeof LayoutOrgSlugAdminIndexRoute
   '/$orgSlug/torneos/$tournamentId/partidos/$gameId': typeof OrgSlugTorneosTournamentIdPartidosGameIdRoute
   '/$orgSlug/admin/personas/$personId': typeof LayoutOrgSlugAdminPersonasPersonIdRoute
@@ -322,6 +331,7 @@ export interface FileRoutesById {
   '/_layout/$orgSlug/admin/miembros': typeof LayoutOrgSlugAdminMiembrosRoute
   '/_layout/$orgSlug/admin/sedes': typeof LayoutOrgSlugAdminSedesRoute
   '/_layout/$orgSlug/admin/temporadas': typeof LayoutOrgSlugAdminTemporadasRoute
+  '/mesa/$orgSlug/$tournamentId/$gameId': typeof MesaOrgSlugTournamentIdGameIdRoute
   '/_layout/$orgSlug/admin/': typeof LayoutOrgSlugAdminIndexRoute
   '/$orgSlug/torneos/$tournamentId_/partidos/$gameId': typeof OrgSlugTorneosTournamentIdPartidosGameIdRoute
   '/_layout/$orgSlug/admin/personas/$personId': typeof LayoutOrgSlugAdminPersonasPersonIdRoute
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/admin/miembros'
     | '/$orgSlug/admin/sedes'
     | '/$orgSlug/admin/temporadas'
+    | '/mesa/$orgSlug/$tournamentId/$gameId'
     | '/$orgSlug/admin/'
     | '/$orgSlug/torneos/$tournamentId/partidos/$gameId'
     | '/$orgSlug/admin/personas/$personId'
@@ -391,6 +402,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/admin/miembros'
     | '/$orgSlug/admin/sedes'
     | '/$orgSlug/admin/temporadas'
+    | '/mesa/$orgSlug/$tournamentId/$gameId'
     | '/$orgSlug/admin'
     | '/$orgSlug/torneos/$tournamentId/partidos/$gameId'
     | '/$orgSlug/admin/personas/$personId'
@@ -426,6 +438,7 @@ export interface FileRouteTypes {
     | '/_layout/$orgSlug/admin/miembros'
     | '/_layout/$orgSlug/admin/sedes'
     | '/_layout/$orgSlug/admin/temporadas'
+    | '/mesa/$orgSlug/$tournamentId/$gameId'
     | '/_layout/$orgSlug/admin/'
     | '/$orgSlug/torneos/$tournamentId_/partidos/$gameId'
     | '/_layout/$orgSlug/admin/personas/$personId'
@@ -447,6 +460,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  MesaOrgSlugTournamentIdGameIdRoute: typeof MesaOrgSlugTournamentIdGameIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -611,6 +625,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$orgSlug/admin/temporadas'
       preLoaderRoute: typeof LayoutOrgSlugAdminTemporadasRouteImport
       parentRoute: typeof LayoutOrgSlugAdminRoute
+    }
+    '/mesa/$orgSlug/$tournamentId/$gameId': {
+      id: '/mesa/$orgSlug/$tournamentId/$gameId'
+      path: '/mesa/$orgSlug/$tournamentId/$gameId'
+      fullPath: '/mesa/$orgSlug/$tournamentId/$gameId'
+      preLoaderRoute: typeof MesaOrgSlugTournamentIdGameIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/$orgSlug/torneos/$tournamentId_/partidos/$gameId': {
       id: '/$orgSlug/torneos/$tournamentId_/partidos/$gameId'
@@ -814,6 +835,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  MesaOrgSlugTournamentIdGameIdRoute: MesaOrgSlugTournamentIdGameIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -250,7 +250,11 @@ test.describe("Como planillera", () => {
       "19:00Tiro y Gimnasia vs. RN19",
     )
     await expect(saturday.getByRole("listitem")).toContainText("Planillero")
-    await saturday.getByRole("link").click()
+    // El link del partido lleva al fixture; el de la mesa (E7.5), a cargarlo.
+    await expect(
+      saturday.getByRole("link", { name: /^Mesa de / }),
+    ).toBeVisible()
+    await saturday.getByRole("link").filter({ hasNotText: "Mesa" }).click()
     await expect(page).toHaveURL(/\/fixture$/)
   })
 })
