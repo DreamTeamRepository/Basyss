@@ -242,6 +242,9 @@ class MatchupSidePublic(SQLModel):
     from_result: MatchupResult | None
     # "Maxikiosco Tato", "1° de Fase regular", "Ganador del cruce 1" o "A definir".
     label: str
+    # La inscripción del equipo, cuando ya se sabe (E4.5): cupo con equipo, posición de
+    # un cuadro que terminó o ganador/perdedor de un cruce definido.
+    registration_id: uuid.UUID | None = None
 
 
 class MatchupPublic(SQLModel):

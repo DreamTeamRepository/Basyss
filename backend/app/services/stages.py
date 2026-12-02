@@ -27,6 +27,8 @@ from sqlmodel import Session, col, func, select
 from app.domain.knockout import THIRD_PLACE_MIN_SLOTS, Reseeding
 from app.errors import ConflictError, NotFoundError, UnprocessableError
 from app.models import (
+    Game,
+    GameStatus,
     Group,
     GroupCreate,
     GroupFormat,
@@ -40,6 +42,7 @@ from app.models import (
     SlotsCreate,
     Stage,
     StagePublic,
+    StandingRow,
     Team,
     Tournament,
     get_datetime_utc,
@@ -69,6 +72,9 @@ class TournamentFormat:
     slots: dict[uuid.UUID, list[GroupSlot]]
     teams: dict[uuid.UUID, Team]
     with_fixture: set[uuid.UUID]
+    # Cupos de posición ya resueltos (E4.5): el cuadro de origen terminó y la tabla dice
+    # qué equipo quedó en esa posición. Cupo -> inscripción.
+    resolved: dict[uuid.UUID, uuid.UUID] = field(default_factory=dict)
     stage_by_id: dict[uuid.UUID, Stage] = field(init=False)
     group_by_id: dict[uuid.UUID, Group] = field(init=False)
     groups_by_stage: dict[uuid.UUID, list[Group]] = field(init=False)
@@ -87,9 +93,21 @@ class TournamentFormat:
             return self.stage_by_id[group.stage_id].name
         return group.name
 
+    def registration_of(self, slot: GroupSlot) -> uuid.UUID | None:
+        """El equipo del cupo: el inscripto, o el que quedó en esa posición del cuadro de
+        origen si ya terminó (E4.5)."""
+        return slot.registration_id or self.resolved.get(slot.id)
+
+    def slot_registrations(self, group: Group) -> dict[uuid.UUID, uuid.UUID | None]:
+        return {slot.id: self.registration_of(slot) for slot in self.slots[group.id]}
+
+    def slot_seeds(self, group: Group) -> dict[uuid.UUID, int]:
+        return {slot.id: slot.seed for slot in self.slots[group.id]}
+
     def slot_label(self, slot: GroupSlot) -> str:
-        if slot.registration_id is not None:
-            return self.teams[slot.registration_id].name
+        registration = self.registration_of(slot)
+        if registration is not None:
+            return self.teams[registration].name
         assert slot.source_group_id is not None
         source = self.group_by_id[slot.source_group_id]
         return f"{slot.source_position}° de {self.source_name(source)}"
@@ -98,11 +116,8 @@ class TournamentFormat:
         return {slot.id: self.slot_label(slot) for slot in self.slots[group.id]}
 
     def slot_public(self, slot: GroupSlot) -> GroupSlotPublic:
-        team = (
-            self.teams[slot.registration_id]
-            if slot.registration_id is not None
-            else None
-        )
+        registration = self.registration_of(slot)
+        team = self.teams[registration] if registration is not None else None
         return GroupSlotPublic(
             id=slot.id,
             group_id=slot.group_id,
@@ -186,7 +201,69 @@ def load_format(session: Session, tournament: Tournament) -> TournamentFormat:
         with_fixture=fixtures.groups_with_fixture(
             session, [group.id for group in groups]
         ),
+        resolved=_resolve_positions(session, groups, slots),
     )
+
+
+def _finished_round_robin_groups(
+    session: Session, groups: list[Group]
+) -> set[uuid.UUID]:
+    """Los cuadros todos contra todos con fixture y todos sus partidos terminados."""
+    ids = [g.id for g in groups if g.format == GroupFormat.ROUND_ROBIN]
+    if not ids:
+        return set()
+    rows = session.exec(
+        select(
+            Game.group_id,
+            func.count(),
+            func.count().filter(
+                col(Game.status).in_([GameStatus.FINAL, GameStatus.CLOSED])
+            ),
+        )
+        .where(col(Game.group_id).in_(ids))
+        .group_by(col(Game.group_id))
+    ).all()
+    return {group_id for group_id, total, done in rows if total and total == done}
+
+
+def _resolve_positions(
+    session: Session,
+    groups: list[Group],
+    slots: dict[uuid.UUID, list[GroupSlot]],
+) -> dict[uuid.UUID, uuid.UUID]:
+    """E4.5: los cupos "posición N del cuadro X" cuyo cuadro de origen (todos contra
+    todos) ya terminó, con el equipo que quedó en esa posición según su tabla guardada."""
+    finished = _finished_round_robin_groups(session, groups)
+    if not finished:
+        return {}
+    position_slot: dict[tuple[uuid.UUID, int], uuid.UUID] = {
+        (row.group_id, row.position): row.slot_id
+        for row in session.exec(
+            select(StandingRow).where(col(StandingRow.group_id).in_(finished))
+        ).all()
+    }
+    slot_by_id = {
+        slot.id: slot for group_slots in slots.values() for slot in group_slots
+    }
+    resolved: dict[uuid.UUID, uuid.UUID] = {}
+
+    def team(slot: GroupSlot, seen: frozenset[uuid.UUID]) -> uuid.UUID | None:
+        if slot.registration_id is not None:
+            return slot.registration_id
+        if slot.id in seen or slot.source_group_id not in finished:
+            return None
+        assert slot.source_position is not None
+        source_slot = position_slot.get((slot.source_group_id, slot.source_position))
+        if source_slot is None or source_slot not in slot_by_id:
+            return None
+        return team(slot_by_id[source_slot], seen | {slot.id})
+
+    for slot in slot_by_id.values():
+        if slot.source_group_id is not None:
+            registration = team(slot, frozenset())
+            if registration is not None:
+                resolved[slot.id] = registration
+    return resolved
 
 
 def list_stages(

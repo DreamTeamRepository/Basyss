@@ -206,6 +206,7 @@ def test_best_vs_worst_leaves_the_semis_to_be_defined(liga: Liga) -> None:
                 "from_matchup_id": None,
                 "from_result": None,
                 "label": "A definir",
+                "registration_id": None,
             }
     assert bracket(rounds)[2] == (
         "Final",

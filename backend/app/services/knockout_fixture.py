@@ -22,6 +22,7 @@ from collections.abc import Mapping
 
 from sqlmodel import Session, col, select
 
+from app.domain.knockout import THIRD_PLACE as THIRD_PLACE_NAME
 from app.domain.knockout import (
     THIRD_PLACE_MIN_SLOTS,
     FromMatchup,
@@ -30,14 +31,18 @@ from app.domain.knockout import (
     Side,
     build_knockout,
     if_needed,
+    reseed_next_round,
     top_side_hosts,
 )
+from app.domain.results import Side as ResultSide
+from app.domain.results import stored_result
 from app.errors import ConflictError
 from app.models import (
     FixturePublic,
     Game,
     GamePublic,
     GameReferee,
+    GameStatus,
     Group,
     GroupFormat,
     GroupSlot,
@@ -192,12 +197,19 @@ def generate(
 
 
 def fixture_public(
-    session: Session, group: Group, slot_labels: Mapping[uuid.UUID, str]
+    session: Session,
+    group: Group,
+    slot_labels: Mapping[uuid.UUID, str],
+    slot_registrations: Mapping[uuid.UUID, uuid.UUID | None] | None = None,
+    *,
+    seeds: Mapping[uuid.UUID, int] | None = None,
+    team_names: Mapping[uuid.UUID, str] | None = None,
 ) -> FixturePublic:
     """El fixture de un cuadro de eliminación: el de `fixtures.fixture_public` con la
     localía de cada partido de la serie, los partidos que se juegan solo si hacen falta y
     los cupos que pasan directo la primera ronda."""
-    fixture = fixtures.fixture_public(session, group, slot_labels)
+    registrations = slot_registrations or {}
+    fixture = fixtures.fixture_public(session, group, slot_labels, registrations)
     if not fixture.rounds:
         return fixture
 
@@ -233,8 +245,104 @@ def fixture_public(
             from_matchup_id=None,
             from_result=None,
             label=slot_labels.get(slot.id, fixtures.TO_BE_DEFINED),
+            registration_id=registrations.get(slot.id),
         )
         for slot in _slots(session, group)
         if slot.id not in playing
     ]
+    _advance(fixture, group, seeds or {}, team_names or {})
     return fixture
+
+
+def _winner_side(game: GamePublic) -> MatchupSidePublic | None:
+    """El lado (como se muestra) que ganó un partido terminado, o None."""
+    if (
+        game.status not in (GameStatus.FINAL, GameStatus.CLOSED)
+        or game.outcome is None
+        or game.home_score is None
+        or game.away_score is None
+    ):
+        return None
+    result = stored_result(
+        game.home_score, game.away_score, game.outcome, game.loser_side
+    )
+    return game.home if result.winner == ResultSide.HOME else game.away
+
+
+def _advance(
+    fixture: FixturePublic,
+    group: Group,
+    seeds: Mapping[uuid.UUID, int],
+    team_names: Mapping[uuid.UUID, str],
+) -> None:
+    """E4.5: completa los lados de la llave con los resultados. Un cruce se define cuando
+    un lado llega a las victorias necesarias de la serie; su ganador y su perdedor pasan a
+    los cruces que los esperan. Con reacomodo mejor contra peor, los cruces de una ronda
+    intermedia se arman cuando se definió toda la ronda anterior. Los lados son los mismos
+    objetos en el cruce y en sus partidos, así que completarlos completa los dos."""
+    wins_needed = group.best_of // 2 + 1
+    decided: dict[uuid.UUID, tuple[MatchupSidePublic, MatchupSidePublic]] = {}
+
+    def fill(side: MatchupSidePublic, source: MatchupSidePublic) -> None:
+        side.registration_id = source.registration_id
+        side.slot_id = side.slot_id or source.slot_id
+        if source.registration_id is not None:
+            side.label = team_names.get(source.registration_id, source.label)
+
+    standing = [*fixture.rounds[0].byes]  # Los que pasan directo la primera ronda.
+    for round_ in fixture.rounds:
+        empty = [
+            m
+            for m in round_.matchups
+            if m.home.slot_id is None
+            and m.home.from_matchup_id is None
+            and m.away.slot_id is None
+            and m.away.from_matchup_id is None
+        ]
+        if empty and len(standing) == 2 * len(empty):
+            by_seed = {
+                seeds[s.slot_id]: s
+                for s in standing
+                if s.slot_id is not None and s.slot_id in seeds
+            }
+            if len(by_seed) == len(standing):
+                pairs = reseed_next_round(list(by_seed))
+                for matchup, (top, bottom) in zip(empty, pairs, strict=True):
+                    fill(matchup.home, by_seed[top])
+                    fill(matchup.away, by_seed[bottom])
+        next_standing: list[MatchupSidePublic] = []
+        for matchup in round_.matchups:
+            for side in (matchup.home, matchup.away):
+                if side.from_matchup_id in decided and side.registration_id is None:
+                    winner, loser = decided[side.from_matchup_id]
+                    fill(
+                        side,
+                        winner if side.from_result == MatchupResult.WINNER else loser,
+                    )
+            if (
+                matchup.home.registration_id is None
+                or matchup.away.registration_id is None
+            ):
+                continue
+            wins = {id(matchup.home): 0, id(matchup.away): 0}
+            for game in round_.games:
+                if game.matchup_id != matchup.id:
+                    continue
+                winner_side = _winner_side(game)
+                if winner_side is not None and id(winner_side) in wins:
+                    wins[id(winner_side)] += 1
+            if wins[id(matchup.home)] >= wins_needed:
+                decided[matchup.id] = (matchup.home, matchup.away)
+            elif wins[id(matchup.away)] >= wins_needed:
+                decided[matchup.id] = (matchup.away, matchup.home)
+            if matchup.id in decided:
+                next_standing.append(decided[matchup.id][0])
+        if round_.name != THIRD_PLACE_NAME:
+            standing = (
+                next_standing
+                if round_ is not fixture.rounds[0]
+                else [
+                    *standing,
+                    *next_standing,
+                ]
+            )

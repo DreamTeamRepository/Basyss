@@ -84,3 +84,19 @@ actualiza este archivo.
   `head_to_head_points_for`, `diff`, `points_for`, `draw`); la API suma `criterion_name` para mostrar. Migración
   `6e49cef91629` (las filas viejas quedan en `points` hasta reconstruirlas). `STANDINGS_VERSION` pasa a 2.
 - Pantalla: la columna "Desempate" de la tabla muestra el criterio de las posiciones empatadas en puntos.
+
+## Avance automático (E4.5)
+
+- Todo se calcula **al leer** (ADR 0002), no se guarda:
+  - `services/stages.load_format` resuelve los cupos "posición N del cuadro X" cuando el cuadro de origen (todos
+    contra todos) tiene todos sus partidos finalizados o cerrados, con su tabla guardada (`TournamentFormat.resolved`,
+    `registration_of`). La etiqueta y el equipo del cupo pasan a ser los del equipo, también en el Formato.
+  - `knockout_fixture._advance` completa la llave: un cruce se define cuando un lado llega a `best_of // 2 + 1`
+    victorias; su ganador y su perdedor pasan a los cruces que los esperan (final y tercer puesto). Con reacomodo mejor
+    contra peor, los cruces de una ronda intermedia se arman con `reseed_next_round` cuando se definió toda la ronda
+    anterior (contando los que pasaron directo).
+- `MatchupSidePublic.registration_id`: el equipo del lado cuando ya se sabe.
+- Un partido sin sus dos equipos no se pone en juego ni recibe resultado (409, `schedule.ensure_teams_known`).
+- Los cuadros de eliminación no alimentan posiciones de otros cuadros (no hace falta para la Liga Empresarial).
+- Si se reabre o corrige un partido del cuadro de origen, los cupos vuelven a "posición N" hasta que termine de nuevo;
+  si los partidos de la fase siguiente ya se jugaron, quedan con sus resultados. **A revisar** si conviene bloquear eso.

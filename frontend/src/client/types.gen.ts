@@ -889,6 +889,10 @@ export type MatchupSidePublic = {
      * Label
      */
     label: string;
+    /**
+     * Registration Id
+     */
+    registration_id?: string | null;
 };
 
 /**
