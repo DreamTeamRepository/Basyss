@@ -9,6 +9,8 @@ Por ahora todas las rutas tienen la vista previa general de Basyss. Las páginas
 organizaciones que no son públicas (ADR 0003).
 """
 
+import contextlib
+import uuid
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
@@ -60,13 +62,69 @@ def is_page(path: str) -> bool:
 
 
 def preview_for(path: str) -> Preview:
+    """La vista previa de la página: la de la organización, el torneo o el partido si son
+    públicos (#47 y E5.6); si no, la general (sin revelar qué organizaciones existen)."""
     base = settings.FRONTEND_HOST.rstrip("/")
+    title, description = (
+        f"{settings.PROJECT_NAME}: fixture, tabla y resultados",
+        "Torneos de básquet de tu liga, para seguir y compartir.",
+    )
+    with contextlib.suppress(Exception):
+        title, description = _public_preview(path) or (title, description)
     return Preview(
-        title=f"{settings.PROJECT_NAME}: fixture, tabla y resultados",
-        description="Torneos de básquet de tu liga, para seguir y compartir.",
+        title=title,
+        description=description,
         url=f"{base}{path}",
         image=f"{base}{IMAGE_PATH}",
     )
+
+
+def _public_preview(path: str) -> tuple[str, str] | None:
+    from sqlmodel import Session, select
+
+    from app.core.db import engine
+    from app.models import Feature, Organization, Plan
+    from app.services import schedule, tournaments
+
+    parts = [p for p in path.split("/") if p]
+    if not parts:
+        return None
+    with Session(engine) as session:
+        org = session.exec(
+            select(Organization).where(Organization.slug == parts[0])
+        ).first()
+        plan = session.get(Plan, org.plan_id) if org else None
+        if (
+            not org
+            or not plan
+            or not org.is_active
+            or Feature.PUBLIC_SITE not in plan.features
+        ):
+            return None
+        if len(parts) < 3 or parts[1] != "torneos":
+            return org.name, f"Torneos, fixture y tablas de {org.name}."
+        tournament = tournaments.get_tournament(session, org, uuid.UUID(parts[2]))
+        if len(parts) >= 5 and parts[3] == "partidos":
+            game_id = uuid.UUID(parts[4])
+            game = next(
+                g
+                for g in schedule.tournament_games(session, org, tournament.id)
+                if g.id == game_id
+            )
+            played = game.home_score is not None and game.away_score is not None
+            title = (
+                f"{game.home.label} {game.home_score} - {game.away_score} {game.away.label}"
+                if played
+                else f"{game.home.label} vs. {game.away.label}"
+            )
+            return (
+                f"{title} · {tournament.name}",
+                f"{game.group_name} · {game.round_name} · {org.name}",
+            )
+        return (
+            f"{tournament.name} · {org.name}",
+            "Fixture, tabla de posiciones y resultados.",
+        )
 
 
 def render(index_html: str, preview: Preview) -> str:
