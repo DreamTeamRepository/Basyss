@@ -128,8 +128,9 @@ caso resuelto a mano.
 
 La organización piloto en producción con lo que ya hay.
 
-- Droplet de DigitalOcean, Docker Compose y Traefik, en el subdominio de phyros.net (ADR 0007).
-- Imágenes construidas en GitHub Actions (no hace falta Docker local), deploy con `deploy-docker-compose.yml`.
+- En el droplet de CharyssBackend, con Docker Compose detrás de su Nginx, en `basyss.phyros.net` (ADR 0007 y 0010).
+- Imágenes construidas en GitHub Actions y publicadas en GHCR (no hace falta Docker local), deploy por SSH con
+  `deploy.yml`. Detalle en `deployment.md`.
 - Backups diarios de Postgres, Spaces para los archivos, secretos fuera del repo.
 - Vista previa para WhatsApp (Open Graph) en las páginas públicas.
 

@@ -1,4 +1,4 @@
-# BasquetApp
+# Basyss
 
 Seguimiento y estadísticas de torneos de básquet: cada organización arma sus torneos, la mesa de control carga los
 partidos y el público consulta resultados, planillas, tablas y líderes. Las reglas de juego y de clasificación siguen
@@ -252,7 +252,7 @@ organización (por ejemplo, delegado y jugador) y en varias organizaciones.
 _Evitar_: pertenencia, acceso
 
 **Administrador de la plataforma**:
-Quien gestiona las organizaciones de BasquetApp, por encima de todas ellas.
+Quien gestiona las organizaciones de Basyss, por encima de todas ellas.
 _Evitar_: superusuario, root
 
 **Administrador**:

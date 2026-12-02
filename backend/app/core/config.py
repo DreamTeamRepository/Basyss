@@ -53,9 +53,39 @@ class Settings(BaseSettings):
 
     INVITATION_EXPIRE_DAYS: int = 7
 
-    # Archivos subidos (fotos y escudos) en disco local; ver app/core/storage.py.
+    # Archivos subidos (fotos y escudos); ver app/core/storage.py.
+    # "local": disco, servido en MEDIA_URL (desarrollo y tests). "spaces": DigitalOcean Spaces (producción).
+    STORAGE_BACKEND: Literal["local", "spaces"] = "local"
     MEDIA_DIR: str = str(Path(__file__).resolve().parents[2] / "media")
     MEDIA_URL: str = "/media"
+    SPACES_ENDPOINT: str | None = None
+    SPACES_REGION: str | None = None
+    SPACES_BUCKET: str | None = None
+    SPACES_ACCESS_KEY: str | None = None
+    SPACES_SECRET_KEY: str | None = None
+    # URL pública de los objetos (el CDN del bucket)
+    SPACES_CDN_URL: str | None = None
+
+    @model_validator(mode="after")
+    def _require_spaces_settings(self) -> Self:
+        if self.STORAGE_BACKEND == "spaces":
+            missing = [
+                name
+                for name in (
+                    "SPACES_ENDPOINT",
+                    "SPACES_REGION",
+                    "SPACES_BUCKET",
+                    "SPACES_ACCESS_KEY",
+                    "SPACES_SECRET_KEY",
+                    "SPACES_CDN_URL",
+                )
+                if not getattr(self, name)
+            ]
+            if missing:
+                raise ValueError(
+                    f"STORAGE_BACKEND=spaces necesita {', '.join(missing)}"
+                )
+        return self
 
     SMTP_TLS: bool = True
     SMTP_SSL: bool = False

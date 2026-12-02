@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useEmailsEnabled } from "@/hooks/usePublicSettings"
 import { handleError } from "@/utils"
 
 const formSchema = z.object({
@@ -42,13 +43,14 @@ export const Route = createFileRoute("/recover-password")({
   head: () => ({
     meta: [
       {
-        title: "Recuperar contraseña · BasquetApp",
+        title: "Recuperar contraseña · Basyss",
       },
     ],
   }),
 })
 
 function RecoverPassword() {
+  const emailsEnabled = useEmailsEnabled()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -75,6 +77,25 @@ function RecoverPassword() {
   const onSubmit = async (data: FormData) => {
     if (mutation.isPending) return
     mutation.mutate(data)
+  }
+
+  if (emailsEnabled === false) {
+    return (
+      <AuthLayout>
+        <div className="flex flex-col gap-6 text-center">
+          <h1 className="text-2xl font-bold">Recuperá tu contraseña</h1>
+          <p className="text-muted-foreground">
+            Por ahora la contraseña no se recupera por email: pedile a un
+            administrador de la plataforma que te la cambie.
+          </p>
+          <div className="text-sm">
+            <RouterLink to="/login" className="underline underline-offset-4">
+              Volver a ingresar
+            </RouterLink>
+          </div>
+        </div>
+      </AuthLayout>
+    )
   }
 
   return (

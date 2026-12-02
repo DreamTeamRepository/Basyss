@@ -26,3 +26,9 @@ class UnprocessableError(DomainError):
     tiene ese rol en la organización)."""
 
     status_code = 422
+
+
+class UnavailableError(DomainError):
+    """La función depende de algo que no está configurado (por ejemplo, el email)."""
+
+    status_code = 503

@@ -43,7 +43,7 @@ export const Route = createFileRoute("/invitacion")({
   head: () => ({
     meta: [
       {
-        title: "Invitación · BasquetApp",
+        title: "Invitación · Basyss",
       },
     ],
   }),

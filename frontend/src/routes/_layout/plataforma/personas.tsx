@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_layout/plataforma/personas")({
   head: () => ({
     meta: [
       {
-        title: "Personas de la plataforma · BasquetApp",
+        title: "Personas de la plataforma · Basyss",
       },
     ],
   }),

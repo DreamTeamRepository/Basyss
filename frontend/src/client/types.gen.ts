@@ -642,6 +642,38 @@ export type InvitationCreate = {
 };
 
 /**
+ * InvitationCreated
+ *
+ * La invitación recién creada. Sin email configurado, trae el link para que el
+ * administrador lo comparta (por ejemplo, por WhatsApp); con email, el link solo viaja
+ * por email y acá queda vacío.
+ */
+export type InvitationCreated = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Email
+     */
+    email: string;
+    role: OrgRole;
+    status: InvitationStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Link
+     */
+    link?: string | null;
+};
+
+/**
  * InvitationPreview
  *
  * Lo que ve quien abre el link de una invitación, antes de aceptarla.
@@ -1229,6 +1261,18 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * PublicSettings
+ *
+ * Lo que el frontend necesita saber de la configuración, sin datos sensibles.
+ */
+export type PublicSettings = {
+    /**
+     * Emails Enabled
+     */
+    emails_enabled: boolean;
 };
 
 /**
@@ -2969,6 +3013,22 @@ export type utilsTestEmailResponses = {
 
 export type utilsTestEmailResponse = utilsTestEmailResponses[keyof utilsTestEmailResponses];
 
+export type utilsReadPublicSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/utils/settings/';
+};
+
+export type utilsReadPublicSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicSettings;
+};
+
+export type utilsReadPublicSettingsResponse = utilsReadPublicSettingsResponses[keyof utilsReadPublicSettingsResponses];
+
 export type utilsHealthCheckData = {
     body?: never;
     path?: never;
@@ -3255,7 +3315,7 @@ export type orgsCreateInvitationResponses = {
     /**
      * Successful Response
      */
-    200: InvitationPublic;
+    200: InvitationCreated;
 };
 
 export type orgsCreateInvitationResponse = orgsCreateInvitationResponses[keyof orgsCreateInvitationResponses];
@@ -3724,7 +3784,7 @@ export type peopleCreateClaimInvitationResponses = {
     /**
      * Successful Response
      */
-    200: InvitationPublic;
+    200: InvitationCreated;
 };
 
 export type peopleCreateClaimInvitationResponse = peopleCreateClaimInvitationResponses[keyof peopleCreateClaimInvitationResponses];

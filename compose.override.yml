@@ -37,6 +37,9 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        # Con pytest y coverage: scripts/test.sh corre los tests dentro del contenedor
+        - DEV_DEPS=true
     # command: sleep infinity  # Infinite loop to keep container alive doing nothing
     command:
       - fastapi

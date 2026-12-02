@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_layout/$orgSlug/sedes")({
   head: () => ({
     meta: [
       {
-        title: "Sedes · BasquetApp",
+        title: "Sedes · Basyss",
       },
     ],
   }),
