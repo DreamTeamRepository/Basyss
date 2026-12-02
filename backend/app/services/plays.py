@@ -1,5 +1,6 @@
-"""Jugadas del partido (E7.1): cargarlas una sola vez, validar sus vínculos y leerlas en
-el orden en que las aceptó el servidor."""
+"""Jugadas del partido (E7.1 y E7.2): cargarlas una sola vez, validar sus vínculos,
+ordenarlas por período + reloj + clave fraccional y corregirlas con anulaciones y
+reemplazos, sin editar ni borrar nunca una jugada."""
 
 import uuid
 from typing import Any
@@ -7,9 +8,11 @@ from typing import Any
 from sqlmodel import Session, col, func, select
 
 from app.domain.game_status import Actor, GameStatus
+from app.domain.ordering import key_between, play_order
 from app.domain.plays import (
     PlayError,
     PlayFacts,
+    PlayKind,
     Side,
     check_link,
     check_play,
@@ -82,6 +85,9 @@ def to_public(play: Play) -> PlayPublic:
             "period": play.period,
             "clock_ms": play.clock_ms,
             "linked_play_id": play.linked_play_id,
+            "corrects_play_id": play.corrects_play_id,
+            "order_key": play.order_key,
+            "conflict": play.conflict,
             "tags": play.tags,
             "x": play.x,
             "y": play.y,
@@ -95,10 +101,21 @@ def _facts(play: Play) -> PlayFacts:
     return _facts_from_create(to_public(play))
 
 
+# Lo que pone el servidor: no cuenta para saber si es la misma jugada reenviada.
+_SERVER_FIELDS = {
+    "seq",
+    "created_at",
+    "order_key",
+    "conflict",
+    "effective",
+    "corrected_by",
+    "after_play_id",
+}
+
+
 def _same(play: Play, data: PlayCreate) -> bool:
-    return (
-        to_public(play).model_dump(exclude={"seq", "created_at"}) == data.model_dump()
-    )
+    mine = to_public(play).model_dump(exclude=_SERVER_FIELDS)
+    return mine == data.model_dump(exclude={"after_play_id"})
 
 
 def _check_people(
@@ -123,6 +140,55 @@ def _check_people(
         )
 
 
+def _check_correction(session: Session, game: Game, data: PlayCreate) -> bool:
+    """Valida la anulación o el reemplazo y devuelve si es un conflicto: la jugada ya
+    tenía una corrección (se acepta igual y se marca, como en el modelo TLA+)."""
+    if data.corrects_play_id is None:
+        if data.kind == PlayKind.VOID:
+            raise UnprocessableError("Una anulación lleva la jugada que anula")
+        return False
+    target = session.get(Play, data.corrects_play_id)
+    if not target or target.game_id != game.id:
+        raise UnprocessableError("La jugada que se corrige no es de este partido")
+    if target.kind == PlayKind.VOID:
+        raise UnprocessableError(
+            "Una anulación no se corrige: cargá de nuevo la jugada que corresponde"
+        )
+    return (
+        session.exec(
+            select(Play.id).where(Play.corrects_play_id == target.id).limit(1)
+        ).first()
+        is not None
+    )
+
+
+def _order_key(session: Session, game: Game, data: PlayCreate) -> str:
+    """La clave para el mismo período y el mismo instante del reloj: al final, o justo
+    después de `after_play_id` (una jugada olvidada)."""
+    keys = sorted(
+        session.exec(
+            select(Play.order_key).where(
+                Play.game_id == game.id,
+                Play.period == data.period,
+                Play.clock_ms == data.clock_ms,
+            )
+        ).all()
+    )
+    if data.after_play_id is None:
+        return key_between(keys[-1] if keys else None, None)
+    after = session.get(Play, data.after_play_id)
+    if (
+        not after
+        or after.game_id != game.id
+        or (after.period, after.clock_ms) != (data.period, data.clock_ms)
+    ):
+        raise UnprocessableError(
+            "La jugada de referencia tiene que ser del mismo período e instante del reloj"
+        )
+    following = [k for k in keys if k > after.order_key]
+    return key_between(after.order_key, following[0] if following else None)
+
+
 def create_play(
     session: Session,
     organization: Organization,
@@ -134,6 +200,10 @@ def create_play(
 ) -> tuple[Play, bool]:
     """Carga una jugada. Devuelve la jugada y si es nueva: mandar la misma de nuevo (mismo
     id y mismos datos) devuelve la que ya estaba; con otros datos, 409."""
+    if data.id.version != 7:
+        raise UnprocessableError(
+            "El id de la jugada tiene que ser un UUIDv7 generado en el dispositivo"
+        )
     existing = session.get(Play, data.id)
     if existing:
         if existing.game_id != game.id or not _same(existing, data):
@@ -161,12 +231,19 @@ def create_play(
         linked_play = session.get(Play, data.linked_play_id)
         if not linked_play or linked_play.game_id != game.id:
             raise UnprocessableError("La jugada vinculada no es de este partido")
+        if session.exec(
+            select(Play.id).where(Play.corrects_play_id == linked_play.id).limit(1)
+        ).first():
+            raise UnprocessableError(
+                "La jugada vinculada está anulada o reemplazada: vinculá la que vale"
+            )
         linked = _facts(linked_play)
     try:
         check_play(facts)
         check_link(facts, linked)
     except PlayError as e:
         raise UnprocessableError(str(e)) from e
+    conflict = _check_correction(session, game, data)
     home, away = lineups.sides(session, organization, tournament, game)
     _check_people(session, data, {Side.HOME: home, Side.AWAY: away})
 
@@ -175,6 +252,7 @@ def create_play(
     seq = session.exec(
         select(func.coalesce(func.max(Play.seq), 0)).where(Play.game_id == game.id)
     ).one()
+    order_key = _order_key(session, game, data)
     play = Play(
         id=data.id,
         game_id=game.id,
@@ -185,6 +263,9 @@ def create_play(
         period=data.period,
         clock_ms=data.clock_ms,
         linked_play_id=data.linked_play_id,
+        order_key=order_key,
+        corrects_play_id=data.corrects_play_id,
+        conflict=conflict,
         details=_details(data),
         tags=[t.value for t in data.tags],
         x=data.x,
@@ -199,14 +280,27 @@ def create_play(
 
 
 def list_plays(session: Session, game: Game) -> PlaysPublic:
-    plays = session.exec(
-        select(Play).where(Play.game_id == game.id).order_by(col(Play.seq))
-    ).all()
-    public = [to_public(p) for p in plays]
+    """Las jugadas en orden de juego, con lo que cuenta (sin las anuladas, las
+    reemplazadas ni las anulaciones) y el marcador que suman."""
+    plays = sorted(
+        session.exec(select(Play).where(Play.game_id == game.id)).all(),
+        key=lambda p: (*play_order(p.period, p.clock_ms, p.order_key), p.seq),
+    )
+    corrected_by: dict[uuid.UUID, uuid.UUID] = {}
+    for p in sorted(plays, key=lambda p: p.seq):
+        if p.corrects_play_id is not None:
+            corrected_by[p.corrects_play_id] = p.id
     score = {Side.HOME: 0, Side.AWAY: 0}
+    public = []
     for p in plays:
-        if p.side:
+        effective = p.kind != PlayKind.VOID and p.id not in corrected_by
+        if effective and p.side:
             score[Side(p.side)] += points(_facts(p))
+        public.append(
+            to_public(p).model_copy(
+                update={"effective": effective, "corrected_by": corrected_by.get(p.id)}
+            )
+        )
     return PlaysPublic(
         data=public,
         count=len(public),

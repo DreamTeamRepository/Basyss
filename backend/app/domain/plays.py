@@ -29,6 +29,8 @@ class PlayKind(StrEnum):
     SUBSTITUTION = "substitution"
     TIMEOUT = "timeout"
     STARTERS = "starters"
+    # Anulación de otra jugada (E7.2): la corrige sin borrarla.
+    VOID = "void"
 
 
 class Side(StrEnum):
@@ -64,7 +66,9 @@ class PlayTag(StrEnum):
 
 
 # Las que se cargan sin equipo (las del partido) y las que describen a otra.
-GAME_KINDS = frozenset({PlayKind.PERIOD_START, PlayKind.PERIOD_END, PlayKind.JUMP_BALL})
+GAME_KINDS = frozenset(
+    {PlayKind.PERIOD_START, PlayKind.PERIOD_END, PlayKind.JUMP_BALL, PlayKind.VOID}
+)
 LINKED_KINDS = frozenset(
     {
         PlayKind.ASSIST,
