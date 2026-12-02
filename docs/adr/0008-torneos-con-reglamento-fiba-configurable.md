@@ -39,8 +39,8 @@ ejemplo, la Liga Empresarial 2026 jugó una fase regular de 7 equipos y después
 - **Cruce** (`Matchup`): cada serie de una eliminación, con sus lados apuntando a un cupo o al ganador o perdedor de otro
   cruce ("Ganador del cruce 1"). Con reacomodo del mejor contra el peor, los lados de las rondas siguientes quedan vacíos
   hasta la etapa 4.
-- **Localía en una serie al mejor de N** (provisoria, a confirmar con las organizaciones): alternada, con el lado de
-  arriba del cruce de local en los partidos impares.
+- **Series y localía** (decididas por la liga en E3.12): los cruces se juegan a 1 partido o al mejor de 3, 5 o 7, toda
+  la llave igual. El mejor ubicado es local a un partido y, en las series, como en la NBA: 1-1-1, 2-2-1 y 2-2-1-1-1.
 - **Programación**: la hora de la organización es la de Argentina (UTC−3 fijo); los partidos se guardan en UTC. La
   duración estimada de un partido (cuartos × minutos + 45) da los avisos de superposición, que avisan pero no bloquean.
 

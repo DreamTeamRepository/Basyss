@@ -62,9 +62,15 @@ ejemplo "1° de Fase regular", hasta que ese cuadro termine.
 _Evitar_: slot, plaza, seed
 
 **Cruce**:
-Una serie entre dos lados de un cuadro de eliminación, a un partido o al mejor de N. Cada lado es un cupo o el ganador
-o el perdedor de otro cruce, por ejemplo "Ganador del cruce 1".
+Una serie entre dos lados de un cuadro de eliminación, a un partido o al mejor de 3, 5 o 7 (todos los cruces del cuadro
+igual). Cada lado es un cupo o el ganador o el perdedor de otro cruce, por ejemplo "Ganador del cruce 1". El mejor
+ubicado es local a un partido y, en una serie, como en la NBA (al mejor de 7, en el 1, el 2, el 5 y el 7).
 _Evitar_: llave (para un cruce), matchup, serie (como término del sistema)
+
+**Sorteo**:
+El orden de los cupos de un cuadro elegido al azar, sin tener en cuenta el anterior, para armar su fixture. En un cuadro
+de eliminación solo se sortea si todos sus cupos son equipos: las posiciones de otro cuadro las ordena la tabla.
+_Evitar_: random, mezcla
 
 **Reacomodo**:
 La regla que define los cruces de la ronda siguiente de un cuadro de eliminación: fija desde el principio o el mejor

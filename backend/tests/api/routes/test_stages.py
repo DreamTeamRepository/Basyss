@@ -224,7 +224,7 @@ def test_group_options_and_neutral_values(liga: Liga) -> None:
     url = liga.t(f"stages/{stage['id']}/groups")
     for body in [
         {"name": "X", "format": "knockout", "best_of": 2},
-        {"name": "X", "format": "knockout", "best_of": 11},
+        {"name": "X", "format": "knockout", "best_of": 9},
         {"name": "X", "format": "round_robin", "legs": 3},
         {"name": "X", "format": "swiss"},
         {"name": " ", "format": "round_robin"},
@@ -232,7 +232,10 @@ def test_group_options_and_neutral_values(liga: Liga) -> None:
         r = liga.call("post", url, body)
         assert r.status_code == 422, body
     r = liga.call("post", url, {"name": "X", "format": "knockout", "best_of": 4})
-    assert "cantidad impar" in r.json()["detail"][0]["msg"]
+    assert r.status_code == 422
+    assert r.json()["detail"][0]["msg"] == (
+        "Value error, Los cruces se juegan a 1 partido o al mejor de 3, 5 o 7"
+    )
 
     # El tercer puesto necesita al menos 4 cupos.
     r = liga.call("post", url, {"name": "X", "format": "knockout", "third_place": True})
@@ -281,8 +284,11 @@ def test_update_group(liga: Liga) -> None:
     updated = liga.ok("patch", url, {"format": "round_robin"})
     assert (updated["best_of"], updated["third_place"]) == (1, False)
 
-    r = liga.call("patch", url, {"best_of": 2})
-    assert r.status_code == 422
+    for best_of in (2, 9):
+        r = liga.call("patch", url, {"best_of": best_of})
+        assert r.status_code == 422
+    assert liga.ok("patch", url, {"format": "knockout", "best_of": 7})["best_of"] == 7
+    liga.ok("patch", url, {"format": "round_robin"})
 
     other = liga.group(stage, name="Otra", format="knockout")
     r = liga.call("patch", liga.t(f"groups/{other['id']}"), {"third_place": True})
@@ -598,6 +604,11 @@ def test_members_read_but_only_the_admin_writes(
             {"registration_ids": [liga.registrations[0]["id"]]},
         ),
         ("put", liga.t(f"groups/{group['id']}/slots/order"), {"slot_ids": [slot_id]}),
+        (
+            "put",
+            liga.t(f"stages/{stage['id']}/groups/order"),
+            {"group_ids": [group["id"]]},
+        ),
         ("delete", liga.t(f"groups/{group['id']}/slots/{slot_id}"), None),
         ("delete", liga.t(f"groups/{group['id']}/fixture"), None),
     ]:
@@ -644,9 +655,20 @@ def test_cross_organization_stages(client: TestClient, db: Session) -> None:
         ),
         ("delete", a.t(f"groups/{group_b['id']}/slots/{slot_b}"), None),
         ("put", a.t(f"groups/{group_b['id']}/slots/order"), {"slot_ids": [slot_b]}),
+        (
+            "put",
+            a.t(f"stages/{stage_b['id']}/groups/order"),
+            {"group_ids": [group_b["id"]]},
+        ),
     ]:
         r = a.call(method, path, body)
         assert r.status_code == 404, (method, path)
+    # Ni con una fase de A y un cuadro de B se reordena.
+    own = a.stage("Propia")
+    r = a.call(
+        "put", a.t(f"stages/{own['id']}/groups/order"), {"group_ids": [group_b["id"]]}
+    )
+    assert r.status_code == 422
 
     # Con el torneo de B por la organización de A: el torneo no existe.
     r = a.call("get", f"tournaments/{b.tournament}/stages")
@@ -697,3 +719,59 @@ def test_get_stage_and_group_services(db: Session, liga: Liga) -> None:
         service.get_stage(db, other, tournament_id, uuid.UUID(stage["id"]))
     with pytest.raises(NotFoundError):
         service.get_group(db, liga.organization, tournament_id, uuid.uuid4())
+
+
+# --- Orden de los cuadros -----------------------------------------------------------------
+
+
+def test_reorder_groups(liga: Liga) -> None:
+    stage = liga.stage("Fase regular")
+    a = liga.group(stage, name="Zona A", format="round_robin")
+    b = liga.group(stage, name="Zona B", format="round_robin")
+    c = liga.group(stage, name="Zona C", format="knockout")
+    assert [a["order"], b["order"], c["order"]] == [1, 2, 3]
+
+    url = liga.t(f"stages/{stage['id']}/groups/order")
+    reordered = liga.ok("put", url, {"group_ids": [c["id"], a["id"], b["id"]]})
+    assert [(g["name"], g["order"]) for g in reordered["groups"]] == [
+        ("Zona C", 1),
+        ("Zona A", 2),
+        ("Zona B", 3),
+    ]
+    assert [g["name"] for g in liga.stages()[0]["groups"]] == [
+        "Zona C",
+        "Zona A",
+        "Zona B",
+    ]
+    for group_ids in ([a["id"], b["id"]], [a["id"], a["id"], b["id"]]):
+        r = liga.call("put", url, {"group_ids": group_ids})
+        assert r.status_code == 422
+        assert r.json()["detail"] == (
+            "Mandá todos los cuadros de la fase, cada uno una vez"
+        )
+    # Un cuadro de otra fase no es de esta.
+    other = liga.stage("Otra")
+    d = liga.group(other, name="Zona D", format="round_robin")
+    r = liga.call("put", url, {"group_ids": [c["id"], a["id"], d["id"]]})
+    assert r.status_code == 422
+
+    # Uno nuevo va al final; al borrar, los demás se renumeran.
+    e = liga.group(stage, name="Zona E", format="round_robin")
+    assert e["order"] == 4
+    liga.ok("delete", liga.t(f"groups/{a['id']}"))
+    assert [(g["name"], g["order"]) for g in liga.stages()[0]["groups"]] == [
+        ("Zona C", 1),
+        ("Zona B", 2),
+        ("Zona E", 3),
+    ]
+    assert liga.stages()[1]["groups"][0]["order"] == 1
+
+    # El orden es solo cómo se muestran: se reordenan aunque tengan fixture.
+    liga.ok("post", liga.t(f"groups/{b['id']}/slots"), liga.all_registrations())
+    liga.ok("post", liga.t(f"groups/{b['id']}/fixture/round-robin"))
+    liga.ok("put", url, {"group_ids": [b["id"], c["id"], e["id"]]})
+
+    r = liga.call(
+        "put", liga.t(f"stages/{uuid.uuid4()}/groups/order"), {"group_ids": [b["id"]]}
+    )
+    assert r.status_code == 404

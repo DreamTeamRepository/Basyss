@@ -14,14 +14,16 @@ from pydantic import model_validator
 from sqlalchemy import CheckConstraint, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-from app.domain.knockout import Reseeding
+from app.domain.knockout import BEST_OF_MESSAGE, BEST_OF_OPTIONS, Reseeding
 from app.models.common import get_datetime_utc
 from app.models.competition import NamedInput
 from app.models.teams import RegistrationTeam
 
 # Cotas de los atajos: más que suficiente para un torneo amateur.
 MAX_SLOTS = 64
-MAX_BEST_OF = 9
+MAX_BEST_OF = max(BEST_OF_OPTIONS)
+# El chequeo de la base para `best_of`: "best_of IN (1, 3, 5, 7)".
+BEST_OF_CHECK = f"best_of IN ({', '.join(map(str, BEST_OF_OPTIONS))})"
 
 
 class GroupFormat(StrEnum):
@@ -52,16 +54,24 @@ class Stage(SQLModel, table=True):
 class Group(SQLModel, table=True):
     """Un cuadro de una fase. Los campos que no aplican a su formato quedan en su valor
     neutro: `legs` 1 en eliminación; `best_of` 1, `reseeding` fijo y sin tercer puesto en
-    todos contra todos."""
+    todos contra todos. Los cuadros de una fase se muestran en orden (`order`, de 1 en
+    adelante)."""
 
     # "group" es palabra reservada de SQL: la tabla va en plural.
     __tablename__ = "stage_group"
     __table_args__ = (
         UniqueConstraint("stage_id", "name", name="uq_group_name"),
-        CheckConstraint("legs IN (1, 2)", name="ck_group_legs"),
-        CheckConstraint(
-            "best_of >= 1 AND mod(best_of, 2) = 1", name="ck_group_best_of"
+        # Se chequea al confirmar: así se pueden reordenar los cuadros de una fase.
+        UniqueConstraint(
+            "stage_id",
+            "order",
+            name="uq_group_order",
+            deferrable=True,
+            initially="DEFERRED",
         ),
+        CheckConstraint("legs IN (1, 2)", name="ck_group_legs"),
+        CheckConstraint(BEST_OF_CHECK, name="ck_group_best_of"),
+        CheckConstraint('"order" >= 1', name="ck_group_order"),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -69,11 +79,12 @@ class Group(SQLModel, table=True):
         foreign_key="stage.id", nullable=False, ondelete="CASCADE", index=True
     )
     name: str = Field(max_length=100)
+    order: int
     format: GroupFormat = Field(sa_type=String(20))
     # Todos contra todos: a una o dos ruedas.
     legs: int = 1
-    # Eliminación: cada cruce al mejor de N partidos (impar), con su reacomodo y el
-    # partido por el tercer puesto opcional.
+    # Eliminación: cada cruce a 1, 3, 5 o 7 partidos (la misma serie en toda la llave),
+    # con su reacomodo y el partido por el tercer puesto opcional.
     best_of: int = 1
     reseeding: Reseeding = Field(default=Reseeding.FIXED, sa_type=String(20))
     third_place: bool = False
@@ -149,6 +160,12 @@ class StageOrder(SQLModel):
     stage_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
 
 
+class GroupOrder(SQLModel):
+    """Todos los cuadros de la fase, en el orden nuevo."""
+
+    group_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+
+
 class SlotsCreate(SQLModel):
     """Cupos para sumar al final de un cuadro, de una de dos formas:
 
@@ -187,12 +204,10 @@ class GroupOptions(SQLModel):
     """El formato de un cuadro y sus opciones."""
 
     @model_validator(mode="after")
-    def _odd_best_of(self) -> Self:
+    def _best_of_options(self) -> Self:
         best_of = getattr(self, "best_of", None)
-        if best_of is not None and best_of % 2 == 0:
-            raise ValueError(
-                "Las series se juegan al mejor de una cantidad impar de partidos"
-            )
+        if best_of is not None and best_of not in BEST_OF_OPTIONS:
+            raise ValueError(BEST_OF_MESSAGE)
         return self
 
 
@@ -242,6 +257,8 @@ class GroupPublic(SQLModel):
     id: uuid.UUID
     stage_id: uuid.UUID
     name: str
+    # Su lugar entre los cuadros de la fase, de 1 en adelante.
+    order: int
     format: GroupFormat
     legs: int
     best_of: int

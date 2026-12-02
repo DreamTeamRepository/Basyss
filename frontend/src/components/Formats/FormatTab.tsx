@@ -74,6 +74,23 @@ const StageSection = ({
     onSettled: invalidate,
   })
 
+  const reorderGroups = useMutation({
+    mutationFn: (groupIds: string[]) =>
+      StagesService.reorderGroups({
+        path: { ...path, stage_id: stage.id },
+        body: { group_ids: groupIds },
+      }),
+    onError: handleError.bind(showErrorToast),
+    onSettled: invalidate,
+  })
+
+  const moveGroup = (groupIndex: number, offset: -1 | 1) => {
+    const ids = stage.groups.map((group) => group.id)
+    const [moved] = ids.splice(groupIndex, 1)
+    ids.splice(groupIndex + offset, 0, moved)
+    reorderGroups.mutate(ids)
+  }
+
   const remove = useMutation({
     mutationFn: () =>
       StagesService.deleteStage({ path: { ...path, stage_id: stage.id } }),
@@ -189,7 +206,7 @@ const StageSection = ({
         </p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {stage.groups.map((group) => (
+          {stage.groups.map((group, groupIndex) => (
             <GroupCard
               key={group.id}
               orgSlug={orgSlug}
@@ -199,6 +216,8 @@ const StageSection = ({
               group={group}
               registrations={registrations}
               canManage={canManage}
+              onMove={(offset) => moveGroup(groupIndex, offset)}
+              moving={reorderGroups.isPending}
             />
           ))}
         </div>

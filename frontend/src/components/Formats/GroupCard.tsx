@@ -16,6 +16,7 @@ import {
   type RegistrationPublic,
   type StagePublic,
 } from "@/client"
+import { firstRoundPairs } from "@/components/Fixtures/knockout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -40,6 +41,10 @@ interface GroupCardProps {
   group: GroupPublic
   registrations: RegistrationPublic[]
   canManage: boolean
+  /** Mover el cuadro un lugar antes (-1) o después (1) en su fase; sin él, no se mueve. */
+  onMove?: (offset: -1 | 1) => void
+  /** Si se está guardando un orden nuevo de los cuadros de la fase. */
+  moving?: boolean
 }
 
 const SlotLabel = ({ slot }: { slot: GroupSlotPublic }) =>
@@ -68,6 +73,8 @@ const GroupCard = ({
   group,
   registrations,
   canManage,
+  onMove,
+  moving = false,
 }: GroupCardProps) => {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -119,6 +126,12 @@ const GroupCard = ({
 
   const details = formatDetails(group)
   const busy = reorder.isPending || removeSlot.isPending
+  const position = stage.groups.findIndex((other) => other.id === group.id)
+  // En eliminación, el orden de los cupos es la siembra: define quién cruza con quién.
+  const crossings =
+    editable && group.format === "knockout" && group.slots.length >= 2
+      ? firstRoundPairs(group.slots.length)
+      : ""
 
   return (
     <article
@@ -158,6 +171,24 @@ const GroupCard = ({
                 <Pencil aria-hidden />
                 Editar
               </DropdownMenuItem>
+              {onMove && stage.groups.length > 1 && (
+                <>
+                  <DropdownMenuItem
+                    disabled={position === 0 || moving}
+                    onSelect={() => onMove(-1)}
+                  >
+                    <ArrowUp aria-hidden />
+                    Mover antes
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={position === stage.groups.length - 1 || moving}
+                    onSelect={() => onMove(1)}
+                  >
+                    <ArrowDown aria-hidden />
+                    Mover después
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuItem
                 variant="destructive"
                 onSelect={() => setDeleting(true)}
@@ -227,6 +258,11 @@ const GroupCard = ({
               </li>
             ))}
           </ol>
+        )}
+        {crossings && (
+          <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+            El orden arma los cruces: {crossings}.
+          </p>
         )}
         {canManage && (
           <div className="mt-auto border-t px-2 py-1.5">

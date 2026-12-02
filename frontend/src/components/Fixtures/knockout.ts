@@ -60,12 +60,10 @@ const capitalize = (text: string) =>
 type BracketShape = Pick<GroupPublic, "best_of" | "reseeding" | "third_place">
 
 /**
- * Cómo va a quedar la llave, en una línea: "Semis 1-4 y 2-3, final y tercer puesto." o
- * "Cuartos 4-5 y 3-6 (el 1 y el 2 pasan directo), semis y final."
+ * Los cruces de la primera ronda por número de cupo: "1-4 y 2-3" o
+ * "4-5 y 3-6 (el 1 y el 2 pasan directo)".
  */
-export const bracketPreview = (group: BracketShape, n: number) => {
-  if (n < 2) return ""
-  const size = bracketSize(n)
+export const firstRoundPairs = (n: number) => {
   const first = firstRoundSlots(n)
   const pairs = first.flatMap((slot) =>
     slot.kind === "matchup" ? [slot.seeds.join("-")] : [],
@@ -73,11 +71,22 @@ export const bracketPreview = (group: BracketShape, n: number) => {
   const byes = first
     .flatMap((slot) => (slot.kind === "bye" ? [slot.seed] : []))
     .sort((a, b) => a - b)
-  let opening = `${capitalize(shortRoundName(size))} ${joinList(pairs)}`
-  if (byes.length === 1) opening += ` (el ${byes[0]} pasa directo)`
+  let text = joinList(pairs)
+  if (byes.length === 1) text += ` (el ${byes[0]} pasa directo)`
   if (byes.length > 1) {
-    opening += ` (${joinList(byes.map((seed) => `el ${seed}`))} pasan directo)`
+    text += ` (${joinList(byes.map((seed) => `el ${seed}`))} pasan directo)`
   }
+  return text
+}
+
+/**
+ * Cómo va a quedar la llave, en una línea: "Semis 1-4 y 2-3, final y tercer puesto." o
+ * "Cuartos 4-5 y 3-6 (el 1 y el 2 pasan directo), semis y final."
+ */
+export const bracketPreview = (group: BracketShape, n: number) => {
+  if (n < 2) return ""
+  const size = bracketSize(n)
+  const opening = `${capitalize(shortRoundName(size))} ${firstRoundPairs(n)}`
   const rest: string[] = []
   for (let current = size / 2; current >= 2; current /= 2) {
     rest.push(shortRoundName(current))

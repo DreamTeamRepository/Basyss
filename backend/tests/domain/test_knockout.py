@@ -293,7 +293,7 @@ def test_best_vs_worst_reseeds_after_an_upset() -> None:
     assert results[semis[1].number] == (3, 4)
 
 
-@pytest.mark.parametrize("best_of", [1, 3, 5])
+@pytest.mark.parametrize("best_of", [1, 3, 5, 7])
 def test_series_best_of(best_of: int) -> None:
     bracket = build_knockout(4, third_place=True, best_of=best_of)
     assert bracket.best_of == best_of
@@ -316,6 +316,7 @@ def test_best_of_three_needs_two_wins() -> None:
         (4, False, 0),
         (4, False, 2),
         (4, False, -1),
+        (4, False, 9),
         (2, True, 1),
         (3, True, 1),
     ],
@@ -355,13 +356,36 @@ def test_games_after_the_wins_needed_are_if_needed() -> None:
     ]
 
 
-def test_home_alternates_with_the_top_side_hosting_odd_games() -> None:
-    assert [top_side_hosts(game) for game in range(1, 6)] == [
-        True,
-        False,
-        True,
-        False,
-        True,
-    ]
+def hosts(best_of: int) -> list[bool]:
+    return [top_side_hosts(game, best_of) for game in range(1, best_of + 1)]
+
+
+def test_the_better_placed_side_hosts_a_single_game() -> None:
+    assert hosts(1) == [True]
+
+
+def test_best_of_three_alternates_one_one_one() -> None:
+    assert hosts(3) == [True, False, True]
+
+
+def test_best_of_five_is_two_two_one() -> None:
+    assert hosts(5) == [True, True, False, False, True]
+
+
+def test_best_of_seven_is_two_two_one_one_one() -> None:
+    assert hosts(7) == [True, True, False, False, True, False, True]
+
+
+@pytest.mark.parametrize("best_of", [1, 3, 5, 7])
+def test_the_top_side_hosts_the_majority_and_the_decider(best_of: int) -> None:
+    home = hosts(best_of)
+    assert sum(home) == best_of // 2 + 1
+    assert home[0] and home[-1]
+
+
+@pytest.mark.parametrize(
+    ("game_number", "best_of"), [(0, 1), (2, 1), (4, 3), (8, 7), (1, 9), (1, 2)]
+)
+def test_top_side_hosts_rejects_invalid_games(game_number: int, best_of: int) -> None:
     with pytest.raises(DomainError):
-        top_side_hosts(0)
+        top_side_hosts(game_number, best_of)

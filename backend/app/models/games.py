@@ -16,6 +16,7 @@ from sqlmodel import Field, SQLModel
 from app.domain.knockout import MatchupResult
 from app.domain.scheduling import MAX_INTERVAL_MINUTES, ConflictKind, to_utc
 from app.models.common import get_datetime_utc
+from app.models.stages import BEST_OF_CHECK
 
 # Árbitros de un partido: en el básquet amateur, uno a tres (FIBA usa dos o tres).
 MAX_REFEREES = 3
@@ -73,6 +74,7 @@ class Matchup(SQLModel, table=True):
         UniqueConstraint("group_id", "number", name="uq_matchup_number"),
         CheckConstraint(_side_check("home"), name="ck_matchup_home"),
         CheckConstraint(_side_check("away"), name="ck_matchup_away"),
+        CheckConstraint(BEST_OF_CHECK, name="ck_matchup_best_of"),
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)

@@ -6,6 +6,8 @@ Reglas que sostiene:
 - Los partidos se cruzan entre cupos (`home_slot_id`/`away_slot_id`), tengan o no equipo
   todavía ("5° de Fase regular"), y nacen programados, sin fecha, sede ni árbitros.
 - La fecha libre no es un partido: se calcula al leer el fixture.
+- Con `draw`, antes de armarlo se sortea el orden de los cupos (al azar, independiente
+  del anterior) y se guarda: el fixture sale de ese orden nuevo.
 - Un cuadro con fixture solo se vuelve a armar a pedido (`regenerate`), mientras ningún
   partido haya salido de programado. Si algún partido ya tiene fecha, sede, árbitros o
   planillero, además hay que confirmar que se pierden (`discard_assignments`).
@@ -76,17 +78,21 @@ def generate(
     *,
     regenerate: bool = False,
     discard_assignments: bool = False,
+    draw: bool = False,
 ) -> None:
-    """Arma (o vuelve a armar) las fechas y los partidos del cuadro."""
+    """Arma (o vuelve a armar) las fechas y los partidos del cuadro; con `draw`, después
+    de sortear el orden de sus cupos."""
     if group.format != GroupFormat.ROUND_ROBIN:
         raise ConflictError(
             f"{group.name} no es todos contra todos: su fixture se arma como llave"
         )
-    slots = session.exec(
-        select(GroupSlot)
-        .where(GroupSlot.group_id == group.id)
-        .order_by(col(GroupSlot.seed))
-    ).all()
+    slots = list(
+        session.exec(
+            select(GroupSlot)
+            .where(GroupSlot.group_id == group.id)
+            .order_by(col(GroupSlot.seed))
+        ).all()
+    )
     if len(slots) < MIN_SLOTS:
         raise ConflictError(
             f"{group.name} necesita al menos {MIN_SLOTS} cupos para armar el fixture"
@@ -105,6 +111,8 @@ def generate(
         ).all():
             session.delete(round_)
         session.flush()
+    if draw:
+        slots = fixtures.draw_slots(session, slots)
 
     for spec in round_robin(len(slots), group.legs):
         round_ = Round(group_id=group.id, number=spec.number, name=spec.name)
