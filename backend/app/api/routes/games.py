@@ -17,6 +17,7 @@ from app.models import (
     GamePublic,
     GameResultUpdate,
     GameScheduleUpdate,
+    GameStatus,
     GameStatusUpdate,
     OrgRole,
     RoundScheduleCreate,
@@ -106,6 +107,11 @@ def change_game_status(
     actor = status_service.actor_for(
         game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
     )
+    if data.status in (GameStatus.LIVE, GameStatus.FINAL) and game.status in (
+        GameStatus.SCHEDULED,
+        GameStatus.LIVE,
+    ):
+        service.ensure_teams_known(session, ctx.organization, tournament, game)
     status_service.change_status(session, game, ctx.user, actor, data.status)
     return service.game_public(session, ctx.organization, tournament, game)
 
@@ -128,6 +134,7 @@ def save_game_result(
     actor = status_service.actor_for(
         game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
     )
+    service.ensure_teams_known(session, ctx.organization, tournament, game)
     results_service.save_result(session, tournament, game, ctx.user, actor, data)
     return service.game_public(session, ctx.organization, tournament, game)
 

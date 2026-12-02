@@ -69,10 +69,15 @@ def _matchup_label(number: int, result: MatchupResult) -> str:
 
 
 def fixture_public(
-    session: Session, group: Group, slot_labels: Mapping[uuid.UUID, str]
+    session: Session,
+    group: Group,
+    slot_labels: Mapping[uuid.UUID, str],
+    slot_registrations: Mapping[uuid.UUID, uuid.UUID | None] | None = None,
 ) -> FixturePublic:
     """Las rondas del cuadro, en orden, con sus cruces y partidos y las etiquetas de cada
-    lado (`slot_labels`: la de cada cupo del cuadro)."""
+    lado (`slot_labels`: la de cada cupo del cuadro; `slot_registrations`: su equipo, si
+    ya se sabe)."""
+    registrations = slot_registrations or {}
     rounds = session.exec(
         select(Round).where(Round.group_id == group.id).order_by(col(Round.number))
     ).all()
@@ -114,6 +119,7 @@ def fixture_public(
             from_matchup_id=from_matchup_id,
             from_result=from_result,
             label=label,
+            registration_id=registrations.get(slot_id) if slot_id else None,
         )
 
     matchup_sides: dict[uuid.UUID, tuple[MatchupSidePublic, MatchupSidePublic]] = {}
