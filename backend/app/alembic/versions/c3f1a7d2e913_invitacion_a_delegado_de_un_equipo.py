@@ -1,7 +1,7 @@
 """invitación a delegado de un equipo
 
 Revision ID: c3f1a7d2e913
-Revises: 50a6e57e4ebd
+Revises: 5c924545c616
 Create Date: 2026-12-02 10:00:00.000000
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = 'c3f1a7d2e913'
-down_revision = '50a6e57e4ebd'
+down_revision = '5c924545c616'
 branch_labels = None
 depends_on = None
 
