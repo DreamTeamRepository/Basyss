@@ -39,3 +39,14 @@ Acuerdo de nombres para las tareas de la etapa 6 (#58). Complementa `docs/etapa-
   `uv run python -m app.rebuild_standings`) la reconstruye.
 - Por partido, la planilla misma; por equipo, se suma al leer (`GET .../tournaments/{id}/stats` devuelve jugadores y
   equipos). **Por organización todavía no hay endpoint**: se suma de las filas del jugador en todos sus torneos.
+
+## Valoración y MVP (E6.4)
+
+- Dominio puro `app/domain/efficiency.py`: valoración FIBA (puntos + rebotes + asistencias + robos + tapas + faltas
+  recibidas − tiros de campo errados − libres errados − pérdidas − faltas cometidas), `game_mvp` y `tournament_mvp`.
+- Desempates: partido y fecha, mayor valoración → equipo ganador → más puntos → orden alfabético. Torneo, mayor
+  valoración promedio entre los que jugaron al menos `leaders_min_games_percent` de los partidos de su equipo →
+  valoración total → puntos → orden alfabético.
+- API: `efficiency` en cada línea de la planilla y `mvp` del partido (`GET .../box-score`); en `GET .../stats`,
+  `efficiency` y `efficiency_average` por jugador, `mvp` del torneo y `round_mvps` (uno por fecha o ronda con
+  planillas; "ganador" para el desempate = el equipo con más puntos en la planilla de ese partido).
