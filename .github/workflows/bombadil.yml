@@ -1,0 +1,48 @@
+name: Bombadil
+
+# Pruebas de propiedades sobre la interfaz (ADR 0011): Bombadil usa la app al azar contra un docker compose descartable
+# y chequea bombadil/specification.ts. Es aleatorio, así que no bloquea PRs: corre lunes, miércoles y viernes de
+# madrugada y a mano. Si encuentra una violación, el job falla y deja la traza como artefacto
+# (`bombadil browser inspect <traza>` para verla).
+
+on:
+  schedule:
+    - cron: "0 6 * * 1,3,5"  # 03:00 en Argentina
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  BOMBADIL_VERSION: v0.8.0
+  BOMBADIL_SHA256: d9d1d2832cb23c874744a4f20526d2064ce8571c31f8ecd01ddf8e1c44da4814
+
+jobs:
+  bombadil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bajar Bombadil
+        run: |
+          curl -fsSL -o bombadil "https://github.com/antithesishq/bombadil/releases/download/${BOMBADIL_VERSION}/bombadil-x86_64-linux"
+          echo "${BOMBADIL_SHA256}  bombadil" | sha256sum -c -
+          chmod +x bombadil
+      - run: docker compose build backend
+      - run: docker compose down -v --remove-orphans
+      - run: docker compose run --rm backend bash scripts/prestart.sh
+      - run: docker compose up -d --wait backend
+      - name: Explorar la app
+        run: ./bombadil browser test --headless --time-limit 10m --exit-on-violation --output-path bombadil-trace http://localhost:8000 bombadil/specification.ts
+      - run: docker compose down -v --remove-orphans
+        if: always()
+      - name: Guardar la traza
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: bombadil-trace
+          path: bombadil-trace
+          retention-days: 14

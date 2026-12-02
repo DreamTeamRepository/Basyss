@@ -14,7 +14,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Mapping
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from app.domain.draw import draw_order
 from app.domain.knockout import MatchupResult
@@ -24,6 +24,7 @@ from app.models import (
     Game,
     GamePublic,
     GameReferee,
+    GameStatus,
     Group,
     GroupFormat,
     GroupSlot,
@@ -82,10 +83,15 @@ def _matchup_label(number: int, result: MatchupResult) -> str:
 
 
 def fixture_public(
-    session: Session, group: Group, slot_labels: Mapping[uuid.UUID, str]
+    session: Session,
+    group: Group,
+    slot_labels: Mapping[uuid.UUID, str],
+    slot_registrations: Mapping[uuid.UUID, uuid.UUID | None] | None = None,
 ) -> FixturePublic:
     """Las rondas del cuadro, en orden, con sus cruces y partidos y las etiquetas de cada
-    lado (`slot_labels`: la de cada cupo del cuadro)."""
+    lado (`slot_labels`: la de cada cupo del cuadro; `slot_registrations`: su equipo, si
+    ya se sabe)."""
+    registrations = slot_registrations or {}
     rounds = session.exec(
         select(Round).where(Round.group_id == group.id).order_by(col(Round.number))
     ).all()
@@ -127,6 +133,7 @@ def fixture_public(
             from_matchup_id=from_matchup_id,
             from_result=from_result,
             label=label,
+            registration_id=registrations.get(slot_id) if slot_id else None,
         )
 
     matchup_sides: dict[uuid.UUID, tuple[MatchupSidePublic, MatchupSidePublic]] = {}
@@ -182,6 +189,12 @@ def fixture_public(
                 venue_id=game.venue_id,
                 scorekeeper_user_id=game.scorekeeper_user_id,
                 referee_ids=referees[game.id],
+                home_score=game.home_score,
+                away_score=game.away_score,
+                periods=game.periods,
+                outcome=game.outcome,
+                loser_side=game.loser_side,
+                detail_level=game.detail_level,
             )
         )
 
@@ -212,10 +225,25 @@ def fixture_public(
     )
 
 
+def ensure_no_played_games(session: Session, group: Group, action: str) -> None:
+    """409 si algún partido del cuadro ya empezó o terminó: borrarlo o rearmarlo
+    perdería sus resultados. `action`: "borrar el fixture", "regenerar la llave"."""
+    played = session.exec(
+        select(func.count())
+        .select_from(Game)
+        .where(Game.group_id == group.id, Game.status != GameStatus.SCHEDULED)
+    ).one()
+    if played:
+        raise ConflictError(
+            f"No se puede {action} de {group.name}: tiene "
+            f"{'1 partido jugado' if played == 1 else f'{played} partidos jugados'}"
+        )
+
+
 def delete_fixture(session: Session, group: Group) -> None:
     """Borra todo lo generado del cuadro: rondas y, en cascada, cruces, partidos y
-    árbitros."""
-    # TODO(E4): no borrar el fixture de un cuadro con partidos jugados.
+    árbitros. No si tiene partidos jugados (409)."""
+    ensure_no_played_games(session, group, "borrar el fixture")
     # Las rondas se llevan en cascada (en la base) sus cruces y partidos.
     for round_ in session.exec(select(Round).where(Round.group_id == group.id)).all():
         session.delete(round_)

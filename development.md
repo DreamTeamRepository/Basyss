@@ -36,6 +36,9 @@ cruces reales (fechas 1 a 6 ya jugadas y la 7 en la semana en curso) y la Fase f
 `planillero@example.com`. Si ya existe no la toca; `--reset` la borra y la vuelve a crear. Necesita
 `FASTAPI_ENV=development` (está en el `.env`): no corre en producción. Detalle en `backend/app/seed_demo.py`.
 
+Si algo no cierra en una tabla de posiciones o en las estadísticas: `uv run python -m app.rebuild_standings` las
+reconstruye desde cero.
+
 En Windows:
 - Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.
 - Si `pnpm` responde "pnpm is not installed for this Node.js version", está agarrando el shim de nvm: poné primero en

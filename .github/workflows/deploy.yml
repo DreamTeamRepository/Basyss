@@ -1,7 +1,8 @@
 name: Deploy
 
-# Construye la imagen, la publica en GHCR y la deploya por SSH en el droplet compartido con CharyssBackend.
-# Corre en cada push a main y a mano (Actions -> Deploy -> Run workflow). Ver deployment.md.
+# Corre los tests, construye la imagen, la publica en GHCR y la deploya por SSH en el droplet compartido con
+# CharyssBackend. Corre en cada push a main y a mano (Actions -> Deploy -> Run workflow). Ver deployment.md.
+# GitHub no deja proteger main en este plan: lo único que frena un deploy roto son los tests de acá (ADR 0011).
 
 on:
   push:
@@ -19,7 +20,21 @@ env:
   IMAGE: ghcr.io/dreamteamrepository/basyss
 
 jobs:
+  test-backend:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/test-backend.yml
+
+  test-playwright:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: $/.github/workflows/playwright.yml
+
   build:
+    needs:
+      - test-backend
+      - test-playwright
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

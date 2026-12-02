@@ -3,6 +3,9 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/bombadil.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/upload-artifact@v7.0.2'
     '.github/workflows/deploy.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/playwright.yml':
@@ -29,6 +32,8 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'astral-sh/setup-uv@v10.3.2'
     '.github/workflows/test-docker-compose.yml':
+        - 'actions/checkout@v7.0.1'
+    '.github/workflows/tla.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/zizmor.yml':
         - 'actions/checkout@v7.0.1'
