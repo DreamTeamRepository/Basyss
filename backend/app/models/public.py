@@ -59,3 +59,35 @@ class PublicTournamentDetail(PublicTournament):
     player_stats: bool
     groups: list[PublicGroup]
     games: list[PublicGame]
+
+
+class PublicTeamPlayer(SQLModel):
+    person_id: uuid.UUID
+    # Los menores, con nombre e inicial (y nunca con foto).
+    name: str
+    jersey_number: int | None
+
+
+class PublicTeam(SQLModel):
+    registration_id: uuid.UUID
+    name: str
+    players: list[PublicTeamPlayer]
+    games: list[PublicGame]
+    points: int | None
+    player_stats: bool
+
+
+class PublicPlayer(SQLModel):
+    person_id: uuid.UUID
+    name: str
+    registration_id: uuid.UUID
+    team_name: str
+    games: int
+    points: int
+    rebounds: int
+    assists: int
+    steals: int
+    blocks: int
+    efficiency: int
+    efficiency_average: float
+    efficiency_explained: str
