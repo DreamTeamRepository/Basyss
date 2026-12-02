@@ -6,7 +6,12 @@ import type { GameRole, TournamentGamePublic } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatLongDay, groupByDay, localParts } from "@/lib/schedule"
-import { GameResultButton, GameResultText, GameWarnings } from "./GameSchedule"
+import {
+  GameResultButton,
+  GameResultText,
+  GameSheetButton,
+  GameWarnings,
+} from "./GameSchedule"
 import { myGamesQueryOptions } from "./queries"
 
 const ROLE_LABELS: Record<GameRole, string> = {
@@ -66,14 +71,21 @@ const MyGameRow = ({
           <GameResultText game={game} />
           {game.my_roles?.includes("scorekeeper") &&
             game.status !== "closed" && (
-              <GameResultButton
-                game={game}
-                label={`${game.home.label} vs. ${game.away.label}`}
-                orgSlug={orgSlug}
-                tournamentId={game.tournament_id}
-                isAdmin={false}
-                className="ml-auto"
-              />
+              <span className="ml-auto flex">
+                <GameSheetButton
+                  game={game}
+                  label={`${game.home.label} vs. ${game.away.label}`}
+                  orgSlug={orgSlug}
+                  tournamentId={game.tournament_id}
+                />
+                <GameResultButton
+                  game={game}
+                  label={`${game.home.label} vs. ${game.away.label}`}
+                  orgSlug={orgSlug}
+                  tournamentId={game.tournament_id}
+                  isAdmin={false}
+                />
+              </span>
             )}
         </div>
       )}
