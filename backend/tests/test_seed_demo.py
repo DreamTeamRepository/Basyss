@@ -107,8 +107,17 @@ def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
     tyg = get(client, admin, f"{t}/registrations/{by_team['TyG']}/roster")
     mkt = get(client, admin, f"{t}/registrations/{by_team['MKT']}/roster")
     assert isinstance(tyg, dict) and isinstance(mkt, dict)
-    assert len(tyg["data"]) == 15 and len(mkt["data"]) == 12
+    assert tyg["active_count"] == 15 and mkt["active_count"] == 12
     assert {e["jersey_number"] for e in tyg["data"]} >= {12, 47, 99}
+    # Y su DT, en el cuerpo técnico.
+    [coach] = [e for e in tyg["data"] if e["role"] != "player"]
+    assert (coach["role"], coach["first_name"], coach["last_name"]) == (
+        "head_coach",
+        'Julieta "Pochi"',
+        "Novaretto",
+    )
+    assert coach["jersey_number"] is None
+    assert len(tyg["data"]) == 16 and len(mkt["data"]) == 12
 
     # El delegado de TyG es su jugador 12 y entra con su usuario.
     guido = db.exec(select(User).where(User.email == "delegado.tyg@example.com")).one()

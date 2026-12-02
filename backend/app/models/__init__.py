@@ -123,6 +123,8 @@ from app.models.player_stats import (
     TournamentStatsPublic,
 )
 from app.models.rosters import (
+    RosterCandidate,
+    RosterCandidatesPublic,
     RosterEntriesCreate,
     RosterEntriesPublic,
     RosterEntry,
@@ -269,6 +271,8 @@ __all__ = [
     "RegistrationPublic",
     "RegistrationTeam",
     "RegistrationsPublic",
+    "RosterCandidate",
+    "RosterCandidatesPublic",
     "RosterEntriesCreate",
     "RosterEntriesPublic",
     "RosterEntry",

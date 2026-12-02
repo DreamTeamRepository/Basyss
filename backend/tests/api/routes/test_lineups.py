@@ -171,3 +171,38 @@ def test_cross_access(client: TestClient, db: Session, a: Alineacion) -> None:
         json=a.body(a.home),
     )
     assert r.status_code == 404
+
+
+def test_the_staff_does_not_play(a: Alineacion) -> None:
+    """El cuerpo técnico del plantel (E3.16) no entra en la alineación como jugador;
+    el DT sí puede ser el entrenador del partido."""
+    roster = a.liga.t(f"registrations/{a.home}/roster")
+    dt = a.liga.ok(
+        "post",
+        roster,
+        {"players": [{"person_id": a.coach["person_id"]}], "role": "head_coach"},
+    )["data"][0]
+    assistant = a.liga.ok(
+        "post",
+        f"{roster}/new-player",
+        {
+            "role": "assistant_coach",
+            "first_name": "Ana",
+            "last_name": "Asistente",
+            "birth_date": "1980-01-01",
+            "document_type": "dni",
+            "document_number": str(random.randint(10_000_000, 99_999_999)),
+        },
+    )
+    for entry in (dt, assistant):
+        body = a.body(a.home, count=5)
+        body["players"].append({"roster_entry_id": entry["id"], "jersey_number": 50})
+        r = a.save(a.home, body)
+        assert r.status_code == 422
+        assert "plantel" in r.json()["detail"]
+    # El plantel tiene 13 jugadores activos: el cuerpo técnico no cuenta.
+    assert a.liga.ok("get", roster)["active_count"] == 13
+    r = a.save(a.home, a.body(a.home, coach_person_id=dt["person_id"]))
+    assert r.status_code == 200, r.text
+    assert r.json()["home"]["coach_name"] == "Pepe Sánchez"
+    assert all(p["roster_entry_id"] != dt["id"] for p in r.json()["home"]["players"])

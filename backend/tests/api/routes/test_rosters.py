@@ -628,7 +628,7 @@ def test_leave_date_validations(client: TestClient, league: League) -> None:
         json={},
     )
     assert r.status_code == 404
-    assert r.json()["detail"] == "Ese jugador no está en el plantel"
+    assert r.json()["detail"] == "Esa persona no está en el plantel"
 
 
 def test_edit_dates(client: TestClient, league: League) -> None:

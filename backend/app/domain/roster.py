@@ -1,24 +1,83 @@
-"""Fechas de alta y de baja de un jugador en un plantel, y hasta cuándo hay altas. Es
-puro: no sabe de la base ni de HTTP.
+"""Fechas de alta y de baja de un jugador en un plantel, hasta cuándo hay altas y el
+cuerpo técnico. Es puro: no sabe de la base ni de HTTP.
 
 Cada paso de un jugador por un plantel va del día del alta (`joined_on`) al día de la
 baja (`left_on`, sin incluir) o, si sigue, sin fin. Así un jugador que se va del plantel
 el 10 de mayo puede volver a ese mismo plantel ese día. A otro equipo del mismo torneo no
 puede pasar nunca: no hay pases a mitad de torneo (lo controla el servicio).
 
-Las altas cierran el día en que empiezan los playoffs (`closes_on`: el día del primer
-partido programado de la primera fase con un cuadro de eliminación). Las bajas siguen
-abiertas siempre.
+Las altas de jugadores cierran el día en que empiezan los playoffs (`closes_on`: el día
+del primer partido programado de la primera fase con un cuadro de eliminación). Las bajas
+siguen abiertas siempre.
+
+El plantel también tiene su cuerpo técnico (E3.16): a lo sumo un DT (el entrenador
+principal) y hasta `MAX_ASSISTANT_COACHES` asistentes activos. No llevan camiseta, no
+cuentan como jugadores y se pueden cambiar siempre, también en los playoffs (un equipo
+puede cambiar de DT). La regla sin pases vale igual para ellos.
 """
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 
 from app.errors import ConflictError, UnprocessableError
 
 LEFT_BEFORE_JOINED = "La fecha de baja no puede ser anterior a la de alta"
 LEFT_IN_THE_FUTURE = "La fecha de baja no puede ser posterior a hoy"
+STAFF_WITHOUT_JERSEY = "El cuerpo técnico no lleva camiseta"
+
+# FIBA anota en la planilla un asistente además del DT; el plantel admite dos para tener
+# un reemplazo cargado.
+MAX_ASSISTANT_COACHES = 2
+
+
+class RosterRole(StrEnum):
+    """El rol de una persona en un plantel."""
+
+    PLAYER = "player"
+    HEAD_COACH = "head_coach"
+    ASSISTANT_COACH = "assistant_coach"
+
+    @property
+    def is_staff(self) -> bool:
+        """Si es del cuerpo técnico."""
+        return self is not RosterRole.PLAYER
+
+
+STAFF_ROLES = (RosterRole.HEAD_COACH, RosterRole.ASSISTANT_COACH)
+
+
+def check_jersey_allowed(role: RosterRole, jersey_number: int | None) -> None:
+    """Solo los jugadores llevan camiseta (422)."""
+    if role.is_staff and jersey_number is not None:
+        raise UnprocessableError(STAFF_WITHOUT_JERSEY)
+
+
+def check_staff_room(
+    role: RosterRole, active_roles: Collection[RosterRole], adding: int = 1
+) -> None:
+    """Hay lugar en el cuerpo técnico para `adding` personas más con ese rol (409): un
+    DT y hasta `MAX_ASSISTANT_COACHES` asistentes activos. `active_roles` son los roles
+    del cuerpo técnico activo del plantel."""
+    current = sum(1 for active in active_roles if active == role)
+    if role is RosterRole.HEAD_COACH and current + adding > 1:
+        raise ConflictError(
+            "El plantel ya tiene DT: dalo de baja antes de sumar otro"
+            if current
+            else "El plantel tiene un solo DT: elegí a una sola persona"
+        )
+    if role is RosterRole.ASSISTANT_COACH and current + adding > MAX_ASSISTANT_COACHES:
+        raise ConflictError(
+            f"El cuerpo técnico tiene hasta {MAX_ASSISTANT_COACHES} asistentes"
+            + (": da de baja a uno antes de sumar otro" if current else "")
+        )
+
+
+def closes_with_playoffs(role: RosterRole) -> bool:
+    """Si las altas con ese rol cierran cuando empiezan los playoffs: solo las de
+    jugadores. El cuerpo técnico se puede cambiar siempre."""
+    return not role.is_staff
 
 
 @dataclass(frozen=True)

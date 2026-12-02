@@ -3,7 +3,8 @@
 Reglas que sostiene este módulo (las de la alineación están en `app/domain/lineup.py`):
 - El equipo tiene que ser uno de los dos del partido (con equipos ya definidos).
 - Los jugadores salen del plantel de esa inscripción, vigentes el día del partido (el
-  día programado en la hora de Argentina; sin día, hoy).
+  día programado en la hora de Argentina; sin día, hoy). Solo entradas con el rol
+  jugador: el cuerpo técnico del plantel no juega (E3.16).
 - El entrenador es una persona de la organización con el rol entrenador.
 - La cargan el administrador, el planillero del partido y los delegados del equipo. Un
   partido cerrado solo lo toca el administrador.
@@ -17,6 +18,7 @@ from sqlmodel import Session, col, delete, select
 
 from app.domain.game_status import Actor
 from app.domain.lineup import LineupEntry, check_lineup, is_active_on
+from app.domain.roster import RosterRole
 from app.domain.ruleset import effective_ruleset
 from app.domain.scheduling import local_day
 from app.errors import ForbiddenError, NotFoundError, UnprocessableError
@@ -180,6 +182,8 @@ def save_lineup(
         for entry in session.exec(
             select(RosterEntry).where(
                 RosterEntry.registration_id == registration_id,
+                # Solo jugadores: el cuerpo técnico (E3.16) no entra en la alineación.
+                RosterEntry.role == RosterRole.PLAYER,
                 col(RosterEntry.id).in_([p.roster_entry_id for p in data.players]),
             )
         ).all()

@@ -7,10 +7,16 @@ import pytest
 from app.domain.roster import (
     LEFT_BEFORE_JOINED,
     LEFT_IN_THE_FUTURE,
+    MAX_ASSISTANT_COACHES,
+    STAFF_WITHOUT_JERSEY,
+    RosterRole,
     Stint,
+    check_jersey_allowed,
     check_joined_before,
     check_roster_open,
+    check_staff_room,
     check_stint,
+    closes_with_playoffs,
     first_overlap,
     roster_closed,
     short_date,
@@ -120,3 +126,44 @@ def test_check_joined_before() -> None:
     check_joined_before(MAY_10, MAY_20)
     with pytest.raises(ConflictError):
         check_joined_before(JUNE_1, MAY_20)
+
+
+# --- Cuerpo técnico (E3.16) ----------------------------------------------------------------
+
+
+def test_roles() -> None:
+    assert not RosterRole.PLAYER.is_staff
+    assert RosterRole.HEAD_COACH.is_staff
+    assert RosterRole.ASSISTANT_COACH.is_staff
+    # Las altas de jugadores cierran con los playoffs; el cuerpo técnico, nunca.
+    assert closes_with_playoffs(RosterRole.PLAYER)
+    assert not closes_with_playoffs(RosterRole.HEAD_COACH)
+    assert not closes_with_playoffs(RosterRole.ASSISTANT_COACH)
+
+
+def test_only_players_wear_a_jersey() -> None:
+    check_jersey_allowed(RosterRole.PLAYER, 7)
+    check_jersey_allowed(RosterRole.HEAD_COACH, None)
+    for role in (RosterRole.HEAD_COACH, RosterRole.ASSISTANT_COACH):
+        with pytest.raises(UnprocessableError, match=STAFF_WITHOUT_JERSEY):
+            check_jersey_allowed(role, 0)
+
+
+def test_staff_room() -> None:
+    head, assistant = RosterRole.HEAD_COACH, RosterRole.ASSISTANT_COACH
+    # Un DT.
+    check_staff_room(head, [])
+    check_staff_room(head, [assistant, assistant])
+    with pytest.raises(ConflictError, match="ya tiene DT"):
+        check_staff_room(head, [head])
+    with pytest.raises(ConflictError, match="un solo DT"):
+        check_staff_room(head, [], adding=2)
+    # Hasta dos asistentes.
+    check_staff_room(assistant, [head, assistant])
+    check_staff_room(assistant, [], adding=MAX_ASSISTANT_COACHES)
+    with pytest.raises(ConflictError, match="da de baja a uno"):
+        check_staff_room(assistant, [assistant, assistant])
+    with pytest.raises(ConflictError, match="hasta 2 asistentes$"):
+        check_staff_room(assistant, [], adding=3)
+    # Los jugadores no tienen tope acá.
+    check_staff_room(RosterRole.PLAYER, [], adding=40)

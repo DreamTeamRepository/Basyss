@@ -1950,15 +1950,63 @@ export type RegistrationsPublic = {
 export type Reseeding = 'fixed' | 'best_vs_worst';
 
 /**
+ * RosterCandidate
+ *
+ * Una persona de la organización que se puede sumar al plantel.
+ */
+export type RosterCandidate = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Is Minor
+     */
+    is_minor: boolean;
+    /**
+     * Needs Consent
+     */
+    needs_consent: boolean;
+    /**
+     * Is Coach
+     */
+    is_coach: boolean;
+};
+
+/**
+ * RosterCandidatesPublic
+ */
+export type RosterCandidatesPublic = {
+    /**
+     * Data
+     */
+    data: Array<RosterCandidate>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * RosterEntriesCreate
  *
- * Uno o varios jugadores, con la misma fecha de alta (por defecto, hoy).
+ * Una o varias personas con el mismo rol en el plantel (por defecto, jugadores) y la
+ * misma fecha de alta (por defecto, hoy). El cuerpo técnico va sin camiseta.
  */
 export type RosterEntriesCreate = {
     /**
      * Players
      */
     players: Array<RosterPlayerAdd>;
+    role?: RosterRole;
     /**
      * Joined On
      */
@@ -2003,6 +2051,7 @@ export type RosterEntryPublic = {
      * Last Name
      */
     last_name: string;
+    role: RosterRole;
     /**
      * Is Minor
      */
@@ -2037,7 +2086,9 @@ export type RosterEntryPublic = {
  * RosterEntryUpdate
  *
  * Solo cambia lo que se manda. La camiseta en null la saca; una fecha en null no
- * cambia nada (para volver a dar de alta a un jugador se crea otra entrada).
+ * cambia nada (para volver a dar de alta a un jugador se crea otra entrada). El rol no
+ * cambia: el asistente que pasa a DT se da de baja como asistente y de alta como DT,
+ * y así queda en el historial.
  */
 export type RosterEntryUpdate = {
     /**
@@ -2057,7 +2108,7 @@ export type RosterEntryUpdate = {
 /**
  * RosterLeave
  *
- * La baja de un jugador del plantel (por defecto, hoy).
+ * La baja de una persona del plantel (por defecto, hoy).
  */
 export type RosterLeave = {
     /**
@@ -2070,7 +2121,8 @@ export type RosterLeave = {
  * RosterNewPlayer
  *
  * Una persona que todavía no está en la organización: se carga con el rol jugador
- * (si su documento ya existe, se vincula a esa persona) y entra al plantel.
+ * (o entrenador, si va al cuerpo técnico; si su documento ya existe, se vincula a esa
+ * persona) y entra al plantel.
  */
 export type RosterNewPlayer = {
     /**
@@ -2090,6 +2142,7 @@ export type RosterNewPlayer = {
      * Document Number
      */
     document_number: string;
+    role?: RosterRole;
     /**
      * Contact Email
      */
@@ -2111,7 +2164,8 @@ export type RosterNewPlayer = {
 /**
  * RosterPlayerAdd
  *
- * Una persona de la organización, con rol jugador, para sumar al plantel.
+ * Una persona de la organización para sumar al plantel. Como jugador, con el rol
+ * jugador; en el cuerpo técnico, cualquiera (suma el rol entrenador).
  */
 export type RosterPlayerAdd = {
     /**
@@ -2127,7 +2181,7 @@ export type RosterPlayerAdd = {
 /**
  * RosterPublic
  *
- * El plantel de una inscripción.
+ * El plantel de una inscripción: jugadores y cuerpo técnico.
  */
 export type RosterPublic = {
     registration: RegistrationPublic;
@@ -2156,6 +2210,13 @@ export type RosterPublic = {
      */
     roster_closed: boolean;
 };
+
+/**
+ * RosterRole
+ *
+ * El rol de una persona en un plantel.
+ */
+export type RosterRole = 'player' | 'head_coach' | 'assistant_coach';
 
 /**
  * RoundMvpPublic
@@ -6127,6 +6188,50 @@ export type rosterCreateRosterEntriesResponses = {
 };
 
 export type rosterCreateRosterEntriesResponse = rosterCreateRosterEntriesResponses[keyof rosterCreateRosterEntriesResponses];
+
+export type rosterReadRosterCandidatesData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        role?: RosterRole;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/candidates';
+};
+
+export type rosterReadRosterCandidatesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rosterReadRosterCandidatesError = rosterReadRosterCandidatesErrors[keyof rosterReadRosterCandidatesErrors];
+
+export type rosterReadRosterCandidatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RosterCandidatesPublic;
+};
+
+export type rosterReadRosterCandidatesResponse = rosterReadRosterCandidatesResponses[keyof rosterReadRosterCandidatesResponses];
 
 export type rosterCreateRosterNewPlayerData = {
     body: RosterNewPlayer;
