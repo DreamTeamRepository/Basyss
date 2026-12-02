@@ -64,7 +64,12 @@ def _user_from_token(session: Session, token: str) -> User:
         )
     user = session.get(User, token_data.sub)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        # Un token de un usuario que ya no existe (borrado, o de una base de desarrollo
+        # recreada) es una sesión inválida: el frontend la cierra y lleva al login.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Could not validate credentials",
+        )
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
     return user
