@@ -11,8 +11,6 @@ permissions:
 jobs:
 
   test-docker-compose:
-    # Como Playwright: no corre en los PRs a integracion, sí en el de integracion a main (ADR 0011).
-    if: ${{ github.base_ref != 'integracion' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

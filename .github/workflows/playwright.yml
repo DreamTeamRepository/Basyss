@@ -16,9 +16,6 @@ permissions:
 
 jobs:
   changes:
-    # Los PRs a integracion no corren Playwright acá: los minutos del plan no alcanzan, el agente lo corre local en
-    # cada tarea y corre completo en el PR de integracion a main y en el deploy (ADR 0011).
-    if: ${{ github.base_ref != 'integracion' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

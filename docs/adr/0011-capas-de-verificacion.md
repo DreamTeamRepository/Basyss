@@ -16,20 +16,23 @@ donde rinde:
 
 El flujo de trabajo de los agentes:
 
-- Trabajan en `integracion`: abren un PR por tarea, y cuando el CI da verde lo mergean ahí. Una persona mergea
-  `integracion` en `main`, que es lo que sube a producción.
+- Trabajan como las personas: una rama por etapa (`etapa-N`, creada desde `main`), un PR por tarea a esa rama, y
+  antes de empezar se asignan el issue y revisan que no haya otra rama `eN.M-*` en el remoto. Mergean en `etapa-N` con
+  el CI en verde; a `main` solo con permiso explícito. `etapa-N` se actualiza con `main` todos los días.
 - Como GitHub no deja proteger `main` en este plan, el deploy espera a los tests dentro del propio workflow.
-- Los 2.000 minutos de Actions del plan no alcanzan para correr todo en cada PR. Los PRs a `integracion` corren solo
-  backend, pre-commit y zizmor; el agente corre Playwright local en cada tarea. Playwright (en 2 partes) y Docker Compose
-  corren en el PR de `integracion` a `main` y en el deploy. Un runner propio en la PC quedó descartado: la red de la
-  notebook intercepta HTTPS (Zscaler) y los contenedores no confían en su certificado.
+- El CI corre completo (backend, Playwright en 2 partes, Docker Compose) en todos los PRs. Un runner propio en la PC
+  quedó descartado: la red de la notebook intercepta HTTPS (Zscaler) y los contenedores no confían en su certificado.
+
+Historia: la primera noche los agentes trabajaron en una rama `integracion` aparte, con un CI sin Playwright para
+ahorrar minutos. Salió mal por dos lados: duplicó trabajo con la rama `etapa-3` (la misma tarea hecha dos veces) y dejó
+entrar una prueba de Playwright rota que recién se vio en el PR a `main`. Se retiró el 2026-12-02.
 
 ## Consecuencias
 
 Cada PR de un agente trae su evidencia (tests, capturas, revisión contra el issue) y la persona revisa eso, no cada
 línea. TLA+ verifica el diseño y no el código: si el código se separa del modelo, el modelo deja de proteger. Por eso
 las pruebas de propiedades de la API repiten las acciones del modelo. Bombadil es pre-1.0 y su especificación puede
-romperse al actualizarlo. Un PR a `integracion` puede romper Playwright sin que el CI lo vea; lo detecta el PR a `main`,
-antes del deploy.
+romperse al actualizarlo. Correr todo el CI en cada PR gasta más de los 2.000 minutos del plan si
+hay muchas tareas: si no alcanza, se paga el excedente o se vuelve a evaluar un runner propio fuera de esa red.
 
 Investigación y fuentes: `docs/research/2026-12-software-factory.md`.
