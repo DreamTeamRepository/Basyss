@@ -37,7 +37,7 @@ def shot(
 ) -> dict[str, Any]:
     reg = a.home if side == "home" else a.away
     return {
-        "id": str(uuid.uuid4()),
+        "id": str(uuid.uuid7()),
         "kind": "shot",
         "side": side,
         "roster_entry_id": player(a, reg, n),
@@ -72,7 +72,7 @@ def test_plays_are_idempotent_and_ordered(a: Alineacion) -> None:
 
     # La asistencia de un compañero, vinculada al doble.
     assist = {
-        "id": str(uuid.uuid4()),
+        "id": str(uuid.uuid7()),
         "kind": "assist",
         "side": "home",
         "roster_entry_id": player(a, a.home, 1),
@@ -86,7 +86,7 @@ def test_plays_are_idempotent_and_ordered(a: Alineacion) -> None:
     missed = shot(a, "away", made=False)
     assert post(a, missed).status_code == 201
     rebound = {
-        "id": str(uuid.uuid4()),
+        "id": str(uuid.uuid7()),
         "kind": "rebound",
         "side": "home",
         "roster_entry_id": player(a, a.home, 2),
@@ -112,7 +112,7 @@ def test_links_and_people_are_validated(a: Alineacion) -> None:
     # La asistencia del mismo que tiró, o vinculada a un tiro de otro partido.
     own = {
         **base,
-        "id": str(uuid.uuid4()),
+        "id": str(uuid.uuid7()),
         "kind": "assist",
         "side": "home",
         "roster_entry_id": player(a, a.home, 0),
@@ -125,7 +125,7 @@ def test_links_and_people_are_validated(a: Alineacion) -> None:
         {
             **own,
             "roster_entry_id": player(a, a.home, 1),
-            "linked_play_id": str(uuid.uuid4()),
+            "linked_play_id": str(uuid.uuid7()),
         },
     )
     assert r.status_code == 422 and "no es de este partido" in r.json()["detail"]
@@ -135,7 +135,7 @@ def test_links_and_people_are_validated(a: Alineacion) -> None:
     # Falta del banco, sin jugador; y un libre a esa falta.
     bench = {
         **base,
-        "id": str(uuid.uuid4()),
+        "id": str(uuid.uuid7()),
         "kind": "foul",
         "side": "away",
         "foul": "technical",
@@ -144,7 +144,7 @@ def test_links_and_people_are_validated(a: Alineacion) -> None:
     assert post(a, bench).status_code == 201
     free = {
         **base,
-        "id": str(uuid.uuid4()),
+        "id": str(uuid.uuid7()),
         "kind": "free_throw",
         "side": "home",
         "roster_entry_id": player(a, a.home, 3),
@@ -157,7 +157,7 @@ def test_links_and_people_are_validated(a: Alineacion) -> None:
     # Los titulares: cinco del plantel.
     starters = {
         **base,
-        "id": str(uuid.uuid4()),
+        "id": str(uuid.uuid7()),
         "kind": "starters",
         "side": "away",
         "starters": [player(a, a.away, n) for n in range(5)],
@@ -185,3 +185,97 @@ def test_cross_access(client: TestClient, db: Session, a: Alineacion) -> None:
     assert other.call("post", p, shot(a, made=True)).status_code == 404
     r = client.post(a.liga.url(p), headers=other.admin.headers, json=shot(a, made=True))
     assert r.status_code == 404
+
+
+def play(_a: Alineacion, kind: str, side: str | None, **extra: Any) -> dict[str, Any]:
+    return {
+        "id": str(uuid.uuid7()),
+        "kind": kind,
+        "side": side,
+        "period": 1,
+        "clock_ms": 300_000,
+        **extra,
+    }
+
+
+def test_the_id_is_a_uuidv7(a: Alineacion) -> None:
+    live(a)
+    r = post(a, {**shot(a, made=True), "id": str(uuid.uuid4())})
+    assert r.status_code == 422 and "UUIDv7" in r.json()["detail"]
+
+
+def test_order_and_insert_between(a: Alineacion) -> None:
+    """Orden de juego: período, reloj que baja y, en el mismo instante, la clave; una
+    jugada olvidada se inserta entre dos sin tocar las demás."""
+    live(a)
+    late = {**shot(a, made=True), "clock_ms": 100_000}
+    first = {**shot(a, "away", made=True), "clock_ms": 300_000}
+    second = {**shot(a, made=False), "clock_ms": 300_000}
+    for body in (late, first, second):
+        assert post(a, body).status_code == 201
+    forgotten = {
+        **shot(a, "away", 1, made=True),
+        "clock_ms": 300_000,
+        "after_play_id": first["id"],
+    }
+    assert post(a, forgotten).status_code == 201
+    # Mal referenciada: otro instante del reloj.
+    wrong = {**shot(a, made=True), "clock_ms": 200_000, "after_play_id": first["id"]}
+    assert post(a, wrong).status_code == 422
+    ids = [p["id"] for p in a.liga.ok("get", path(a))["data"]]
+    assert ids == [first["id"], forgotten["id"], second["id"], late["id"]]
+    # Reenviar la olvidada (con su referencia) no la duplica.
+    assert post(a, forgotten).status_code == 200
+
+
+def test_void_and_replace(a: Alineacion) -> None:
+    """Anular y reemplazar recalculan el marcador; la jugada corregida sigue estando
+    (append-only); dos correcciones de la misma jugada son un conflicto."""
+    live(a)
+    two = shot(a, made=True)
+    three = {**shot(a, "away", made=True), "points": 3}
+    for body in (two, three):
+        assert post(a, body).status_code == 201
+    assert (a.liga.ok("get", path(a))["home_score"]) == 2
+
+    # Anular el doble: no suma más, pero sigue en la lista.
+    void = play(a, "void", None, corrects_play_id=two["id"])
+    assert post(a, void).status_code == 201
+    data = a.liga.ok("get", path(a))
+    assert (data["home_score"], data["away_score"]) == (0, 3)
+    voided = next(p for p in data["data"] if p["id"] == two["id"])
+    assert voided["effective"] is False and voided["corrected_by"] == void["id"]
+    # No se vincula a una jugada anulada, ni se anula una anulación.
+    assist = play(
+        a,
+        "assist",
+        "home",
+        roster_entry_id=player(a, a.home, 1),
+        linked_play_id=two["id"],
+    )
+    r = post(a, assist)
+    assert r.status_code == 422 and "anulada o reemplazada" in r.json()["detail"]
+    assert (
+        post(a, play(a, "void", None, corrects_play_id=void["id"])).status_code == 422
+    )
+    assert post(a, play(a, "void", None)).status_code == 422
+
+    # Reemplazar el triple por un doble: el marcador lo refleja.
+    replacement = {
+        **three,
+        "id": str(uuid.uuid7()),
+        "points": 2,
+        "corrects_play_id": three["id"],
+    }
+    r = post(a, replacement)
+    assert r.status_code == 201 and r.json()["conflict"] is False
+    data = a.liga.ok("get", path(a))
+    assert (data["home_score"], data["away_score"]) == (0, 2)
+
+    # Otro dispositivo corrige lo mismo: se acepta y queda marcado como conflicto.
+    again = play(a, "void", None, corrects_play_id=three["id"])
+    r = post(a, again)
+    assert r.status_code == 201 and r.json()["conflict"] is True
+    # Corregir una jugada de otro partido, no.
+    r = post(a, play(a, "void", None, corrects_play_id=str(uuid.uuid7())))
+    assert r.status_code == 422

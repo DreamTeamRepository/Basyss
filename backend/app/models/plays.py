@@ -35,6 +35,14 @@ class Play(SQLModel, table=True):
     linked_play_id: uuid.UUID | None = Field(
         default=None, foreign_key="play.id", ondelete="RESTRICT"
     )
+    # Orden de juego (E7.2): período + reloj + esta clave fraccional.
+    order_key: str = Field(default="V", max_length=64)
+    # Corrección (E7.2): la anulación (`kind = void`) o el reemplazo (cualquier otra) de
+    # esta jugada. `conflict`: la jugada ya estaba corregida (la resuelve una persona).
+    corrects_play_id: uuid.UUID | None = Field(
+        default=None, foreign_key="play.id", ondelete="RESTRICT"
+    )
+    conflict: bool = False
     # Los datos propios de cada tipo (puntos, rebote, falta, cambio, titulares, n de m).
     details: dict[str, Any] = Field(
         default_factory=dict, sa_column=Column(JSON, nullable=False)
@@ -78,10 +86,19 @@ class PlayCreate(SQLModel):
     tags: list[PlayTag] = Field(default_factory=list, max_length=4)
     x: float | None = Field(default=None, ge=0, le=1)
     y: float | None = Field(default=None, ge=0, le=1)
+    # Anular (`kind = void`) o reemplazar esta jugada.
+    corrects_play_id: uuid.UUID | None = None
+    # Para insertar una jugada olvidada justo después de otra del mismo instante.
+    after_play_id: uuid.UUID | None = None
 
 
 class PlayPublic(PlayCreate):
     seq: int
+    order_key: str
+    conflict: bool
+    # Si cuenta: no la anularon ni la reemplazaron, y no es una anulación.
+    effective: bool = True
+    corrected_by: uuid.UUID | None = None
     created_at: datetime
 
 

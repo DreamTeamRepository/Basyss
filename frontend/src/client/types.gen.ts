@@ -1861,12 +1861,20 @@ export type PlayCreate = {
      * Y
      */
     y?: number | null;
+    /**
+     * Corrects Play Id
+     */
+    corrects_play_id?: string | null;
+    /**
+     * After Play Id
+     */
+    after_play_id?: string | null;
 };
 
 /**
  * PlayKind
  */
-export type PlayKind = 'period_start' | 'period_end' | 'jump_ball' | 'shot' | 'free_throw' | 'rebound' | 'assist' | 'block' | 'steal' | 'turnover' | 'foul' | 'foul_drawn' | 'substitution' | 'timeout' | 'starters';
+export type PlayKind = 'period_start' | 'period_end' | 'jump_ball' | 'shot' | 'free_throw' | 'rebound' | 'assist' | 'block' | 'steal' | 'turnover' | 'foul' | 'foul_drawn' | 'substitution' | 'timeout' | 'starters' | 'void';
 
 /**
  * PlayPublic
@@ -1934,9 +1942,33 @@ export type PlayPublic = {
      */
     y?: number | null;
     /**
+     * Corrects Play Id
+     */
+    corrects_play_id?: string | null;
+    /**
+     * After Play Id
+     */
+    after_play_id?: string | null;
+    /**
      * Seq
      */
     seq: number;
+    /**
+     * Order Key
+     */
+    order_key: string;
+    /**
+     * Conflict
+     */
+    conflict: boolean;
+    /**
+     * Effective
+     */
+    effective?: boolean;
+    /**
+     * Corrected By
+     */
+    corrected_by?: string | null;
     /**
      * Created At
      */
