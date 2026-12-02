@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { PublicService } from "@/client"
 import { publicKey } from "@/components/Public/queries"
+import ShotMap from "@/components/Public/ShotMap"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export const Route = createFileRoute(
@@ -27,6 +28,19 @@ function PublicPlayerPage() {
         })
       ).data,
     retry: false,
+  })
+  const shots = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "player-shots", personId],
+    queryFn: async () =>
+      (
+        await PublicService.readPublicPlayerShots({
+          path: {
+            org_slug: orgSlug,
+            tournament_id: tournamentId,
+            person_id: personId,
+          },
+        })
+      ).data,
   })
   if (isPending) return <Skeleton className="h-48 w-full" />
   if (isError || !data)
@@ -79,6 +93,7 @@ function PublicPlayerPage() {
           </div>
         ))}
       </section>
+      <ShotMap shots={shots.data ?? []} label={data.name} />
       <p className="text-sm text-muted-foreground">
         {data.efficiency_explained}. Promedio:{" "}
         {data.efficiency_average.toFixed(1)}.

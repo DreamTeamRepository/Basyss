@@ -6,7 +6,7 @@ planilla de papel.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlmodel import SQLModel
 
@@ -19,6 +19,9 @@ class PublicTournament(SQLModel):
     name: str
     season_name: str
     category_name: str
+    # Para agrupar por temporada en el inicio (E10.4): la más nueva primero.
+    season_id: uuid.UUID | None = None
+    season_starts_on: date | None = None
 
 
 class PublicLiveGame(SQLModel):
@@ -104,3 +107,50 @@ class PublicPlayer(SQLModel):
     efficiency: int
     efficiency_average: float
     efficiency_explained: str
+
+
+class PublicLineup(SQLModel):
+    players: list[str]
+    minutes: float
+    plus_minus: int
+
+
+class PublicTeamAdvanced(SQLModel):
+    """E10.2: solo con los partidos cargados jugada a jugada."""
+
+    games: int
+    possessions: float
+    # Puntos cada 100 posesiones.
+    efficiency: float | None
+    lineups: list[PublicLineup]
+
+
+class PublicShot(SQLModel):
+    """E10.6: un tiro con posición (0 a 1 en el ancho y el largo de la cancha)."""
+
+    x: float
+    y: float
+    points: int
+    made: bool
+
+
+class CareerTournament(SQLModel):
+    organization_name: str
+    organization_slug: str
+    tournament_id: uuid.UUID
+    tournament_name: str
+    team_name: str
+    games: int
+    points: int
+
+
+class PublicCareer(SQLModel):
+    """E10.1: la carrera de una persona sumando todas sus organizaciones públicas."""
+
+    person_id: uuid.UUID
+    name: str
+    games: int
+    points: int
+    rebounds: int
+    assists: int
+    tournaments: list[CareerTournament]

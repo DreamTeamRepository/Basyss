@@ -6,15 +6,19 @@ Devuelve solo datos públicos (ver `app/models/public.py`).
 """
 
 import uuid
+from datetime import date
+from html import escape
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session, col, select
 
 from app.api.deps import ORG_NOT_FOUND, SessionDep
+from app.core.config import settings
 from app.core.db import engine
 from app.domain.game_status import GameStatus
+from app.domain.plays import Side
 from app.domain.roster import RosterRole
 from app.models import (
     DetailLevel,
@@ -26,22 +30,30 @@ from app.models import (
     OrgPerson,
     Person,
     Plan,
+    PlayerTournamentStats,
     Registration,
     RosterEntry,
+    Season,
     Stage,
     StandingsPublic,
     Team,
+    Tournament,
     TournamentGamePublic,
     TournamentLeadersPublic,
     TournamentPublic,
 )
 from app.models.public import (
+    CareerTournament,
+    PublicCareer,
     PublicGame,
     PublicGroup,
+    PublicLineup,
     PublicLiveGame,
     PublicOrganization,
     PublicPlayer,
+    PublicShot,
     PublicTeam,
+    PublicTeamAdvanced,
     PublicTeamPlayer,
     PublicTournament,
     PublicTournamentDetail,
@@ -64,6 +76,7 @@ router = APIRouter(prefix="/public/orgs/{org_slug}", tags=["public"])
 class PublicOrg:
     def __init__(self, organization: Organization, plan: Plan) -> None:
         self.organization = organization
+        self.plan = plan
         self.player_stats = Feature.PLAYER_STATS in plan.features
 
 
@@ -85,9 +98,14 @@ def get_public_org(org_slug: str, session: SessionDep) -> PublicOrg:
 PublicOrgDep = Annotated[PublicOrg, Depends(get_public_org)]
 
 
-def _tournament(t: TournamentPublic) -> PublicTournament:
+def _tournament(t: TournamentPublic, starts_on: date | None = None) -> PublicTournament:
     return PublicTournament(
-        id=t.id, name=t.name, season_name=t.season.name, category_name=t.category.name
+        id=t.id,
+        name=t.name,
+        season_name=t.season.name,
+        category_name=t.category.name,
+        season_id=t.season.id,
+        season_starts_on=starts_on,
     )
 
 
@@ -115,6 +133,12 @@ def _game(g: TournamentGamePublic) -> PublicGame:
 def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     """El inicio de la organización: su nombre y sus torneos."""
     tournaments = tournaments_service.list_tournaments(session, org.organization)
+    seasons = {
+        season.id: season
+        for season in session.exec(
+            select(Season).where(Season.organization_id == org.organization.id)
+        )
+    }
     live_games = []
     for t in tournaments:
         for g in schedule.tournament_games(session, org.organization, t.id):
@@ -139,7 +163,12 @@ def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     return PublicOrganization(
         name=org.organization.name,
         slug=org.organization.slug,
-        tournaments=[_tournament(t) for t in tournaments],
+        tournaments=[
+            _tournament(
+                t, seasons[t.season.id].starts_on if t.season.id in seasons else None
+            )
+            for t in tournaments
+        ],
         player_stats=org.player_stats,
         live_games=live_games,
     )
@@ -388,6 +417,159 @@ def read_public_player(
     )
 
 
+# --- Estadísticas avanzadas y mapa de tiros (E10.2 y E10.6) ----------------------------
+
+
+def _play_by_play_games(
+    session: SessionDep,
+    org: PublicOrg,
+    tournament_id: uuid.UUID,
+    registration_id: uuid.UUID,
+) -> list[tuple[Game, str]]:
+    """Los partidos del equipo cargados jugada a jugada, con de qué lado jugó."""
+    result = []
+    for g in schedule.tournament_games(session, org.organization, tournament_id):
+        if registration_id not in (g.home.registration_id, g.away.registration_id):
+            continue
+        game = session.get(Game, g.id)
+        if game and game.detail_level == DetailLevel.PLAY_BY_PLAY:
+            result.append(
+                (game, "home" if g.home.registration_id == registration_id else "away")
+            )
+    return result
+
+
+def _names(session: SessionDep, entry_ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+    if not entry_ids:
+        return {}
+    rows = session.exec(
+        select(RosterEntry, Person)
+        .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
+        .join(Person, col(Person.id) == col(OrgPerson.person_id))
+        .where(col(RosterEntry.id).in_(entry_ids))
+    ).all()
+    return {
+        e.id: _public_name(p.first_name, p.last_name, people.is_minor(p))
+        for e, p in rows
+    }
+
+
+@router.get(
+    "/tournaments/{tournament_id}/teams/{registration_id}/advanced",
+    response_model=PublicTeamAdvanced | None,
+)
+def read_public_team_advanced(
+    session: SessionDep,
+    org: PublicOrgDep,
+    tournament_id: uuid.UUID,
+    registration_id: uuid.UUID,
+) -> Any:
+    """Posesiones, eficiencia y quintetos del equipo (E10.2), sumando sus partidos jugada
+    a jugada. Sin ninguno (o sin la función en el plan), no hay sección: null."""
+    if Feature.ADVANCED_STATS not in org.plan.features:
+        return None
+    games = _play_by_play_games(session, org, tournament_id, registration_id)
+    if not games:
+        return None
+    points = 0
+    possessions = 0.0
+    lineups: dict[frozenset[uuid.UUID], list[int]] = {}
+    for game, side in games:
+        projection = plays_service.projection(session, game)
+        team = projection.teams[Side(side)]
+        points += team.points
+        possessions += team.possessions
+        for lu in projection.lineups:
+            if lu.side.value != side:
+                continue
+            acc = lineups.setdefault(lu.players, [0, 0])
+            acc[0] += lu.played_ms
+            acc[1] += lu.plus_minus
+    names = _names(session, {p for players in lineups for p in players})
+    best = sorted(lineups.items(), key=lambda item: -item[1][0])[:5]
+    return PublicTeamAdvanced(
+        games=len(games),
+        possessions=round(possessions, 1),
+        efficiency=round(100 * points / possessions, 1) if possessions > 0 else None,
+        lineups=[
+            PublicLineup(
+                players=sorted(names.get(p, "?") for p in players),
+                minutes=round(ms / 60_000, 1),
+                plus_minus=pm,
+            )
+            for players, (ms, pm) in best
+        ],
+    )
+
+
+def _shots(
+    session: SessionDep, games: list[tuple[Game, str]], entry_ids: set[uuid.UUID] | None
+) -> list[PublicShot]:
+    shots = []
+    for game, side in games:
+        for p in plays_service.effective_plays(session, game):
+            if p.kind != "shot" or p.x is None or p.y is None or p.side != side:
+                continue
+            if entry_ids is not None and p.roster_entry_id not in entry_ids:
+                continue
+            shots.append(
+                PublicShot(
+                    x=p.x,
+                    y=p.y,
+                    points=int(p.details.get("points", 2)),
+                    made=bool(p.details.get("made")),
+                )
+            )
+    return shots
+
+
+@router.get(
+    "/tournaments/{tournament_id}/teams/{registration_id}/shots",
+    response_model=list[PublicShot],
+)
+def read_public_team_shots(
+    session: SessionDep,
+    org: PublicOrgDep,
+    tournament_id: uuid.UUID,
+    registration_id: uuid.UUID,
+) -> Any:
+    """El mapa de tiros del equipo (E10.6): los tiros con posición; los que no la tienen
+    no entran."""
+    return _shots(
+        session, _play_by_play_games(session, org, tournament_id, registration_id), None
+    )
+
+
+@router.get(
+    "/tournaments/{tournament_id}/players/{person_id}/shots",
+    response_model=list[PublicShot],
+)
+def read_public_player_shots(
+    session: SessionDep,
+    org: PublicOrgDep,
+    tournament_id: uuid.UUID,
+    person_id: uuid.UUID,
+) -> Any:
+    """El mapa de tiros del jugador en el torneo (E10.6)."""
+    tournament = tournaments_service.get_tournament(
+        session, org.organization, tournament_id
+    )
+    entries = session.exec(
+        select(RosterEntry)
+        .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
+        .join(Registration, col(Registration.id) == col(RosterEntry.registration_id))
+        .where(
+            OrgPerson.person_id == person_id,
+            Registration.tournament_id == tournament.id,
+        )
+    ).all()
+    shots: list[PublicShot] = []
+    for registration_id in {e.registration_id for e in entries}:
+        games = _play_by_play_games(session, org, tournament.id, registration_id)
+        shots += _shots(session, games, {e.id for e in entries})
+    return shots
+
+
 @router.get("/tournaments/{tournament_id}/games/{game_id}/plays")
 def read_public_plays(
     session: SessionDep,
@@ -425,4 +607,106 @@ def live_game(
         live.stream(game.id, after, read),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# --- Sitemap (E10.3) ------------------------------------------------------------------
+
+
+@router.get("/sitemap.xml", response_class=Response)
+def read_public_sitemap(session: SessionDep, org: PublicOrgDep) -> Response:
+    """El sitemap de las páginas públicas de la organización (E10.3): inicio, torneos,
+    equipos, partidos y jugadores mayores (los menores no se indexan)."""
+    base = f"{settings.FRONTEND_HOST.rstrip('/')}/{org.organization.slug}"
+    urls = [base]
+    for t in tournaments_service.list_tournaments(session, org.organization):
+        tb = f"{base}/torneos/{t.id}"
+        urls.append(tb)
+        registrations = session.exec(
+            select(Registration).where(Registration.tournament_id == t.id)
+        ).all()
+        urls += [f"{tb}/equipos/{r.id}" for r in registrations]
+        urls += [
+            f"{tb}/partidos/{g.id}"
+            for g in schedule.tournament_games(session, org.organization, t.id)
+        ]
+        if org.player_stats:
+            tournament = tournaments_service.get_tournament(
+                session, org.organization, t.id
+            )
+            players = player_stats.read_tournament_stats(session, tournament).players
+            minors = _minors(session, [p.person_id for p in players])
+            urls += [
+                f"{tb}/jugadores/{p.person_id}"
+                for p in players
+                if p.person_id not in minors
+            ]
+    body = "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    )
+    return Response(content=xml, media_type="application/xml")
+
+
+# --- Perfil de carrera (E10.1) --------------------------------------------------------
+
+people_router = APIRouter(prefix="/public/people", tags=["public"])
+
+
+@people_router.get("/{person_id}/career", response_model=PublicCareer)
+def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
+    """Las estadísticas de una persona sumando todos sus torneos en las organizaciones
+    públicas (E10.1). Un menor no tiene perfil público (404)."""
+    person = session.get(Person, person_id)
+    if not person or people.is_minor(person):
+        raise HTTPException(status_code=404, detail="Perfil no encontrado")
+    rows = session.exec(
+        select(PlayerTournamentStats, Tournament, Organization, Team)
+        .join(OrgPerson, col(OrgPerson.id) == col(PlayerTournamentStats.org_person_id))
+        .join(
+            Tournament, col(Tournament.id) == col(PlayerTournamentStats.tournament_id)
+        )
+        .join(Organization, col(Organization.id) == col(Tournament.organization_id))
+        .join(
+            Registration,
+            col(Registration.id) == col(PlayerTournamentStats.registration_id),
+        )
+        .join(Team, col(Team.id) == col(Registration.team_id))
+        .where(OrgPerson.person_id == person_id, col(Organization.is_active))
+    ).all()
+    # Solo las organizaciones que publican páginas y estadísticas por jugador.
+    shown = {
+        org.id
+        for _, _, org, _ in rows
+        if (plan := session.get(Plan, org.plan_id))
+        and Feature.PUBLIC_SITE in plan.features
+        and Feature.PLAYER_STATS in plan.features
+    }
+    lines = [row for row in rows if row[2].id in shown]
+    if not lines:
+        raise HTTPException(status_code=404, detail="Perfil no encontrado")
+
+    def points(s: PlayerTournamentStats) -> int:
+        return 2 * s.two_made + 3 * s.three_made + s.free_made
+
+    return PublicCareer(
+        person_id=person.id,
+        name=f"{person.first_name} {person.last_name}",
+        games=sum(s.games for s, *_ in lines),
+        points=sum(points(s) for s, *_ in lines),
+        rebounds=sum(s.offensive_rebounds + s.defensive_rebounds for s, *_ in lines),
+        assists=sum(s.assists for s, *_ in lines),
+        tournaments=[
+            CareerTournament(
+                organization_name=org.name,
+                organization_slug=org.slug,
+                tournament_id=tournament.id,
+                tournament_name=tournament.name,
+                team_name=team.name,
+                games=s.games,
+                points=points(s),
+            )
+            for s, tournament, org, team in lines
+        ],
     )

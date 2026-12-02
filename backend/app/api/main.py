@@ -26,6 +26,7 @@ from app.core.config import settings
 api_router = APIRouter()
 api_router.include_router(login.router)
 api_router.include_router(public.router)
+api_router.include_router(public.people_router)
 api_router.include_router(organizations.me_router)
 api_router.include_router(people.me_router)
 api_router.include_router(users.router)
