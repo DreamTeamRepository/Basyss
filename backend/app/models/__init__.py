@@ -88,6 +88,8 @@ from app.models.people import (
     PersonRole,
 )
 from app.models.rosters import (
+    RosterCandidate,
+    RosterCandidatesPublic,
     RosterEntriesCreate,
     RosterEntriesPublic,
     RosterEntry,
@@ -229,6 +231,8 @@ __all__ = [
     "RegistrationPublic",
     "RegistrationTeam",
     "RegistrationsPublic",
+    "RosterCandidate",
+    "RosterCandidatesPublic",
     "RosterEntriesCreate",
     "RosterEntriesPublic",
     "RosterEntry",

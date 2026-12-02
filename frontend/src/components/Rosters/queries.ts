@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 
-import { RosterService } from "@/client"
+import { type RosterRole, RosterService } from "@/client"
 import { isNotFound } from "@/hooks/useOrganizations"
 import { teamsKey } from "../Teams/queries"
 
@@ -69,3 +69,39 @@ export const parseJersey = (value: string): number | null | undefined => {
   if (!/^\d{1,2}$/.test(trimmed)) return undefined
   return Number(trimmed)
 }
+
+/** Las personas de la organización que se pueden sumar al plantel con ese rol. */
+export const candidatesQueryOptions = (
+  ref: RosterRef,
+  role: RosterRole,
+  q: string,
+) =>
+  queryOptions({
+    queryKey: [
+      ...rostersKey(ref.orgSlug),
+      ref.registrationId,
+      "candidates",
+      { role, q },
+    ],
+    queryFn: async () =>
+      (
+        await RosterService.readRosterCandidates({
+          path: rosterPath(ref),
+          query: { role, q: q || null },
+        })
+      ).data,
+  })
+
+/** El cuerpo técnico: DT y asistentes. */
+export type StaffRole = Exclude<RosterRole, "player">
+
+export const isStaff = (role: RosterRole): role is StaffRole =>
+  role !== "player"
+
+export const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
+  head_coach: "DT",
+  assistant_coach: "Asistente",
+}
+
+/** Asistentes activos que admite el plantel (FIBA anota uno en la planilla). */
+export const MAX_ASSISTANT_COACHES = 2

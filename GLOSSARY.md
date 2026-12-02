@@ -95,13 +95,30 @@ El alta de un equipo en un torneo, o de un jugador en el plantel de un equipo pa
 _Evitar_: registro, alta, fichaje
 
 **Plantel**:
-Los jugadores inscriptos en un equipo para un torneo. Se suman jugadores hasta que empiezan los playoffs (el día del
-primer partido de la primera fase con un cuadro de eliminación); las bajas siguen abiertas.
+Los jugadores y el cuerpo técnico inscriptos en un equipo para un torneo. Se suman jugadores hasta que empiezan los
+playoffs (el día del primer partido de la primera fase con un cuadro de eliminación); las bajas siguen abiertas y el
+cuerpo técnico se cambia siempre.
 _Evitar_: roster, lista de buena fe
 
+**Cuerpo técnico**:
+El DT y los asistentes de un equipo en un torneo, cargados en su plantel. No llevan camiseta ni cuentan como
+jugadores, y se pueden cambiar en cualquier momento del torneo, también en los playoffs. Quien juega puede además ser
+del cuerpo técnico de su equipo.
+_Evitar_: staff, comando técnico
+
+**DT**:
+El entrenador principal de un equipo en un torneo: a lo sumo uno activo en cada plantel. Es el entrenador de la
+planilla FIBA.
+_Evitar_: head coach, director técnico (en la interfaz)
+
+**Asistente**:
+Quien ayuda al DT en el banco: hasta dos activos en cada plantel (FIBA anota uno en la planilla).
+_Evitar_: ayudante, segundo entrenador, AC
+
 **Pase**:
-Que un jugador pase de un equipo a otro dentro del mismo torneo. No se permite: quien estuvo en el plantel de un
-equipo de un torneo, aunque se haya dado de baja, no entra en el de otro equipo de ese torneo.
+Que un jugador, o alguien del cuerpo técnico, pase de un equipo a otro dentro del mismo torneo. No se permite: quien
+estuvo en el plantel de un equipo de un torneo, con cualquier rol y aunque se haya dado de baja, no entra en el de
+otro equipo de ese torneo.
 _Evitar_: transferencia, traspaso
 
 **Sede**:
@@ -280,8 +297,9 @@ Quien representa a un equipo ante la organización e inscribe a su plantel. Pued
 _Evitar_: representante, responsable
 
 **Entrenador**:
-Quien dirige un equipo en los partidos.
-_Evitar_: coach, DT
+Una persona en su rol de entrenador dentro de una organización. En cada torneo, es DT o asistente del cuerpo técnico
+de un equipo.
+_Evitar_: coach
 
 **Árbitro**:
 Una persona que dirige partidos de una organización.

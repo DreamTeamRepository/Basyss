@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
-import { ArrowLeft, CalendarClock, Users } from "lucide-react"
+import { ArrowLeft, CalendarClock, ClipboardList, Users } from "lucide-react"
 import { useId, useMemo, useState } from "react"
 
 import type { RosterEntryPublic } from "@/client"
@@ -20,8 +20,15 @@ import { isNotFound } from "@/hooks/useOrganizations"
 import { formatDateOnly, formatDayMonth } from "@/lib/dates"
 import { sortName } from "@/lib/people"
 import AddPlayers from "./AddPlayers"
+import AddStaff from "./AddStaff"
 import { DeleteEntry, EditEntry, LeaveRoster } from "./EntryActions"
-import { type RosterRef, rosterQueryOptions } from "./queries"
+import {
+  isStaff,
+  MAX_ASSISTANT_COACHES,
+  type RosterRef,
+  rosterQueryOptions,
+  STAFF_ROLE_LABEL,
+} from "./queries"
 
 interface RosterViewProps {
   roster: RosterRef
@@ -40,42 +47,81 @@ const JerseyNumber = ({ value }: { value: number | null }) => (
   </span>
 )
 
+const PersonLink = ({
+  roster,
+  entry,
+  canOpenPeople,
+}: {
+  roster: RosterRef
+  entry: RosterEntryPublic
+  canOpenPeople: boolean
+}) =>
+  canOpenPeople ? (
+    <RouterLink
+      to="/$orgSlug/personas/$personId"
+      params={{ orgSlug: roster.orgSlug, personId: entry.person_id }}
+      className="font-medium underline-offset-4 hover:underline"
+    >
+      {sortName(entry)}
+    </RouterLink>
+  ) : (
+    <span className="font-medium">{sortName(entry)}</span>
+  )
+
+/** El rol en el cuerpo técnico, en el lugar de la camiseta de los jugadores. */
+const StaffRoleTag = ({ entry }: { entry: RosterEntryPublic }) =>
+  isStaff(entry.role) ? (
+    <span className="inline-flex h-7 min-w-8 shrink-0 items-center justify-center rounded-sm bg-muted px-1.5 text-xs font-semibold">
+      {STAFF_ROLE_LABEL[entry.role]}
+    </span>
+  ) : null
+
 const getColumns = (
   roster: RosterRef,
   canManage: boolean,
   isAdmin: boolean,
   canOpenPeople: boolean,
+  staff: boolean,
 ): ColumnDef<DataTableFeatures, RosterEntryPublic>[] => [
-  {
-    id: "player",
-    header: "Jugador",
-    cell: ({ row }) => {
-      const entry = row.original
-      return (
-        <div className="flex min-w-0 items-center gap-3">
-          <JerseyNumber value={entry.jersey_number} />
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            {canOpenPeople ? (
-              <RouterLink
-                to="/$orgSlug/personas/$personId"
-                params={{ orgSlug: roster.orgSlug, personId: entry.person_id }}
-                className="font-medium underline-offset-4 hover:underline"
-              >
-                {sortName(entry)}
-              </RouterLink>
-            ) : (
-              <span className="font-medium">{sortName(entry)}</span>
-            )}
-            {entry.needs_consent ? (
-              <ConsentAlert />
-            ) : (
-              entry.is_minor && <MinorBadge />
-            )}
+  staff
+    ? {
+        id: "staff",
+        header: "Nombre",
+        cell: ({ row }) => (
+          <div className="flex min-w-0 items-center gap-3">
+            <StaffRoleTag entry={row.original} />
+            <PersonLink
+              roster={roster}
+              entry={row.original}
+              canOpenPeople={canOpenPeople}
+            />
           </div>
-        </div>
-      )
-    },
-  },
+        ),
+      }
+    : {
+        id: "player",
+        header: "Jugador",
+        cell: ({ row }) => {
+          const entry = row.original
+          return (
+            <div className="flex min-w-0 items-center gap-3">
+              <JerseyNumber value={entry.jersey_number} />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <PersonLink
+                  roster={roster}
+                  entry={entry}
+                  canOpenPeople={canOpenPeople}
+                />
+                {entry.needs_consent ? (
+                  <ConsentAlert />
+                ) : (
+                  entry.is_minor && <MinorBadge />
+                )}
+              </div>
+            </div>
+          )
+        },
+      },
   {
     id: "joined_on",
     header: "Alta",
@@ -116,6 +162,11 @@ const getColumns = (
 
 const EMPTY: RosterEntryPublic[] = []
 
+/** El DT primero, después los asistentes; los activos antes que los de baja. */
+const staffOrder = (a: RosterEntryPublic, b: RosterEntryPublic) =>
+  Number(!a.active) - Number(!b.active) ||
+  Number(a.role !== "head_coach") - Number(b.role !== "head_coach")
+
 const BackToRegistrations = ({ roster }: { roster: RosterRef }) => (
   <Button variant="ghost" size="sm" className="-ml-3 w-fit" asChild>
     <RouterLink
@@ -143,16 +194,21 @@ const RosterView = ({ roster, isAdmin, canOpenPeople }: RosterViewProps) => {
   )
   const canManage = data?.can_manage ?? false
   const columns = useMemo(
-    () => getColumns(roster, canManage, isAdmin, canOpenPeople),
+    () => getColumns(roster, canManage, isAdmin, canOpenPeople, false),
     [roster, canManage, isAdmin, canOpenPeople],
   )
-  const entries = data?.data ?? EMPTY
-  const activePersonIds = useMemo(
-    () =>
-      new Set(
-        entries.filter((entry) => entry.active).map((entry) => entry.person_id),
-      ),
-    [entries],
+  const staffColumns = useMemo(
+    () => getColumns(roster, canManage, isAdmin, canOpenPeople, true),
+    [roster, canManage, isAdmin, canOpenPeople],
+  )
+  const all = data?.data ?? EMPTY
+  const entries = useMemo(
+    () => all.filter((entry) => !isStaff(entry.role)),
+    [all],
+  )
+  const staff = useMemo(
+    () => all.filter((entry) => isStaff(entry.role)).sort(staffOrder),
+    [all],
   )
 
   if (error) {
@@ -228,7 +284,6 @@ const RosterView = ({ roster, isAdmin, canOpenPeople }: RosterViewProps) => {
           <AddPlayers
             roster={roster}
             teamName={team.name}
-            activePersonIds={activePersonIds}
             closedNoteId={data.roster_closed ? closingId : undefined}
           />
         )}
@@ -272,12 +327,89 @@ const RosterView = ({ roster, isAdmin, canOpenPeople }: RosterViewProps) => {
           </p>
           <p className="max-w-sm text-sm text-muted-foreground">
             {canManage && !data.roster_closed
-              ? "Dalos de alta eligiendo jugadores de la organización o cargando personas nuevas."
+              ? "Cargá a cada uno como persona nueva o elegilo entre los que ya jugaron en la liga."
               : `Todavía no dieron de alta jugadores en ${team.name}.`}
           </p>
         </div>
       ) : (
         <DataTable columns={columns} data={entries} pageSize={25} />
+      )}
+
+      <StaffSection
+        roster={roster}
+        teamName={team.name}
+        staff={staff}
+        columns={staffColumns}
+        canManage={canManage}
+        showInactive={showInactive}
+      />
+    </section>
+  )
+}
+
+interface StaffSectionProps {
+  roster: RosterRef
+  teamName: string
+  staff: RosterEntryPublic[]
+  columns: ColumnDef<DataTableFeatures, RosterEntryPublic>[]
+  canManage: boolean
+  showInactive: boolean
+}
+
+/** El cuerpo técnico: el DT y los asistentes, que se cambian también en los playoffs. */
+const StaffSection = ({
+  roster,
+  teamName,
+  staff,
+  columns,
+  canManage,
+  showInactive,
+}: StaffSectionProps) => {
+  const active = staff.filter((entry) => entry.active)
+  const hasHeadCoach = active.some((entry) => entry.role === "head_coach")
+  const assistants = active.filter(
+    (entry) => entry.role === "assistant_coach",
+  ).length
+  return (
+    <section
+      aria-labelledby="staff-title"
+      className="mt-4 flex flex-col gap-4 border-t pt-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h3 id="staff-title" className="text-base font-semibold">
+            Cuerpo técnico
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            El DT y hasta {MAX_ASSISTANT_COACHES} asistentes. Se pueden cambiar
+            también en los playoffs.
+          </p>
+        </div>
+        {canManage && (
+          <AddStaff
+            roster={roster}
+            teamName={teamName}
+            hasHeadCoach={hasHeadCoach}
+            assistants={assistants}
+          />
+        )}
+      </div>
+      {staff.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center">
+          <ClipboardList className="size-7 text-muted-foreground" aria-hidden />
+          <p className="font-semibold">
+            {showInactive
+              ? "Todavía no cargaron el cuerpo técnico"
+              : "No hay cuerpo técnico activo"}
+          </p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {canManage
+              ? "Sumá al DT y, si tiene, a sus asistentes."
+              : `${teamName} todavía no cargó a su DT.`}
+          </p>
+        </div>
+      ) : (
+        <DataTable columns={columns} data={staff} pageSize={10} />
       )}
     </section>
   )

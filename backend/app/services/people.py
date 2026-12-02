@@ -21,6 +21,7 @@ from app.core.storage import (
     Storage,
     detect_image_type,
 )
+from app.domain.roster import RosterRole
 from app.domain.scheduling import local_day
 from app.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from app.models import (
@@ -270,18 +271,19 @@ def create_org_person(
     return org_person, person
 
 
-def add_player(
+def add_with_role(
     session: Session,
     organization: Organization,
     data: IdentityFields,
+    role: PersonRole,
     *,
     contact_email: str | None = None,
     contact_phone: str | None = None,
 ) -> tuple[OrgPerson, Person]:
-    """Carga una persona con el rol jugador, sin hacer commit (lo hace quien la llama:
-    el alta en un plantel). Si su documento ya existe, la vincula a esa persona; si ya
-    estaba en la organización, le suma el rol jugador. En los dos casos, su identidad y
-    sus datos de contacto quedan como estaban."""
+    """Carga una persona con un rol (jugador o entrenador), sin hacer commit (lo hace
+    quien la llama: el alta en un plantel). Si su documento ya existe, la vincula a esa
+    persona; si ya estaba en la organización, le suma el rol. En los dos casos, su
+    identidad y sus datos de contacto quedan como estaban."""
     person = _find_by_document(session, data.document_type, data.document_number)
     if not person:
         person = _new_person(session, organization, data)
@@ -295,10 +297,15 @@ def add_player(
         org_person = _new_org_person(
             session, organization, person, contact_email, contact_phone
         )
-    if PersonRole.PLAYER not in _roles(session, org_person):
-        session.add(OrgPersonRole(org_person_id=org_person.id, role=PersonRole.PLAYER))
-        session.flush()
+    ensure_role(session, org_person, role)
     return org_person, person
+
+
+def ensure_role(session: Session, org_person: OrgPerson, role: PersonRole) -> None:
+    """Le suma el rol a la persona en la organización si no lo tiene (sin commit)."""
+    if role not in _roles(session, org_person):
+        session.add(OrgPersonRole(org_person_id=org_person.id, role=role))
+        session.flush()
 
 
 def _identity_changes(data: IdentityUpdate) -> dict[str, Any]:
@@ -605,19 +612,24 @@ def _move_roster_entries(
     session: Session, source: OrgPerson, target: OrgPerson
 ) -> None:
     """Pasa los planteles de una persona fusionada a la que queda. Si las dos estaban
-    activas en el mismo plantel, era el mismo jugador cargado dos veces: queda una."""
-    active_in = set(
-        session.exec(
-            select(RosterEntry.registration_id).where(
+    activas en el mismo plantel como jugador (o las dos en el cuerpo técnico), era la
+    misma persona cargada dos veces: queda una."""
+    active_in = {
+        (registration_id, RosterRole(role).is_staff)
+        for registration_id, role in session.exec(
+            select(RosterEntry.registration_id, RosterEntry.role).where(
                 RosterEntry.org_person_id == target.id,
                 col(RosterEntry.left_on).is_(None),
             )
         ).all()
-    )
+    }
     for entry in session.exec(
         select(RosterEntry).where(RosterEntry.org_person_id == source.id)
     ).all():
-        if entry.left_on is None and entry.registration_id in active_in:
+        if (
+            entry.left_on is None
+            and (entry.registration_id, RosterRole(entry.role).is_staff) in active_in
+        ):
             session.delete(entry)
         else:
             entry.org_person_id = target.id

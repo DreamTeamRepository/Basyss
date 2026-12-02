@@ -22,7 +22,7 @@ Todo cuelga de una organización y se busca siempre dentro de la del contexto (A
 | `TeamDelegate` | Usuario delegado de un equipo | `team_id`, `user_id` (usuario con membresía `delegate` en la organización) |
 | `Invitation.team_id` | Invitación a ser delegado de un equipo (E3.13) | nullable, solo con el rol `delegate`; `ondelete="CASCADE"` (borrar el equipo borra sus invitaciones) |
 | `Registration` | Inscripción de un equipo en un torneo | `tournament_id`, `team_id`; único por (torneo, equipo) |
-| `RosterEntry` | Jugador en el plantel de una inscripción | `registration_id`, `org_person_id` (persona con rol jugador), `joined_on`, `left_on` (nullable), `jersey_number` (opcional) |
+| `RosterEntry` | Persona en el plantel de una inscripción | `registration_id`, `org_person_id`, `role` (`player` · `head_coach` · `assistant_coach`, E3.16), `joined_on`, `left_on` (nullable), `jersey_number` (opcional, solo jugadores) |
 | `Stage` | Fase de un torneo | `tournament_id`, `name`, `order` |
 | `Group` | Cuadro de una fase | `stage_id`, `name`, `order` (1..n dentro de la fase), `format` (`round_robin` · `knockout`), `legs` (1 o 2, todos contra todos), `best_of` (1, 3, 5 o 7, eliminación), `reseeding` (`fixed` · `best_vs_worst`), `third_place` (bool) |
 | `GroupSlot` | Cupo de un cuadro | `group_id`, `seed` (1..n), y **o bien** `registration_id` (equipo conocido) **o bien** `source_group_id` + `source_position` ("posición N del cuadro X", se resuelve en la etapa 4) |
@@ -128,6 +128,49 @@ hasta la fase de playoffs".
   altas cierran el dd/mm, cuando empiezan los playoffs" o "Las altas cerraron el dd/mm…") y, cerradas, deshabilita
   "Dar de alta jugadores".
 - La fusión de personas (administrador de la plataforma) no frena por pases: corrige una carga duplicada.
+
+## Alta pensada para el delegado y cuerpo técnico (E3.16)
+
+Lo pidió la liga en el testing de la etapa: el delegado recibe la invitación al cargar el equipo y arma su plantel a
+medida que lo arma, con jugadores y DT. Las personas son de toda la plataforma y quedan en la organización de un
+torneo al otro.
+
+- **Alta de jugadores**: en el diálogo, "Persona nueva" es la primera pestaña y la que se abre. La otra es "Ya jugó en
+  la liga" ("Jugadores de torneos anteriores o cargados por la organización"); con nadie para elegir (la primera
+  temporada), un estado vacío lleva a "Persona nueva".
+- **Lista para elegir**: `GET .../roster/candidates?role=&q=` (`RosterCandidatesPublic`, quien gestiona el plantel:
+  administrador o delegado del equipo; si no, 403). La arma el backend (`rosters.list_candidates`): como jugador, las
+  personas con rol jugador; para el cuerpo técnico, cualquiera de la organización (primero las que ya son
+  entrenadores, `is_coach`). Saca a quien está o estuvo en el plantel de **otro** equipo del torneo (sin pases, con
+  cualquier rol) y a quien ya está activo en **este** como jugador (o, para el cuerpo técnico, en el cuerpo técnico).
+  Quien se dio de baja de este plantel aparece: puede volver.
+- **Cuerpo técnico**: `RosterEntry.role` (`RosterRole` en `app/domain/roster.py`): `player` (por defecto; la migración
+  `ee80b3b53531` deja así a todos los que había), `head_coach` (DT) y `assistant_coach` (asistente). El alta es la de
+  siempre con `role`: `POST .../roster` (`RosterEntriesCreate.role`) y `POST .../roster/new-player`
+  (`RosterNewPlayer.role`). La persona suma el rol `coach` en la organización si no lo tenía (en "Persona nueva", entra
+  con `coach` en vez de `player`). `PATCH`, la baja y el borrado son los mismos; el rol no se cambia (el asistente que
+  pasa a DT se da de baja como asistente y de alta como DT, y queda en el historial).
+- Reglas (dominio puro `check_staff_room`, `check_jersey_allowed`, `closes_with_playoffs`; y en la base):
+  - A lo sumo **un DT activo** (409 "El plantel ya tiene DT: dalo de baja antes de sumar otro";
+    `uq_roster_entry_active_head_coach`) y **hasta dos asistentes** activos (409). FIBA anota un asistente en la
+    planilla; el plantel admite dos para tener el reemplazo cargado.
+  - **Sin camiseta**: 422 "El cuerpo técnico no lleva camiseta" (`ck_roster_entry_jersey_player`).
+  - **Solo jugadores en los conteos**: `active_count` (del plantel y de `teams/{id}/rosters`) cuenta jugadores. La
+    alineación, los líderes y cualquier mínimo de jugadores toman `role = player` (el consentimiento de menores
+    también es solo para jugadores).
+  - **Jugador y DT a la vez**: una persona puede estar activa como jugador y en el cuerpo técnico del mismo plantel (el
+    jugador que dirige, común en las ligas de veteranos), pero no con dos roles del cuerpo técnico
+    (`uq_roster_entry_active_player` y `uq_roster_entry_active_staff`, por grupo; las fechas no se pisan dentro de
+    cada grupo).
+  - **Sin pases** también para el cuerpo técnico: quien estuvo en otro equipo del torneo, con cualquier rol, no entra.
+  - **Altas hasta los playoffs**: solo para jugadores. El cuerpo técnico se cambia siempre (un equipo puede cambiar de
+    DT en los playoffs), y su fecha de alta puede ser de los playoffs.
+- La fusión de personas deja una sola entrada activa por grupo (jugador o cuerpo técnico) en cada plantel.
+- Pantalla: debajo de los jugadores, la sección "Cuerpo técnico" (`RosterView`, `DataTable` que se apila en el
+  celular) con "Sumar al cuerpo técnico" (`AddStaff.tsx`: rol DT o Asistente, con el que no tiene lugar
+  deshabilitado; "Persona nueva" o "Ya pasó por la liga", de a una persona), y Editar (fechas), Dar de baja y Borrar
+  (administrador) en cada fila.
+- Semilla: la DT de Tiro y Gimnasia (Julieta "Pochi" Novaretto) entra como DT de su plantel.
 
 ## Pantallas (administración, estilo de `frontend/DESIGN.md`)
 
@@ -281,6 +324,11 @@ demás se tomaron por criterio (FIBA, reversibles y sin datos en juego) y se pue
 | Baja de un jugador | Sin fechas futuras; volver a darlo de alta crea otra entrada. |
 | Jugador en dos equipos del mismo torneo | No se permite: sin pases a mitad de torneo, aunque se haya dado de baja (decidido por la liga, E3.11). |
 | Altas en el plantel | Hasta el día del primer partido de la fase de playoffs (la primera con eliminación); las bajas siguen (decidido por la liga, E3.11). |
+| Alta pensada para el delegado | "Persona nueva" primero y abierta; la otra pestaña, "Ya jugó en la liga", sin los de otro equipo del torneo ni los activos del plantel (E3.16, pedido por la liga). |
+| Cuerpo técnico en el plantel | Un DT y hasta 2 asistentes activos (FIBA anota 1 en la planilla; el segundo queda de reemplazo), sin camiseta y fuera de los conteos de jugadores (E3.16). |
+| Cuerpo técnico y playoffs | Se cambia siempre, también en los playoffs: un equipo puede cambiar de DT. Sin pases, como los jugadores (E3.16). |
+| Jugador que además dirige | Puede ser jugador y del cuerpo técnico del mismo plantel; no puede tener dos roles del cuerpo técnico a la vez (E3.16). **A confirmar** con la liga. |
+| Cambiar de rol en el cuerpo técnico | No se edita: baja con un rol y alta con el otro, para que quede en el historial (E3.16). |
 | Menor sin consentimiento | Aviso, no bloquea (decisión de cada organización). |
 | Delegado | Gestiona el plantel de sus equipos; ve los demás en solo lectura; no edita los datos del equipo. |
 | Invitar al delegado desde el equipo | Atajo en el diálogo de delegados (E3.13): si ya es delegado de la organización, se asigna; si no, la invitación recuerda el equipo y al aceptarla queda asignado. A un miembro con otro rol también se lo invita (no se le suma el rol sin que acepte). |
