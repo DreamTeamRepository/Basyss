@@ -2448,6 +2448,42 @@ export type PublicGroup = {
 };
 
 /**
+ * PublicLiveGame
+ *
+ * Un partido que se está jugando (E9.2), para el inicio de la organización.
+ */
+export type PublicLiveGame = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Home
+     */
+    home: string;
+    /**
+     * Away
+     */
+    away: string;
+    /**
+     * Home Score
+     */
+    home_score: number | null;
+    /**
+     * Away Score
+     */
+    away_score: number | null;
+};
+
+/**
  * PublicOrganization
  */
 export type PublicOrganization = {
@@ -2467,6 +2503,10 @@ export type PublicOrganization = {
      * Player Stats
      */
     player_stats: boolean;
+    /**
+     * Live Games
+     */
+    live_games?: Array<PublicLiveGame>;
 };
 
 /**

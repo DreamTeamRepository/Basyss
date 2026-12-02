@@ -49,6 +49,10 @@ def test_news_from_the_cursor(a: Alineacion) -> None:
     assert [p["seq"] for p in every["plays"]] == [1, 2, 3] and every["cursor"] == 3
     assert (every["home_score"], every["away_score"]) == (4, 2)
     assert "device_id" not in every["plays"][0]
+    # En el inicio de la organización, el partido en juego con su marcador (E9.2).
+    org = a.client.get(f"{API}/public/orgs/{a.liga.organization.slug}").json()
+    [live_game] = [g for g in org["live_games"] if g["id"] == a.game["id"]]
+    assert (live_game["home_score"], live_game["away_score"]) == (4, 2)
     news = public(a, 2)
     assert [p["seq"] for p in news["plays"]] == [3]
     assert public(a, 3)["plays"] == []
