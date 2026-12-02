@@ -20,23 +20,23 @@ import { canManageOrganization } from "@/lib/roles"
 import { rulesetSummary } from "@/lib/ruleset"
 
 /** La ficha del torneo: encabezado y pestañas. Cada pestaña es una ruta hija. */
-export const Route = createFileRoute("/_layout/$orgSlug/torneos/$tournamentId")(
-  {
-    component: TournamentLayout,
-    head: () => ({
-      meta: [
-        {
-          title: "Torneo · BasquetApp",
-        },
-      ],
-    }),
-  },
-)
+export const Route = createFileRoute(
+  "/_layout/$orgSlug/admin/torneos/$tournamentId",
+)({
+  component: TournamentLayout,
+  head: () => ({
+    meta: [
+      {
+        title: "Torneo · BasquetApp",
+      },
+    ],
+  }),
+})
 
 function BackLink({ orgSlug }: { orgSlug: string }) {
   return (
     <Button variant="ghost" size="sm" className="-ml-3 w-fit" asChild>
-      <RouterLink to="/$orgSlug/torneos" params={{ orgSlug }}>
+      <RouterLink to="/$orgSlug/admin/torneos" params={{ orgSlug }}>
         <ArrowLeft aria-hidden />
         Torneos
       </RouterLink>

@@ -134,7 +134,7 @@ const TournamentDialog = ({
       }
       showSuccessToast(`Creaste el torneo ${saved.name}`)
       navigate({
-        to: "/$orgSlug/torneos/$tournamentId",
+        to: "/$orgSlug/admin/torneos/$tournamentId",
         params: { orgSlug, tournamentId: saved.id },
       })
     },
@@ -203,11 +203,17 @@ const TournamentDialog = ({
             </p>
             <Button variant="outline" className="w-fit" asChild>
               {missing === "season" ? (
-                <RouterLink to="/$orgSlug/temporadas" params={{ orgSlug }}>
+                <RouterLink
+                  to="/$orgSlug/admin/temporadas"
+                  params={{ orgSlug }}
+                >
                   Ir a Temporadas
                 </RouterLink>
               ) : (
-                <RouterLink to="/$orgSlug/categorias" params={{ orgSlug }}>
+                <RouterLink
+                  to="/$orgSlug/admin/categorias"
+                  params={{ orgSlug }}
+                >
                   Ir a Categorías
                 </RouterLink>
               )}

@@ -20,7 +20,7 @@ import useAuth from "@/hooks/useAuth"
 import { organizationQueryOptions } from "@/hooks/useOrganizations"
 import { canManageOrganization } from "@/lib/roles"
 
-export const Route = createFileRoute("/_layout/$orgSlug/miembros")({
+export const Route = createFileRoute("/_layout/$orgSlug/admin/miembros")({
   component: Members,
   head: () => ({
     meta: [
@@ -123,7 +123,7 @@ function Forbidden({ orgSlug }: { orgSlug: string }) {
         Los miembros los gestiona el administrador de la organización.
       </p>
       <Button asChild>
-        <RouterLink to="/$orgSlug" params={{ orgSlug }}>
+        <RouterLink to="/$orgSlug/admin" params={{ orgSlug }}>
           Volver a la organización
         </RouterLink>
       </Button>

@@ -47,7 +47,7 @@ const getColumns = (
         <div className="flex flex-wrap items-center gap-2">
           {opensRoster ? (
             <RouterLink
-              to="/$orgSlug/torneos/$tournamentId/equipos/$registrationId"
+              to="/$orgSlug/admin/torneos/$tournamentId/equipos/$registrationId"
               params={{
                 orgSlug,
                 tournamentId: row.original.tournament_id,
@@ -87,7 +87,7 @@ const getColumns = (
           {opensRoster && (
             <Button variant="ghost" size="sm" asChild>
               <RouterLink
-                to="/$orgSlug/torneos/$tournamentId/equipos/$registrationId"
+                to="/$orgSlug/admin/torneos/$tournamentId/equipos/$registrationId"
                 params={{
                   orgSlug,
                   tournamentId: row.original.tournament_id,

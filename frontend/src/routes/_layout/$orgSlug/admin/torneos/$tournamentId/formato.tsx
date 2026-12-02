@@ -1,32 +1,32 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
-import FixtureTab from "@/components/Fixtures/FixtureTab"
+import FormatTab from "@/components/Formats/FormatTab"
 import useAuth from "@/hooks/useAuth"
 import { organizationQueryOptions } from "@/hooks/useOrganizations"
 import { canManageOrganization } from "@/lib/roles"
 
 export const Route = createFileRoute(
-  "/_layout/$orgSlug/torneos/$tournamentId/fixture",
+  "/_layout/$orgSlug/admin/torneos/$tournamentId/formato",
 )({
-  component: Fixture,
+  component: Format,
   head: () => ({
     meta: [
       {
-        title: "Fixture · Torneo · BasquetApp",
+        title: "Formato · Torneo · BasquetApp",
       },
     ],
   }),
 })
 
-function Fixture() {
+function Format() {
   const { orgSlug, tournamentId } = Route.useParams()
   const { user } = useAuth()
   const { data: organization } = useSuspenseQuery(
     organizationQueryOptions(orgSlug),
   )
   return (
-    <FixtureTab
+    <FormatTab
       orgSlug={orgSlug}
       tournamentId={tournamentId}
       canManage={canManageOrganization(organization.roles, user)}

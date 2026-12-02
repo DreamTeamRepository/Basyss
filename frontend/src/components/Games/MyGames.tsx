@@ -34,7 +34,7 @@ const MyGameRow = ({
   return (
     <li className="flex flex-col gap-1.5">
       <RouterLink
-        to="/$orgSlug/torneos/$tournamentId/fixture"
+        to="/$orgSlug/admin/torneos/$tournamentId/fixture"
         params={{ orgSlug, tournamentId: game.tournament_id }}
         aria-label={`${game.home.label} vs. ${game.away.label}, ${game.tournament_name}`}
         className="flex min-h-11 items-start gap-3 px-3 py-2.5 hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
