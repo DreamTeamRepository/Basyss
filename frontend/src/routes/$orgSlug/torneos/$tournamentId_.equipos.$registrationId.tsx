@@ -87,7 +87,8 @@ function PublicTeamPage() {
           ))}
         </ul>
       </section>
-      {advanced.data && (
+      {/* Sin partidos jugada a jugada el servidor no manda sección (E10.2). */}
+      {advanced.data?.lineups && (
         <section
           aria-label="Estadísticas avanzadas"
           className="flex flex-col gap-2"
