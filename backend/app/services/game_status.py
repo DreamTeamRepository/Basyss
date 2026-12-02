@@ -14,6 +14,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from app.domain.game_status import Actor, check_transition, is_correction
+from app.errors import ConflictError
 from app.models import (
     Game,
     GameCorrection,
@@ -59,6 +60,8 @@ def change_status(
 ) -> Game:
     current = GameStatus(game.status)
     check_transition(current, target, actor)
+    if target == GameStatus.FINAL and game.outcome is None:
+        raise ConflictError("Cargá el resultado antes de finalizar el partido")
     if is_correction(current):
         record_correction(session, game, user, "status", current, target)
     game.status = target

@@ -169,6 +169,11 @@ def fixture_public(
                 venue_id=game.venue_id,
                 scorekeeper_user_id=game.scorekeeper_user_id,
                 referee_ids=referees[game.id],
+                home_score=game.home_score,
+                away_score=game.away_score,
+                periods=game.periods,
+                outcome=game.outcome,
+                loser_side=game.loser_side,
             )
         )
 

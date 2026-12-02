@@ -38,3 +38,22 @@ actualiza este archivo.
 - Un cuadro con partidos jugados (cualquier estado distinto de programado) no borra su fixture ni regenera su llave
   (409, `fixtures.ensure_no_played_games`). Todos contra todos ya no se regeneraba con partidos no programados.
 - Sin pantalla propia: los botones de estado llegan con la carga del resultado (E4.2).
+
+## Resultado (E4.2)
+
+- Dominio puro `app/domain/results.py`: `Outcome` (`played` · `forfeit` · `default_loss`), `Side` (`home` · `away`),
+  `build_result` y `classification_points`.
+  - Jugado: sin empate. Parciales opcionales: uno por cuarto del reglamento y uno por suplementario; suman el
+    resultado, y antes de cada suplementario el partido estaba empatado.
+  - W.O. (FIBA art. 20): 20 a 0 para el rival, sin parciales; el ausente suma `points_forfeit`.
+  - Derrota por default (art. 21): si el ganador iba arriba queda ese resultado; si no, 2 a 0. Suma `points_loss`.
+- `Game` suma `home_score`, `away_score`, `periods` (JSON `[[local, visitante], ...]`), `outcome` y `loser_side` (solo
+  W.O. y default). Los tantos y `loser_side` son del local y el visitante **tal como se muestran**: en una serie al
+  mejor de N, el local de cada partido sale de `top_side_hosts` (E4.5 lo tiene que traducir al lado del cruce).
+- `PUT .../games/{game_id}/result` (`services/results.py`): el planillero del partido en juego o finalizado; el
+  administrador también en programado (pasa a finalizado) y en cerrado (corrección `field="result"` con el antes y el
+  después). Finalizar un partido sin resultado: 409.
+- Pantalla: `components/Games/GameResultDialog.tsx` (cómo terminó, tantos, parciales opcionales con suplementarios, y
+  los botones de estado que le tocan a cada uno). En el fixture, cada partido muestra su resultado y estado
+  (`GameResultText`) y el administrador tiene "Resultado"; un partido finalizado o cerrado ya no muestra "Programar".
+  En "Tus partidos", el planillero tiene "Resultado" en sus partidos.

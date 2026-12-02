@@ -44,7 +44,8 @@ def test_one_bye_per_team_and_leg_only_when_odd(n: int, legs: int) -> None:
         if n % 2 == 0:
             assert set(byes) == {None}
         else:
-            assert sorted(byes) == list(range(n))
+            assert sorted(b for b in byes if b is not None) == list(range(n))
+            assert None not in byes
 
 
 @given(n=teams, legs=legs)
