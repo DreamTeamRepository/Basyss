@@ -1186,7 +1186,8 @@ export class RosterService {
      * Read Roster
      *
      * Los jugadores activos del plantel. Con `include_inactive=true`, también los de
-     * baja (después de los activos).
+     * baja (después de los activos). Dice también cuándo cierran las altas: el día en que
+     * empiezan los playoffs.
      */
     public static readRoster<ThrowOnError extends boolean = true>(options: Options<rosterReadRosterData, ThrowOnError>) {
         return (options.client ?? client).get<rosterReadRosterResponses, rosterReadRosterErrors, ThrowOnError>({
@@ -1201,7 +1202,8 @@ export class RosterService {
      * Create Roster Entries
      *
      * Da de alta uno o varios jugadores de la organización. Devuelve las entradas
-     * nuevas.
+     * nuevas. Sin pases: quien estuvo en otro equipo del torneo no entra (409). Las altas
+     * cierran cuando empiezan los playoffs (409).
      */
     public static createRosterEntries<ThrowOnError extends boolean = true>(options: Options<rosterCreateRosterEntriesData, ThrowOnError>) {
         return (options.client ?? client).post<rosterCreateRosterEntriesResponses, rosterCreateRosterEntriesErrors, ThrowOnError>({

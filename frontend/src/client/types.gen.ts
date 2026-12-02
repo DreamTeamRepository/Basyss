@@ -1559,6 +1559,14 @@ export type RosterPublic = {
      * Active Count
      */
     active_count: number;
+    /**
+     * Roster Closes On
+     */
+    roster_closes_on: string | null;
+    /**
+     * Roster Closed
+     */
+    roster_closed: boolean;
 };
 
 /**
@@ -1676,6 +1684,10 @@ export type Ruleset = {
      * Leaders Min Games Percent
      */
     leaders_min_games_percent: number;
+    /**
+     * Schedule Margin Minutes
+     */
+    schedule_margin_minutes: number;
 };
 
 /**
@@ -1736,6 +1748,10 @@ export type RulesetOverrides = {
      * Leaders Min Games Percent
      */
     leaders_min_games_percent?: number | null;
+    /**
+     * Schedule Margin Minutes
+     */
+    schedule_margin_minutes?: number | null;
 };
 
 /**

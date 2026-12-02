@@ -37,6 +37,8 @@ def test_estimated_duration() -> None:
     assert FIBA == timedelta(minutes=85)
     assert estimated_duration(4, 8) == timedelta(minutes=77)
     assert estimated_duration(2, 20) == timedelta(minutes=85)
+    # Con el margen del reglamento: la Liga Empresarial (4 × 8 + 25) entra en una hora.
+    assert estimated_duration(4, 8, 25) == timedelta(minutes=57)
 
 
 def test_argentina_time() -> None:

@@ -31,3 +31,9 @@ export const formatDay = (value: string) => {
   if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`
   return dayFormat.format(new Date(value))
 }
+
+/** "07/03": el día y el mes de una fecha sola ("aaaa-mm-dd"). */
+export const formatDayMonth = (value: string) => {
+  const [, month, day] = value.split("-")
+  return `${day}/${month}`
+}

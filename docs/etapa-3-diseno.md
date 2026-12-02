@@ -79,12 +79,35 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
 - `app/services/rosters.py`: `list_roster(session, registration, include_inactive=False)`, `can_manage_roster`
   (administrador, o delegado del equipo de la inscripción), `team_rosters` (los planteles de un equipo, uno por torneo).
   Un jugador está activo mientras no tiene `left_on`; cada paso por un plantel va de `joined_on` a `left_on` (sin
-  incluir), y `app/domain/roster.py` valida que no se pisen dentro del torneo. La alineación (etapa 6) toma los activos.
+  incluir), y `app/domain/roster.py` valida que no se pisen los pasos por el mismo plantel. La alineación (etapa 6) toma
+  los activos.
 - API: `/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster` (`include_inactive`,
   `POST` uno o varios, `POST /new-player`, `PATCH /{entry_id}`, `POST /{entry_id}/leave`, `DELETE /{entry_id}` solo
   administrador) y `/orgs/{org_slug}/teams/{team_id}/rosters`.
 - La baja de una inscripción borra su plantel (`ondelete="CASCADE"`). No se quita de la organización a una persona que
   está en algún plantel (409), y la fusión de personas mueve sus planteles.
+
+## Planteles: sin pases y altas hasta los playoffs (E3.11)
+
+Lo decidió la liga al cerrar la etapa: "el pase de jugador a mitad de torneo no se permite; se permite sumar jugadores
+hasta la fase de playoffs".
+
+- **Sin pases.** Quien estuvo en el plantel de un equipo de un torneo, activo o dado de baja, no entra en el de otro
+  equipo del mismo torneo: 409 "X ya está (o ya estuvo) en el plantel de <equipo> en este torneo: no se permiten pases
+  a mitad de torneo". Vale para el alta de una persona de la organización y para "Persona nueva" cuando el documento es
+  de alguien que ya está en otro equipo. Al mismo equipo puede volver después de una baja (otra entrada, en fechas que
+  no se pisen con la anterior). En otro torneo puede jugar en cualquier equipo.
+- **Altas hasta los playoffs.** La fase de playoffs es la primera, por orden, con al menos un cuadro de eliminación.
+  Las altas de cualquier equipo (administrador o delegado) cierran el día de Argentina de su primer partido programado:
+  desde ese día, 409 "Las altas cerraron: la fase de playoffs empezó el dd/mm". Con las altas abiertas, la fecha de
+  alta (al dar de alta o al corregirla) tiene que ser anterior a ese día. Sin esa fase, o sin partidos con día, las
+  altas siguen abiertas. Las bajas y los cambios de camiseta siguen siempre.
+- Dominio: `roster_closed(today, closes_on)`, `check_roster_open` y `check_joined_before` en `app/domain/roster.py`.
+  Servicio: `roster_closes_on(session, tournament_id)` y `roster_closing` en `app/services/rosters.py`.
+- API: `GET .../roster` suma `roster_closes_on` (fecha o null) y `roster_closed`. La pantalla del plantel lo avisa ("Las
+  altas cierran el dd/mm, cuando empiezan los playoffs" o "Las altas cerraron el dd/mm…") y, cerradas, deshabilita
+  "Dar de alta jugadores".
+- La fusión de personas (administrador de la plataforma) no frena por pases: corrige una carga duplicada.
 
 ## Pantallas (administración, estilo de `frontend/DESIGN.md`)
 
@@ -216,6 +239,11 @@ Decisiones de la liga al cerrar la etapa:
   - Además, lo que el contrato ya dejaba para la etapa 4: resolver los cupos de posición con la tabla, completar los
     cruces al avanzar (con `reseed_next_round` si el reacomodo es del mejor contra el peor) y los estados del partido
     después de `scheduled`. La localía de las series ya la decidió la liga (E3.12).
+- Semilla de desarrollo (`backend/app/seed_demo.py`, adelanto de E4.7 pedido para el testing de la etapa): la
+  Asociación de Ligas Comerciales con la Liga Empresarial DEMO, armada con los mismos endpoints que la pantalla. Los
+  cruces de la Fase regular son los reales del Clausura 2026 Masters (el generador arma los suyos y la semilla los
+  reemplaza); los resultados reales de las fechas 1 a 6 quedan en `RESULTS` hasta que exista su carga (TODO(E4.2)).
+  Cómo correrla: `development.md`.
 
 ## Decisiones de cierre
 
@@ -231,12 +259,13 @@ demás se tomaron por criterio (FIBA, reversibles y sin datos en juego) y se pue
 | Sede, planillero o árbitro con partidos sin terminar | 409: el administrador reasigna antes de borrar o quitar el rol. |
 | Borrar un torneo con inscriptos, planteles o cuadros | En cascada, con confirmación. Con partidos jugados (etapa 4) se va a bloquear. |
 | Baja de un jugador | Sin fechas futuras; volver a darlo de alta crea otra entrada. |
-| Jugador en dos equipos del mismo torneo | Se permite si las fechas no se pisan (pase a mitad de torneo). **A confirmar** si la liga lo prohíbe. |
+| Jugador en dos equipos del mismo torneo | No se permite: sin pases a mitad de torneo, aunque se haya dado de baja (decidido por la liga, E3.11). |
+| Altas en el plantel | Hasta el día del primer partido de la fase de playoffs (la primera con eliminación); las bajas siguen (decidido por la liga, E3.11). |
 | Menor sin consentimiento | Aviso, no bloquea (decisión de cada organización). |
 | Delegado | Gestiona el plantel de sus equipos; ve los demás en solo lectura; no edita los datos del equipo. |
 | Regenerar el fixture | Da siempre el mismo (sale del orden de los cupos). Para otro orden, se reordenan los cupos en Formato o se sortea ("Sortear el orden": al azar, independiente del anterior). Decidido por la liga. |
 | Orden de los cuadros de una fase | Se reordenan ("Mover antes" y "Mover después"); los nuevos van al final. Decidido por la liga. |
-| Margen para los avisos de superposición | Tiempo de juego + 45 minutos. |
+| Margen para los avisos de superposición | Tiempo de juego + el margen del reglamento (`schedule_margin_minutes`, 45 por defecto). La Liga Empresarial juega un partido por hora con cuartos de 8: usa 25. |
 | Localía en series | El mejor ubicado de local a 1 partido; en series, como la NBA: 1-1-1, 2-2-1 y 2-2-1-1-1 (`top_side_hosts`). Decidido por la liga. |
 | `best_of` | 1, 3, 5 o 7, uno por cuadro: toda la llave a la misma cantidad (también la final y el tercer puesto). Decidido por la liga. |
 | "Tus partidos" | Muestra también los pasados; en la etapa 4, con los estados del partido, solo los próximos. |
