@@ -1668,6 +1668,10 @@ export type Ruleset = {
      * Leaders Min Games Percent
      */
     leaders_min_games_percent: number;
+    /**
+     * Schedule Margin Minutes
+     */
+    schedule_margin_minutes: number;
 };
 
 /**
@@ -1728,6 +1732,10 @@ export type RulesetOverrides = {
      * Leaders Min Games Percent
      */
     leaders_min_games_percent?: number | null;
+    /**
+     * Schedule Margin Minutes
+     */
+    schedule_margin_minutes?: number | null;
 };
 
 /**

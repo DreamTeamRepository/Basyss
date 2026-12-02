@@ -124,6 +124,20 @@ export const RULE_GROUPS: RuleGroup[] = [
       },
     ],
   },
+  {
+    id: "schedule",
+    title: "Programación",
+    rules: [
+      {
+        key: "schedule_margin_minutes",
+        label: "Margen entre partidos",
+        hint: "Se suma al tiempo de juego para avisar si dos partidos se pisan en la misma sede o con la misma gente. Es el valor de Basyss: FIBA no lo fija.",
+        unit: "min",
+        min: 0,
+        max: 120,
+      },
+    ],
+  },
 ]
 
 export const RULES: Rule[] = RULE_GROUPS.flatMap((group) => group.rules)

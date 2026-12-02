@@ -207,6 +207,11 @@ hasta la fase de playoffs".
   - Además, lo que el contrato ya dejaba para la etapa 4: resolver los cupos de posición con la tabla, completar los
     cruces al avanzar (con `reseed_next_round` si el reacomodo es del mejor contra el peor), los estados del partido
     después de `scheduled` y confirmar la localía de las series al mejor de N.
+- Semilla de desarrollo (`backend/app/seed_demo.py`, adelanto de E4.7 pedido para el testing de la etapa): la
+  Asociación de Ligas Comerciales con la Liga Empresarial DEMO, armada con los mismos endpoints que la pantalla. Los
+  cruces de la Fase regular son los reales del Clausura 2026 Masters (el generador arma los suyos y la semilla los
+  reemplaza); los resultados reales de las fechas 1 a 6 quedan en `RESULTS` hasta que exista su carga (TODO(E4.2)).
+  Cómo correrla: `development.md`.
 
 ## Decisiones de cierre
 
@@ -227,7 +232,7 @@ demás se tomaron por criterio (FIBA, reversibles y sin datos en juego) y se pue
 | Menor sin consentimiento | Aviso, no bloquea (decisión de cada organización). |
 | Delegado | Gestiona el plantel de sus equipos; ve los demás en solo lectura; no edita los datos del equipo. |
 | Regenerar el fixture | Da siempre el mismo (sale del orden de los cupos). Para otro orden, se reordenan los cupos en Formato. |
-| Margen para los avisos de superposición | Tiempo de juego + 45 minutos. |
+| Margen para los avisos de superposición | Tiempo de juego + el margen del reglamento (`schedule_margin_minutes`, 45 por defecto). La Liga Empresarial juega un partido por hora con cuartos de 8: usa 25. |
 | Localía en series al mejor de N | Alternada, con el lado de arriba de local en los impares (`top_side_hosts`). **A confirmar.** |
 | `best_of` | Uno por cuadro. **A confirmar** si la final o el tercer puesto se juegan a otra cantidad. |
 | "Tus partidos" | Muestra también los pasados; en la etapa 4, con los estados del partido, solo los próximos. |
