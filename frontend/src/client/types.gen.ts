@@ -1938,6 +1938,54 @@ export type PlansPublic = {
 };
 
 /**
+ * PlayBatch
+ *
+ * Lo que manda la cola de salida de la mesa: las jugadas en orden de carga.
+ */
+export type PlayBatch = {
+    /**
+     * Plays
+     */
+    plays: Array<PlayCreate>;
+};
+
+/**
+ * PlayBatchPublic
+ */
+export type PlayBatchPublic = {
+    /**
+     * Results
+     */
+    results: Array<PlayBatchResult>;
+};
+
+/**
+ * PlayBatchResult
+ */
+export type PlayBatchResult = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Seq
+     */
+    seq?: number | null;
+    /**
+     * Stale Lease
+     */
+    stale_lease?: boolean;
+    /**
+     * Detail
+     */
+    detail?: string | null;
+};
+
+/**
  * PlayCreate
  *
  * Una jugada como la manda la mesa. `id` lo genera el dispositivo: mandarla dos
@@ -2418,6 +2466,42 @@ export type PublicLineup = {
 };
 
 /**
+ * PublicLiveGame
+ *
+ * Un partido que se está jugando (E9.2), para el inicio de la organización.
+ */
+export type PublicLiveGame = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Home
+     */
+    home: string;
+    /**
+     * Away
+     */
+    away: string;
+    /**
+     * Home Score
+     */
+    home_score: number | null;
+    /**
+     * Away Score
+     */
+    away_score: number | null;
+};
+
+/**
  * PublicOrganization
  */
 export type PublicOrganization = {
@@ -2437,6 +2521,10 @@ export type PublicOrganization = {
      * Player Stats
      */
     player_stats: boolean;
+    /**
+     * Live Games
+     */
+    live_games?: Array<PublicLiveGame>;
 };
 
 /**
@@ -4899,6 +4987,90 @@ export type publicReadPublicPlayerShotsResponses = {
 };
 
 export type publicReadPublicPlayerShotsResponse = publicReadPublicPlayerShotsResponses[keyof publicReadPublicPlayerShotsResponses];
+
+export type publicReadPublicPlaysData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * After
+         */
+        after?: number;
+    };
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/plays';
+};
+
+export type publicReadPublicPlaysErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicPlaysError = publicReadPublicPlaysErrors[keyof publicReadPublicPlaysErrors];
+
+export type publicReadPublicPlaysResponses = {
+    /**
+     * Response Public-Read Public Plays
+     *
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type publicLiveGameData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * After
+         */
+        after?: number;
+    };
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/live';
+};
+
+export type publicLiveGameErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicLiveGameError = publicLiveGameErrors[keyof publicLiveGameErrors];
+
+export type publicLiveGameResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type usersReadMyOrganizationsData = {
     body?: never;
@@ -9048,6 +9220,44 @@ export type gamesRebuildGamePlayStatsResponses = {
 };
 
 export type gamesRebuildGamePlayStatsResponse = gamesRebuildGamePlayStatsResponses[keyof gamesRebuildGamePlayStatsResponses];
+
+export type gamesCreateGamePlaysBatchData = {
+    body: PlayBatch;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/plays/batch';
+};
+
+export type gamesCreateGamePlaysBatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesCreateGamePlaysBatchError = gamesCreateGamePlaysBatchErrors[keyof gamesCreateGamePlaysBatchErrors];
+
+export type gamesCreateGamePlaysBatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlayBatchPublic;
+};
+
+export type gamesCreateGamePlaysBatchResponse = gamesCreateGamePlaysBatchResponses[keyof gamesCreateGamePlaysBatchResponses];
 
 export type gamesReadGameBoxScoreData = {
     body?: never;

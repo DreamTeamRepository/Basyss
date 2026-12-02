@@ -19,7 +19,13 @@ from app.domain.plays import (
     check_play,
     points,
 )
-from app.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
+from app.errors import (
+    ConflictError,
+    DomainError,
+    ForbiddenError,
+    NotFoundError,
+    UnprocessableError,
+)
 from app.models import (
     BoxScoreLine,
     DetailLevel,
@@ -28,6 +34,9 @@ from app.models import (
     LineupPlayStats,
     Organization,
     Play,
+    PlayBatch,
+    PlayBatchPublic,
+    PlayBatchResult,
     PlayCreate,
     PlayerPlayStats,
     PlayPublic,
@@ -38,7 +47,7 @@ from app.models import (
     User,
 )
 from app.models.common import get_datetime_utc
-from app.services import lease, lineups, player_stats
+from app.services import lease, lineups, live, player_stats
 
 # Lo propio de cada tipo, guardado en `details`.
 _DETAILS = (
@@ -254,7 +263,9 @@ def create_play(
     except PlayError as e:
         raise UnprocessableError(str(e)) from e
     conflict = _check_correction(session, game, data)
-    stale = lease.check_play(session, game, actor, data.device_id, data.lease_epoch)
+    stale = lease.check_play(
+        session, game, actor, data.device_id, data.lease_epoch, data.id
+    )
     home, away = lineups.sides(session, organization, tournament, game)
     _check_people(session, data, {Side.HOME: home, Side.AWAY: away})
 
@@ -290,6 +301,7 @@ def create_play(
     session.add_all([play, game])
     session.flush()
     rebuild(session, organization, tournament, game)
+    live.notify(session, game.id)
     session.commit()
     session.refresh(play)
     return play, True
@@ -442,3 +454,61 @@ def rebuild_all(session: Session) -> int:
 def effective_plays(session: Session, game: Game) -> list[Play]:
     """Las jugadas que cuentan, en orden de juego (para el mapa de tiros, E10.6)."""
     return _effective(session, game)
+
+
+# --- Lotes (E8.3) ---------------------------------------------------------------------
+
+
+def create_batch(
+    session: Session,
+    organization: Organization,
+    tournament: Tournament,
+    game: Game,
+    user: User,
+    actor: Actor,
+    batch: PlayBatch,
+) -> PlayBatchPublic:
+    """Carga un lote de la cola de salida, en orden, una jugada por vez y por el mismo
+    camino que la carga de a una: reenviar el lote entero deja la base igual. Una jugada
+    que no entra no corta el lote: vuelve con su motivo para que la revise el planillero."""
+    results = []
+    for data in batch.plays:
+        try:
+            play, created = create_play(
+                session, organization, tournament, game, user, actor, data
+            )
+        except DomainError as e:
+            session.rollback()
+            results.append(
+                PlayBatchResult(id=data.id, status="rejected", detail=str(e))
+            )
+            continue
+        results.append(
+            PlayBatchResult(
+                id=play.id,
+                status="created" if created else "duplicate",
+                seq=play.seq,
+                stale_lease=play.stale_lease,
+            )
+        )
+    return PlayBatchPublic(results=results)
+
+
+# --- En vivo (E9.1) -------------------------------------------------------------------
+
+# Lo que no se muestra al público: con qué dispositivo y permiso se cargó.
+PRIVATE_FIELDS = {"device_id", "lease_epoch", "after_play_id"}
+
+
+def plays_after(
+    session: Session, game: Game, after: int
+) -> tuple[list[dict[str, object]], int, int]:
+    """Las jugadas con `seq` mayor al cursor, en el orden en que llegaron (así el
+    cliente puede seguir desde la última), y el marcador de las que cuentan."""
+    every = list_plays(session, game)
+    news = sorted((p for p in every.data if p.seq > after), key=lambda p: p.seq)
+    return (
+        [p.model_dump(mode="json", exclude=PRIVATE_FIELDS) for p in news],
+        every.home_score,
+        every.away_score,
+    )
