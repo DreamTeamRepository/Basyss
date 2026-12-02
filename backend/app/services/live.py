@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 def notify(session: Session, game_id: uuid.UUID) -> None:
     """Avisa que el partido tiene novedades (sale al hacer commit)."""
-    session.execute(
+    session.connection().execute(
         text("SELECT pg_notify(:channel, :game)"),
         {"channel": CHANNEL, "game": str(game_id)},
     )
