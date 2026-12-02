@@ -17,6 +17,7 @@ from app.models import (
     GameBoxScorePublic,
     GameCorrectionsPublic,
     GameLineupsPublic,
+    GamePlayStatsPublic,
     GamePublic,
     GameResultUpdate,
     GameScheduleUpdate,
@@ -208,6 +209,35 @@ def read_game_plays(
     marcador que suman (E7.1)."""
     _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
     return plays_service.list_plays(session, game)
+
+
+@router.get("/games/{game_id}/play-stats", response_model=GamePlayStatsPublic)
+def read_game_play_stats(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Lo que sale de las jugadas (E7.4): minutos y +/- de cada jugador, quintetos,
+    posesiones y eficiencia de cada equipo, y lo que no cierra."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return plays_service.play_stats_public(plays_service.projection(session, game))
+
+
+@router.post("/games/{game_id}/play-stats/rebuild", response_model=GamePlayStatsPublic)
+def rebuild_game_play_stats(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Rehace la planilla del partido desde sus jugadas (administrador)."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    result = plays_service.rebuild(session, ctx.organization, tournament, game)
+    session.commit()
+    return plays_service.play_stats_public(result)
 
 
 @router.post(

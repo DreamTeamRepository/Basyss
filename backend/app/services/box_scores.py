@@ -62,10 +62,12 @@ def _team(
         .join(RosterEntry, col(RosterEntry.id) == col(BoxScoreLine.roster_entry_id))
         .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
         .join(Person, col(Person.id) == col(OrgPerson.person_id))
+        # Sin alineación (un partido cargado jugada a jugada, E7.4) la planilla sale igual.
         .join(
             Lineup,
             (col(Lineup.game_id) == game.id)
             & (col(Lineup.registration_id) == registration_id),
+            isouter=True,
         )
         .join(
             LineupPlayer,
@@ -165,6 +167,10 @@ def save_box_score(
         raise ForbiddenError("El partido está cerrado: lo corrige el administrador")
     if game.outcome == Outcome.FORFEIT:
         raise ConflictError("Un W.O. no lleva planilla: no hubo partido")
+    if game.detail_level == DetailLevel.PLAY_BY_PLAY:
+        raise ConflictError(
+            "Este partido se carga jugada a jugada: la planilla sale de las jugadas"
+        )
 
     lineup = session.exec(
         select(Lineup).where(
