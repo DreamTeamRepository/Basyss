@@ -3,8 +3,9 @@
 Reglas que sostiene este módulo:
 - Todo se busca dentro del torneo, y el torneo dentro de la organización del contexto:
   una fase, un cuadro, un cupo o una inscripción de otro torneo no existe (404).
-- Las fases se numeran de 1 en adelante (`order`) y los cupos de un cuadro también
-  (`seed`), sin huecos: al borrar o reordenar se renumeran.
+- Las fases se numeran de 1 en adelante (`order`), los cuadros de una fase también
+  (`order`) y los cupos de un cuadro (`seed`), sin huecos: al borrar o reordenar se
+  renumeran. El orden de los cuadros es solo cómo se muestran (se juegan en paralelo).
 - El nombre de una fase no se repite en el torneo, ni el de un cuadro en su fase.
 - Los campos que no aplican al formato quedan en su valor neutro: `legs` 1 en
   eliminación; `best_of` 1, reacomodo fijo y sin tercer puesto en todos contra todos.
@@ -123,6 +124,7 @@ class TournamentFormat:
             id=group.id,
             stage_id=group.stage_id,
             name=group.name,
+            order=group.order,
             format=group.format,
             legs=group.legs,
             best_of=group.best_of,
@@ -160,7 +162,7 @@ def load_format(session: Session, tournament: Tournament) -> TournamentFormat:
             select(Group)
             .join(Stage, col(Stage.id) == col(Group.stage_id))
             .where(Stage.tournament_id == tournament.id)
-            .order_by(col(Stage.order), col(Group.created_at))
+            .order_by(col(Stage.order), col(Group.order))
         ).all()
     )
     slots: dict[uuid.UUID, list[GroupSlot]] = defaultdict(list)
@@ -412,9 +414,13 @@ def create_group(
     """Crea el cuadro en la fase, con los cupos que vengan (todo o nada)."""
     stage = get_stage(session, organization, tournament_id, stage_id)
     _check_group_name(session, stage, data.name)
+    last = session.exec(
+        select(func.max(Group.order)).where(Group.stage_id == stage.id)
+    ).one()
     group = Group(
         stage_id=stage.id,
         name=data.name,
+        order=(last or 0) + 1,
         format=data.format,
         legs=data.legs,
         best_of=data.best_of,
@@ -483,8 +489,48 @@ def delete_group(
             "el cuadro"
         )
     session.delete(group)
+    session.flush()
+    _renumber_groups(session, group.stage_id)
     session.commit()
     return group
+
+
+def _stage_groups(session: Session, stage_id: uuid.UUID) -> list[Group]:
+    return list(
+        session.exec(
+            select(Group).where(Group.stage_id == stage_id).order_by(col(Group.order))
+        ).all()
+    )
+
+
+def _renumber_groups(session: Session, stage_id: uuid.UUID) -> None:
+    for order, group in enumerate(_stage_groups(session, stage_id), start=1):
+        group.order = order
+        session.add(group)
+
+
+def reorder_groups(
+    session: Session,
+    organization: Organization,
+    tournament_id: uuid.UUID,
+    stage_id: uuid.UUID,
+    group_ids: list[uuid.UUID],
+) -> Stage:
+    """Los cuadros de la fase en el orden de `group_ids`, que tiene que traerlos a todos.
+
+    Es solo el orden en que se muestran: se juegan en paralelo, así que no cambia nada de
+    sus cupos ni de su fixture.
+    """
+    stage = get_stage(session, organization, tournament_id, stage_id)
+    groups = {group.id: group for group in _stage_groups(session, stage.id)}
+    if len(group_ids) != len(groups) or set(group_ids) != set(groups):
+        raise UnprocessableError("Mandá todos los cuadros de la fase, cada uno una vez")
+    for order, group_id in enumerate(group_ids, start=1):
+        groups[group_id].order = order
+        session.add(groups[group_id])
+    session.commit()
+    session.refresh(stage)
+    return stage
 
 
 # --- Cupos ---------------------------------------------------------------------------

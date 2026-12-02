@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarClock, RefreshCw, Trash2 } from "lucide-react"
+import { CalendarClock, RefreshCw, Shuffle, Trash2 } from "lucide-react"
 import { type ReactElement, useState } from "react"
 
 import {
@@ -320,7 +320,9 @@ const KnockoutFixture = ({
   fixture,
   canManage,
 }: FixtureViewProps) => {
-  const [confirm, setConfirm] = useState<"regenerate" | "delete" | null>(null)
+  const [confirm, setConfirm] = useState<
+    "regenerate" | "draw" | "delete" | null
+  >(null)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const path = {
@@ -361,19 +363,28 @@ const KnockoutFixture = ({
   )
 
   const build = useMutation({
-    mutationFn: (regenerate: boolean) =>
+    mutationFn: ({
+      regenerate,
+      draw,
+    }: {
+      regenerate: boolean
+      draw: boolean
+    }) =>
       FixturesService.generateKnockoutFixture({
         path,
         query: {
           regenerate,
           discard_assignments: regenerate && hasAssignments,
+          ...(draw && { draw: true }),
         },
       }),
-    onSuccess: (_, regenerate) => {
+    onSuccess: (_, { regenerate, draw }) => {
       showSuccessToast(
-        regenerate
-          ? `Regeneraste la llave de ${group.name}`
-          : `Armaste la llave de ${group.name}`,
+        draw
+          ? `Sorteaste los cruces de ${group.name} y armaste la llave`
+          : regenerate
+            ? `Regeneraste la llave de ${group.name}`
+            : `Armaste la llave de ${group.name}`,
       )
       setConfirm(null)
     },
@@ -392,6 +403,8 @@ const KnockoutFixture = ({
   })
 
   const slotCount = group.slots.length
+  // Se sortea solo con cupos de equipos: las posiciones de otro cuadro las define la tabla.
+  const canDraw = canManage && group.slots.every((slot) => slot.registration_id)
 
   if (fixture.rounds.length === 0) {
     if (slotCount < 2) {
@@ -401,15 +414,29 @@ const KnockoutFixture = ({
     }
     return (
       <FixtureEmpty
-        description={`${bracketPreview(group, slotCount)} Los números son los cupos, en el orden de Formato.`}
+        description={`${bracketPreview(group, slotCount)} Los números son los cupos, en el orden de Formato${canDraw ? " o en uno sorteado al azar" : ""}.`}
       >
         {canManage && (
-          <LoadingButton
-            loading={build.isPending}
-            onClick={() => build.mutate(false)}
-          >
-            Armar llave
-          </LoadingButton>
+          <div className="flex flex-wrap justify-center gap-2">
+            <LoadingButton
+              loading={build.isPending && !build.variables?.draw}
+              disabled={build.isPending}
+              onClick={() => build.mutate({ regenerate: false, draw: false })}
+            >
+              Armar llave
+            </LoadingButton>
+            {canDraw && (
+              <LoadingButton
+                variant="outline"
+                loading={build.isPending && build.variables?.draw}
+                disabled={build.isPending}
+                onClick={() => build.mutate({ regenerate: false, draw: true })}
+              >
+                <Shuffle aria-hidden />
+                Sortear los cruces
+              </LoadingButton>
+            )}
+          </div>
         )}
       </FixtureEmpty>
     )
@@ -452,6 +479,16 @@ const KnockoutFixture = ({
               <RefreshCw aria-hidden />
               Regenerar llave
             </Button>
+            {canDraw && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirm("draw")}
+              >
+                <Shuffle aria-hidden />
+                Sortear los cruces
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -522,7 +559,20 @@ const KnockoutFixture = ({
         }
         confirmLabel="Regenerar"
         loading={build.isPending}
-        onConfirm={() => build.mutate(true)}
+        onConfirm={() => build.mutate({ regenerate: true, draw: false })}
+      />
+      <ConfirmDialog
+        open={confirm === "draw"}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title={`¿Sortear los cruces de ${group.name}?`}
+        description={
+          hasAssignments
+            ? "Se sortea al azar el orden de los cupos, sin tener en cuenta el actual, y la llave se arma de nuevo con ese orden. Algunos partidos ya tienen fecha, sede, árbitros o planillero: se pierden esas asignaciones."
+            : "Se sortea al azar el orden de los cupos, sin tener en cuenta el actual, y la llave se arma de nuevo con ese orden."
+        }
+        confirmLabel="Sortear"
+        loading={build.isPending}
+        onConfirm={() => build.mutate({ regenerate: true, draw: true })}
       />
       <ConfirmDialog
         open={confirm === "delete"}

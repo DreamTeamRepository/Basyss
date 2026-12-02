@@ -16,11 +16,13 @@ Reglas:
   puesto sí se conocen de antemano (ganadores y perdedores de las semifinales).
 - El partido por el tercer puesto enfrenta a los perdedores de las semifinales (necesita 4 cupos o más)
   y va como una ronda aparte después de la final.
-- Cada cruce es una serie al mejor de `best_of` partidos (impar): gana quien llega primero a
-  `best_of // 2 + 1` victorias. Los partidos que siguen a esa cantidad se juegan solo si hacen
-  falta (`if_needed`).
-- Localía dentro de una serie (`top_side_hosts`): alternada, con el lado de arriba de la llave
-  (el mejor sembrado en la primera ronda) de local en los partidos impares.
+- Cada cruce es una serie a 1, 3, 5 o 7 partidos (`BEST_OF_OPTIONS`, la misma para toda la
+  llave): gana quien llega primero a `best_of // 2 + 1` victorias. Los partidos que siguen a
+  esa cantidad se juegan solo si hacen falta (`if_needed`).
+- Localía dentro de una serie (`top_side_hosts`), decidida por la liga: el lado de arriba del
+  cruce (el mejor ubicado) es local a un partido y, en las series, como en la NBA: al mejor de 3,
+  1-1-1 (local en el 1 y el 3); al mejor de 5, 2-2-1 (en el 1, el 2 y el 5); al mejor de 7,
+  2-2-1-1-1 (en el 1, el 2, el 5 y el 7).
 """
 
 from collections.abc import Sequence
@@ -30,6 +32,11 @@ from enum import StrEnum
 from app.errors import DomainError
 
 MIN_SLOTS = 2
+# Partidos por cruce que se pueden elegir: a 1 partido o al mejor de 3, 5 o 7.
+BEST_OF_OPTIONS = (1, 3, 5, 7)
+BEST_OF_MESSAGE = "Los cruces se juegan a 1 partido o al mejor de 3, 5 o 7"
+# Partidos de la serie en los que el lado de arriba del cruce es local (formato NBA).
+_TOP_SIDE_HOME_GAMES = {1: {1}, 3: {1, 3}, 5: {1, 2, 5}, 7: {1, 2, 5, 7}}
 THIRD_PLACE_MIN_SLOTS = 4
 FINAL = "Final"
 SEMIFINAL = "Semifinal"
@@ -130,10 +137,8 @@ def build_knockout(
     """Arma la llave de eliminación de `n` cupos sembrados."""
     if n < MIN_SLOTS:
         raise DomainError("Un cuadro de eliminación necesita al menos 2 cupos")
-    if best_of < 1 or best_of % 2 == 0:
-        raise DomainError(
-            "Las series se juegan al mejor de una cantidad impar de partidos"
-        )
+    if best_of not in BEST_OF_OPTIONS:
+        raise DomainError(BEST_OF_MESSAGE)
     if third_place and n < THIRD_PLACE_MIN_SLOTS:
         raise DomainError("El partido por el tercer puesto necesita al menos 4 cupos")
 
@@ -198,16 +203,21 @@ def if_needed(game_number: int, best_of: int) -> bool:
     return game_number > best_of // 2 + 1
 
 
-def top_side_hosts(game_number: int) -> bool:
-    """Si el lado de arriba del cruce (`home`) es local en el partido `game_number` de la serie.
+def top_side_hosts(game_number: int, best_of: int) -> bool:
+    """Si el lado de arriba del cruce (`home`, el mejor ubicado) es local en el partido
+    `game_number` (desde 1) de una serie al mejor de `best_of`.
 
-    Regla provisoria, a confirmar con la organización: la localía se alterna y el lado de
-    arriba de la llave (el mejor sembrado en la primera ronda) es local en los partidos
-    impares (1, 3, 5…) y visitante en los pares. A un partido, siempre local.
+    A un partido, siempre local. En las series, como en la NBA: 1-1-1 al mejor de 3
+    (local en el 1 y el 3), 2-2-1 al mejor de 5 (en el 1, el 2 y el 5) y 2-2-1-1-1 al
+    mejor de 7 (en el 1, el 2, el 5 y el 7).
     """
-    if game_number < 1:
-        raise DomainError("Los partidos de una serie se numeran desde 1")
-    return game_number % 2 == 1
+    if best_of not in BEST_OF_OPTIONS:
+        raise DomainError(BEST_OF_MESSAGE)
+    if not 1 <= game_number <= best_of:
+        raise DomainError(
+            f"Una serie al mejor de {best_of} tiene los partidos 1 a {best_of}"
+        )
+    return game_number in _TOP_SIDE_HOME_GAMES[best_of]
 
 
 def reseed_next_round(winners_seeds: Sequence[int]) -> list[tuple[int, int]]:

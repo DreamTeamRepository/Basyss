@@ -479,6 +479,18 @@ export type GroupCreate = {
 export type GroupFormat = 'round_robin' | 'knockout';
 
 /**
+ * GroupOrder
+ *
+ * Todos los cuadros de la fase, en el orden nuevo.
+ */
+export type GroupOrder = {
+    /**
+     * Group Ids
+     */
+    group_ids: Array<string>;
+};
+
+/**
  * GroupPublic
  */
 export type GroupPublic = {
@@ -494,6 +506,10 @@ export type GroupPublic = {
      * Name
      */
     name: string;
+    /**
+     * Order
+     */
+    order: number;
     format: GroupFormat;
     /**
      * Legs
@@ -5531,6 +5547,44 @@ export type stagesCreateGroupResponses = {
 
 export type stagesCreateGroupResponse = stagesCreateGroupResponses[keyof stagesCreateGroupResponses];
 
+export type stagesReorderGroupsData = {
+    body: GroupOrder;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Stage Id
+         */
+        stage_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages/{stage_id}/groups/order';
+};
+
+export type stagesReorderGroupsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type stagesReorderGroupsError = stagesReorderGroupsErrors[keyof stagesReorderGroupsErrors];
+
+export type stagesReorderGroupsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StagePublic;
+};
+
+export type stagesReorderGroupsResponse = stagesReorderGroupsResponses[keyof stagesReorderGroupsResponses];
+
 export type groupsDeleteGroupData = {
     body?: never;
     path: {
@@ -5864,6 +5918,10 @@ export type fixturesGenerateKnockoutFixtureData = {
          * Discard Assignments
          */
         discard_assignments?: boolean;
+        /**
+         * Draw
+         */
+        draw?: boolean;
     };
     url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/knockout';
 };
@@ -5911,6 +5969,10 @@ export type fixturesGenerateRoundRobinFixtureData = {
          * Discard Assignments
          */
         discard_assignments?: boolean;
+        /**
+         * Draw
+         */
+        draw?: boolean;
     };
     url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/round-robin';
 };

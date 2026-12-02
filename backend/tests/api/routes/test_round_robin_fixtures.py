@@ -1,5 +1,6 @@
 """Armado del fixture de un cuadro todos contra todos, por la API."""
 
+import random
 import uuid
 from collections import Counter
 from datetime import UTC, date, datetime
@@ -9,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
+from app.domain import draw
 from app.models import (
     DocumentType,
     Game,
@@ -356,3 +358,53 @@ def test_cross_organization(client: TestClient, db: Session) -> None:
     assert r.status_code == 404
     assert b.ok("get", b.t(f"groups/{group_b['id']}/fixture"))["rounds"] == []
     assert a.ok("get", a.t(f"groups/{group_a['id']}/fixture"))["rounds"] == []
+
+
+# --- Sorteo ---------------------------------------------------------------------------
+
+
+def test_draw_the_order(monkeypatch: pytest.MonkeyPatch, liga: Liga) -> None:
+    _, group = regular_season(liga)
+    before = [s["id"] for s in group["slots"]]
+    monkeypatch.setattr(draw, "_system_random", random.Random(2))
+    order = draw.draw_order(list(range(7)), random.Random(2))
+    assert order != list(range(7))
+
+    r = generate(liga, group, "?draw=true")
+    assert r.status_code == 200, r.text
+    rounds = r.json()["rounds"]
+    after = liga.ok("get", liga.t(f"groups/{group['id']}"))["slots"]
+    # Guarda el orden sorteado, numerado desde 1...
+    assert [s["id"] for s in after] == [before[i] for i in order]
+    assert [s["seed"] for s in after] == list(range(1, 8))
+    # ...y el fixture es válido y sale de ese orden: la Fecha 1 libra el nuevo cupo 1.
+    met = Counter(frozenset(p) for x in rounds for p in pairs(x))
+    assert len(met) == 21 and set(met.values()) == {1}
+    assert byes(rounds[0]) == [after[0]["label"]]
+    assert sorted(b for x in rounds for b in byes(x)) == sorted(
+        s["label"] for s in after
+    )
+
+    # Con fixture, hace falta regenerar; el sorteo nuevo no depende del anterior.
+    assert generate(liga, group, "?draw=true").status_code == 409
+    monkeypatch.setattr(draw, "_system_random", random.Random(9))
+    order = draw.draw_order(list(range(7)), random.Random(9))
+    r = generate(liga, group, "?draw=true&regenerate=true")
+    assert r.status_code == 200, r.text
+    again = liga.ok("get", liga.t(f"groups/{group['id']}"))["slots"]
+    assert [s["id"] for s in again] == [after[i]["id"] for i in order]
+
+
+def test_draw_with_position_slots(liga: Liga) -> None:
+    """Todos contra todos, con cupos de posiciones también se sortea: el orden solo
+    define en qué fecha juega cada cruce."""
+    _, fase_regular = regular_season(liga)
+    second = liga.stage("Segunda fase")
+    group = liga.group(
+        second, name="Zona", format="round_robin", slots=positions(fase_regular, 1, 4)
+    )
+    r = generate(liga, group, "?draw=true")
+    assert r.status_code == 200, r.text
+    after = liga.ok("get", liga.t(f"groups/{group['id']}"))["slots"]
+    assert sorted(s["source_position"] for s in after) == [1, 2, 3, 4]
+    assert [s["seed"] for s in after] == [1, 2, 3, 4]
