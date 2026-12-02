@@ -9,6 +9,7 @@ from sqlmodel import Field, SQLModel
 
 from app.models.common import get_datetime_utc
 from app.models.competition import NamedInput
+from app.models.organizations import InvitationCreated
 
 SHORT_NAME_MAX = 6
 
@@ -123,6 +124,19 @@ class TeamPublic(SQLModel):
 class TeamsPublic(SQLModel):
     data: list[TeamPublic]
     count: int
+
+
+class TeamDelegateInvite(SQLModel):
+    email: EmailStr = Field(max_length=255)
+
+
+class TeamDelegateInvited(SQLModel):
+    """Lo que pasó al invitar a un delegado desde el equipo: si el email ya era de un
+    delegado de la organización, quedó asignado (`invitation` vacía); si no, se creó la
+    invitación, que al aceptarla lo asigna."""
+
+    team: TeamPublic
+    invitation: InvitationCreated | None = None
 
 
 class RegistrationTeam(SQLModel):

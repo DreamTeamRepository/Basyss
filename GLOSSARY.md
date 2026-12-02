@@ -226,8 +226,8 @@ su inscripción.
 _Evitar_: autorización, permiso
 
 **Invitación**:
-El link o código que una organización envía para que un usuario se vincule con su persona. Es la única forma de
-reclamar una persona.
+El link o código que una organización envía para que un usuario se sume con un rol o se vincule con su persona. Es la
+única forma de reclamar una persona. La de delegado puede traer el equipo: al aceptarla, queda como su delegado.
 _Evitar_: reclamo, solicitud
 
 **Fusión**:

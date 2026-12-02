@@ -3,8 +3,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { TeamPublic } from "@/client"
 import type { DataTableFeatures } from "@/components/Common/DataTable"
 import DeleteTeam from "./DeleteTeam"
-import { delegateName } from "./queries"
 import TeamDelegates from "./TeamDelegates"
+import TeamDelegatesCell from "./TeamDelegatesCell"
 import TeamDialog from "./TeamDialog"
 
 export const getTeamColumns = (
@@ -26,12 +26,13 @@ export const getTeamColumns = (
   {
     id: "delegates",
     header: "Delegados",
-    cell: ({ row }) =>
-      row.original.delegates.length ? (
-        row.original.delegates.map(delegateName).join(", ")
-      ) : (
-        <span className="text-muted-foreground">Sin delegados</span>
-      ),
+    cell: ({ row }) => (
+      <TeamDelegatesCell
+        orgSlug={orgSlug}
+        team={row.original}
+        canManage={canManage}
+      />
+    ),
   },
   ...(canManage
     ? [

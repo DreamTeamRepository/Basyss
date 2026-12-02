@@ -20,6 +20,7 @@ Todo cuelga de una organización y se busca siempre dentro de la del contexto (A
 | `Ruleset` | Reglamento efectivo (no es tabla) | Pydantic con los valores FIBA por defecto; `effective_ruleset(overrides)` en un módulo de dominio puro |
 | `Team` | Equipo de la organización | `name` (único por organización), `short_name` (sigla, hasta 6) |
 | `TeamDelegate` | Usuario delegado de un equipo | `team_id`, `user_id` (usuario con membresía `delegate` en la organización) |
+| `Invitation.team_id` | Invitación a ser delegado de un equipo (E3.13) | nullable, solo con el rol `delegate`; `ondelete="CASCADE"` (borrar el equipo borra sus invitaciones) |
 | `Registration` | Inscripción de un equipo en un torneo | `tournament_id`, `team_id`; único por (torneo, equipo) |
 | `RosterEntry` | Jugador en el plantel de una inscripción | `registration_id`, `org_person_id` (persona con rol jugador), `joined_on`, `left_on` (nullable), `jersey_number` (opcional) |
 | `Stage` | Fase de un torneo | `tournament_id`, `name`, `order` |
@@ -70,6 +71,25 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   inscripción tiene un `TODO(E3.5/E3.6)` para cuando tenga plantel o cupos. Borrar un torneo borra sus inscripciones
   (`ondelete="CASCADE"`); un equipo inscripto no se borra (409).
 - `app/errors.py` suma `UnprocessableError` (422) para un dato válido que no se puede usar.
+
+## Delegado desde el equipo (E3.13)
+
+- El atajo para no pasar por Miembros: `POST /orgs/{org_slug}/teams/{team_id}/delegate-invitations` (administrador)
+  con `{email}` devuelve `TeamDelegateInvited` (`team` y `invitation`, que es `InvitationCreated` o `null`).
+  - Si el email ya es de un **delegado de la organización**, queda asignado al equipo en el acto (`invitation: null`,
+    sin email): ya aceptó ser delegado.
+  - Si no (sin cuenta, de otra organización o **miembro con otro rol**), se crea una invitación con el rol `delegate` y
+    `team_id`. Como cualquier invitación a quien ya tiene cuenta, el rol nuevo no se suma sin que la persona lo acepte
+    con esa cuenta. Al aceptarla, la membresía de delegado y la asignación al equipo se guardan en la misma
+    transacción (`accept_invitation` → `teams.assign_delegate`, sin commit propio).
+  - Sin email configurado, `invitation.link` trae el link para copiarlo, como "Invitar miembro".
+- Reutiliza `organizations.invite(..., team=...)`: reenviar reemplaza la invitación pendiente del mismo email, rol **y
+  equipo** (la misma persona puede tener invitaciones pendientes para dos equipos y una común de delegado). El email
+  dice "delegado del equipo X" y `InvitationPreview.team_name` lo muestra en la pantalla para aceptar.
+- `InvitationPublic` suma `team_id` y `team_name`: en Miembros, la invitación dice de qué equipo; en Equipos, el
+  diálogo de delegados lista las pendientes de ese equipo ("Invitación pendiente", con Anular, que es
+  `DELETE /orgs/{org_slug}/invitations/{id}`). No hay "reenviar" aparte, como en las invitaciones comunes: invitar de
+  nuevo al mismo email reemplaza la anterior.
 
 ## Servicios para reutilizar (E3.5)
 
@@ -202,6 +222,7 @@ demás se tomaron por criterio (FIBA, reversibles y sin datos en juego) y se pue
 | Jugador en dos equipos del mismo torneo | Se permite si las fechas no se pisan (pase a mitad de torneo). **A confirmar** si la liga lo prohíbe. |
 | Menor sin consentimiento | Aviso, no bloquea (decisión de cada organización). |
 | Delegado | Gestiona el plantel de sus equipos; ve los demás en solo lectura; no edita los datos del equipo. |
+| Invitar al delegado desde el equipo | Atajo en el diálogo de delegados (E3.13): si ya es delegado de la organización, se asigna; si no, la invitación recuerda el equipo y al aceptarla queda asignado. A un miembro con otro rol también se lo invita (no se le suma el rol sin que acepte). |
 | Regenerar el fixture | Da siempre el mismo (sale del orden de los cupos). Para otro orden, se reordenan los cupos en Formato. |
 | Margen para los avisos de superposición | Tiempo de juego + 45 minutos. |
 | Localía en series al mejor de N | Alternada, con el lado de arriba de local en los impares (`top_side_hosts`). **A confirmar.** |

@@ -668,6 +668,14 @@ export type InvitationCreated = {
      */
     expires_at: string;
     /**
+     * Team Id
+     */
+    team_id?: string | null;
+    /**
+     * Team Name
+     */
+    team_name?: string | null;
+    /**
      * Link
      */
     link?: string | null;
@@ -697,6 +705,10 @@ export type InvitationPreview = {
      * User Exists
      */
     user_exists: boolean;
+    /**
+     * Team Name
+     */
+    team_name?: string | null;
 };
 
 /**
@@ -721,6 +733,14 @@ export type InvitationPublic = {
      * Expires At
      */
     expires_at: string;
+    /**
+     * Team Id
+     */
+    team_id?: string | null;
+    /**
+     * Team Name
+     */
+    team_name?: string | null;
 };
 
 /**
@@ -1938,6 +1958,28 @@ export type TeamDelegateCreate = {
      * User Id
      */
     user_id: string;
+};
+
+/**
+ * TeamDelegateInvite
+ */
+export type TeamDelegateInvite = {
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * TeamDelegateInvited
+ *
+ * Lo que pasó al invitar a un delegado desde el equipo: si el email ya era de un
+ * delegado de la organización, quedó asignado (`invitation` vacía); si no, se creó la
+ * invitación, que al aceptarla lo asigna.
+ */
+export type TeamDelegateInvited = {
+    team: TeamPublic;
+    invitation?: InvitationCreated | null;
 };
 
 /**
@@ -4799,6 +4841,40 @@ export type teamsAddTeamDelegateResponses = {
 };
 
 export type teamsAddTeamDelegateResponse = teamsAddTeamDelegateResponses[keyof teamsAddTeamDelegateResponses];
+
+export type teamsInviteTeamDelegateData = {
+    body: TeamDelegateInvite;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/delegate-invitations';
+};
+
+export type teamsInviteTeamDelegateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsInviteTeamDelegateError = teamsInviteTeamDelegateErrors[keyof teamsInviteTeamDelegateErrors];
+
+export type teamsInviteTeamDelegateResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamDelegateInvited;
+};
+
+export type teamsInviteTeamDelegateResponse = teamsInviteTeamDelegateResponses[keyof teamsInviteTeamDelegateResponses];
 
 export type teamsRemoveTeamDelegateData = {
     body?: never;

@@ -16,10 +16,13 @@ from app.models import (
     RegistrationsPublic,
     TeamCreate,
     TeamDelegateCreate,
+    TeamDelegateInvite,
+    TeamDelegateInvited,
     TeamPublic,
     TeamsPublic,
     TeamUpdate,
 )
+from app.services import organizations as organizations_service
 from app.services import registrations as registrations_service
 from app.services import teams as service
 
@@ -67,6 +70,18 @@ def add_team_delegate(
 ) -> Any:
     team = service.add_delegate(session, ctx.organization, team_id, data.user_id)
     return service.team_public(session, team)
+
+
+@router.post("/{team_id}/delegate-invitations", response_model=TeamDelegateInvited)
+def invite_team_delegate(
+    session: SessionDep, ctx: OrgAdminDep, team_id: uuid.UUID, data: TeamDelegateInvite
+) -> Any:
+    """Invita a ser delegado del equipo. Si el email ya es de un delegado de la
+    organización, lo asigna directo; si no, crea una invitación con el rol de delegado
+    que, al aceptarla, lo deja asignado. Sin email configurado, trae el link."""
+    return organizations_service.invite_team_delegate(
+        session, ctx.organization, team_id, str(data.email), ctx.user
+    )
 
 
 @router.delete("/{team_id}/delegates/{user_id}", response_model=TeamPublic)

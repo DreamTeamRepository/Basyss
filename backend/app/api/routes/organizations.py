@@ -114,7 +114,7 @@ def delete_member(
 def read_invitations(session: SessionDep, ctx: OrgAdminDep) -> Any:
     invitations = service.list_invitations(session, ctx.organization)
     return InvitationsPublic(
-        data=[service.invitation_public(i) for i in invitations],
+        data=invitations,
         count=len(invitations),
     )
 
