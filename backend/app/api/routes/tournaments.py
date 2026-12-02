@@ -13,6 +13,7 @@ from app.models import (
     Message,
     TournamentCreate,
     TournamentDetail,
+    TournamentLeadersPublic,
     TournamentsPublic,
     TournamentStatsPublic,
     TournamentUpdate,
@@ -60,6 +61,16 @@ def read_tournament_stats(
     planillas de los partidos terminados."""
     tournament = service.get_tournament(session, ctx.organization, tournament_id)
     return player_stats.read_tournament_stats(session, tournament)
+
+
+@router.get("/{tournament_id}/leaders", response_model=TournamentLeadersPublic)
+def read_tournament_leaders(
+    session: SessionDep, ctx: OrgContextDep, tournament_id: uuid.UUID
+) -> Any:
+    """Los líderes de cada estadística (promedio por partido) entre los jugadores que
+    alcanzan el mínimo de partidos del reglamento (E6.5)."""
+    tournament = service.get_tournament(session, ctx.organization, tournament_id)
+    return player_stats.read_leaders(session, tournament)
 
 
 @router.patch("/{tournament_id}", response_model=TournamentDetail)

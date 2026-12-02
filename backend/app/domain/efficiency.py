@@ -94,3 +94,34 @@ def tournament_mvp(
         eligible,
         key=lambda c: (-c.average, -c.total_efficiency, -c.points, c.sort_name),
     )
+
+
+LEADER_STATS = ("points", "rebounds", "assists", "steals", "blocks", "efficiency")
+
+
+@dataclass(frozen=True)
+class LeaderCandidate:
+    player: Hashable
+    sort_name: str
+    games: int
+    team_games: int
+    # Totales del torneo por estadística (las de LEADER_STATS).
+    totals: dict[str, int]
+
+
+def leaders(
+    candidates: Sequence[LeaderCandidate], stat: str, min_percent: int, limit: int = 5
+) -> list[tuple[LeaderCandidate, float]]:
+    """Los líderes de una estadística por promedio por partido, entre los que jugaron al
+    menos `min_percent` de los partidos de su equipo (E6.5). Empatados: más total y
+    después el orden alfabético."""
+    eligible = [
+        c
+        for c in candidates
+        if c.games > 0 and c.games >= min_games(c.team_games, min_percent)
+    ]
+    ranked = sorted(
+        eligible,
+        key=lambda c: (-c.totals[stat] / c.games, -c.totals[stat], c.sort_name),
+    )
+    return [(c, round(c.totals[stat] / c.games, 1)) for c in ranked[:limit]]

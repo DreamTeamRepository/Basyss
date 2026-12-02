@@ -1066,6 +1066,40 @@ export type InvitationsPublic = {
 };
 
 /**
+ * LeaderPublic
+ */
+export type LeaderPublic = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Average
+     */
+    average: number;
+};
+
+/**
  * LineupPlayerIn
  */
 export type LineupPlayerIn = {
@@ -2556,6 +2590,20 @@ export type StandingsPublic = {
 };
 
 /**
+ * StatLeadersPublic
+ */
+export type StatLeadersPublic = {
+    /**
+     * Stat
+     */
+    stat: string;
+    /**
+     * Leaders
+     */
+    leaders: Array<LeaderPublic>;
+};
+
+/**
  * TeamBoxScorePublic
  */
 export type TeamBoxScorePublic = {
@@ -3008,6 +3056,24 @@ export type TournamentGamesPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * TournamentLeadersPublic
+ */
+export type TournamentLeadersPublic = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Min Games Percent
+     */
+    min_games_percent: number;
+    /**
+     * Stats
+     */
+    stats: Array<StatLeadersPublic>;
 };
 
 /**
@@ -5421,6 +5487,40 @@ export type tournamentsReadTournamentStatsResponses = {
 };
 
 export type tournamentsReadTournamentStatsResponse = tournamentsReadTournamentStatsResponses[keyof tournamentsReadTournamentStatsResponses];
+
+export type tournamentsReadTournamentLeadersData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/leaders';
+};
+
+export type tournamentsReadTournamentLeadersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadTournamentLeadersError = tournamentsReadTournamentLeadersErrors[keyof tournamentsReadTournamentLeadersErrors];
+
+export type tournamentsReadTournamentLeadersResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentLeadersPublic;
+};
+
+export type tournamentsReadTournamentLeadersResponse = tournamentsReadTournamentLeadersResponses[keyof tournamentsReadTournamentLeadersResponses];
 
 export type teamsReadTeamsData = {
     body?: never;

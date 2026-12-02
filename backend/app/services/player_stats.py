@@ -16,10 +16,13 @@ from sqlmodel import Session, col, delete, select
 
 from app.domain.box_score import COUNTED, StatLine, Totals, aggregate
 from app.domain.efficiency import (
+    LEADER_STATS,
     Candidate,
+    LeaderCandidate,
     SeasonCandidate,
     efficiency,
     game_mvp,
+    leaders,
     tournament_mvp,
 )
 from app.domain.ruleset import effective_ruleset
@@ -28,6 +31,7 @@ from app.models import (
     Game,
     GameStatus,
     Group,
+    LeaderPublic,
     OrgPerson,
     Person,
     PlayerStatsPublic,
@@ -37,10 +41,12 @@ from app.models import (
     Round,
     RoundMvpPublic,
     Stage,
+    StatLeadersPublic,
     StatTotals,
     Team,
     TeamStatsPublic,
     Tournament,
+    TournamentLeadersPublic,
     TournamentStatsPublic,
     get_datetime_utc,
 )
@@ -283,3 +289,43 @@ def _round_mvps(session: Session, tournament: Tournament) -> list[RoundMvpPublic
         if best is not None and isinstance(best.player, int):
             result.append(entries[best.player][1])
     return result
+
+
+def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersPublic:
+    """Los líderes del torneo en cada estadística (E6.5), desde la proyección."""
+    data = read_tournament_stats(session, tournament)
+    team_games = {t.registration_id: t.games for t in data.teams}
+    candidates = [
+        LeaderCandidate(
+            player=index,
+            sort_name=f"{p.last_name} {p.first_name}",
+            games=p.games,
+            team_games=team_games.get(p.registration_id, p.games),
+            totals={stat: getattr(p, stat) for stat in LEADER_STATS},
+        )
+        for index, p in enumerate(data.players)
+    ]
+    percent = effective_ruleset(tournament.ruleset).leaders_min_games_percent
+    stats = []
+    for stat in LEADER_STATS:
+        ranking = []
+        for position, (candidate, average) in enumerate(
+            leaders(candidates, stat, percent), start=1
+        ):
+            assert isinstance(candidate.player, int)
+            player = data.players[candidate.player]
+            ranking.append(
+                LeaderPublic(
+                    position=position,
+                    person_id=player.person_id,
+                    name=f"{player.first_name} {player.last_name}",
+                    team_name=player.team_name,
+                    games=player.games,
+                    total=candidate.totals[stat],
+                    average=average,
+                )
+            )
+        stats.append(StatLeadersPublic(stat=stat, leaders=ranking))
+    return TournamentLeadersPublic(
+        tournament_id=tournament.id, min_games_percent=percent, stats=stats
+    )

@@ -2,10 +2,13 @@
 
 from app.domain.box_score import StatLine
 from app.domain.efficiency import (
+    LEADER_STATS,
     Candidate,
+    LeaderCandidate,
     SeasonCandidate,
     efficiency,
     game_mvp,
+    leaders,
     min_games,
     tournament_mvp,
 )
@@ -81,3 +84,22 @@ def test_tournament_mvp_ties() -> None:
         winner(tournament_mvp([s("A", 5, 100, pts=90), s("B", 5, 100, pts=95)], 50))
         == "B"
     )
+
+
+def lc(name: str, games: int, points: int, team_games: int = 4) -> LeaderCandidate:
+    totals = dict.fromkeys(LEADER_STATS, 0) | {"points": points}
+    return LeaderCandidate(name, name, games, team_games, totals)
+
+
+def test_leaders_need_the_minimum_games() -> None:
+    ranking = leaders(
+        [lc("Uno", 1, 40), lc("Dos", 2, 30), lc("Tres", 4, 48)], "points", 50
+    )
+    # "Uno" promedia 40 pero jugó 1 de 4 (menos del 50 %): no aparece.
+    assert [(c.player, avg) for c, avg in ranking] == [("Dos", 15.0), ("Tres", 12.0)]
+
+
+def test_leaders_ties() -> None:
+    # Mismo promedio: más total; después, alfabético.
+    ranking = leaders([lc("B", 2, 20), lc("A", 4, 40), lc("C", 4, 40)], "points", 50)
+    assert [c.player for c, _ in ranking] == ["A", "C", "B"]
