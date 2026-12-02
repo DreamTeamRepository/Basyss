@@ -437,3 +437,8 @@ def rebuild_all(session: Session) -> int:
         rebuild(session, organization, tournament, game)
     session.commit()
     return len(games)
+
+
+def effective_plays(session: Session, game: Game) -> list[Play]:
+    """Las jugadas que cuentan, en orden de juego (para el mapa de tiros, E10.6)."""
+    return _effective(session, game)
