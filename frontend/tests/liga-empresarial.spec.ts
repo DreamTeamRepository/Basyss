@@ -107,7 +107,7 @@ test("El formato actual de la Liga Empresarial, de la temporada a la Fecha 1 pro
   const dialog = page.getByRole("dialog")
 
   // --- Temporada y categoría ------------------------------------------------------
-  await page.goto(`/${slug}`)
+  await page.goto(`/${slug}/admin`)
   await page.getByRole("link", { name: "Temporadas" }).click()
   await page.getByRole("button", { name: "Nueva temporada" }).click()
   await dialog.getByLabel("Nombre").fill("2026")
@@ -200,7 +200,7 @@ test("El formato actual de la Liga Empresarial, de la temporada a la Fecha 1 pro
   // --- El delegado carga el plantel de su equipo ----------------------------------
   const asDelegate = await signIn(browser, delegate)
   const dp = asDelegate.page
-  await dp.goto(`/${slug}`)
+  await dp.goto(`/${slug}/admin`)
   await dp
     .getByRole("link", { name: `Plantel de Maxikiosco Tato en ${TOURNAMENT}` })
     .click()
@@ -370,7 +370,7 @@ test("El formato actual de la Liga Empresarial, de la temporada a la Fecha 1 pro
   // --- La planillera ve su partido en Inicio --------------------------------------
   const asScorekeeper = await signIn(browser, scorekeeper)
   const sp = asScorekeeper.page
-  await sp.goto(`/${slug}`)
+  await sp.goto(`/${slug}/admin`)
   await expect(sp.getByRole("heading", { name: "Tus partidos" })).toBeVisible()
   const day = sp.getByRole("region", { name: "Sábado, 7 de marzo de 2026" })
   await expect(day.getByRole("listitem")).toHaveCount(1)

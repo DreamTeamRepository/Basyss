@@ -38,7 +38,7 @@ const TeamRosters = ({
           {list.map((roster) => (
             <li key={roster.registration_id}>
               <RouterLink
-                to="/$orgSlug/torneos/$tournamentId/equipos/$registrationId"
+                to="/$orgSlug/admin/torneos/$tournamentId/equipos/$registrationId"
                 params={{
                   orgSlug,
                   tournamentId: roster.tournament_id,

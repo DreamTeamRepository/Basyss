@@ -12,7 +12,7 @@ export const columns: ColumnDef<DataTableFeatures, OrganizationPublic>[] = [
     header: "Nombre",
     cell: ({ row }) => (
       <RouterLink
-        to="/$orgSlug"
+        to="/$orgSlug/admin"
         params={{ orgSlug: row.original.slug }}
         className="font-medium underline-offset-4 hover:underline"
       >

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { organizationQueryOptions } from "@/hooks/useOrganizations"
 import { roleLabel } from "@/lib/roles"
 
-export const Route = createFileRoute("/_layout/$orgSlug/")({
+export const Route = createFileRoute("/_layout/$orgSlug/admin/")({
   component: OrganizationHome,
   head: () => ({
     meta: [

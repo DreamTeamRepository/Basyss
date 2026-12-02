@@ -10,7 +10,7 @@ import { canManageOrganization } from "@/lib/roles"
 
 /** El plantel de un equipo inscripto, dentro de la pestaña Equipos del torneo. */
 export const Route = createFileRoute(
-  "/_layout/$orgSlug/torneos/$tournamentId/equipos_/$registrationId",
+  "/_layout/$orgSlug/admin/torneos/$tournamentId/equipos_/$registrationId",
 )({
   component: Roster,
   head: () => ({
