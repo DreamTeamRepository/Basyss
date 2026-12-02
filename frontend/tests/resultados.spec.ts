@@ -61,7 +61,7 @@ test("Cargar el resultado, cerrar el partido y un W.O.", async ({
   request,
 }) => {
   const { slug, tournamentId } = await createLeague(request)
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   const dialog = page.getByRole("dialog")
   const first = page
     .getByRole("list", { name: "Fechas de Fase regular" })

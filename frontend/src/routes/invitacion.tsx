@@ -157,7 +157,7 @@ function useAcceptInvitation(token: string, invitation: InvitationPreview) {
       localStorage.setItem("access_token", data.access_token)
       await queryClient.invalidateQueries()
       navigate({
-        to: "/$orgSlug",
+        to: "/$orgSlug/admin",
         params: { orgSlug: invitation.organization_slug },
       })
     },

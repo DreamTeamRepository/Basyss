@@ -24,7 +24,7 @@ type TournamentsSearch = { temporada?: string }
 
 const ALL = "all"
 
-export const Route = createFileRoute("/_layout/$orgSlug/torneos/")({
+export const Route = createFileRoute("/_layout/$orgSlug/admin/torneos/")({
   component: Tournaments,
   validateSearch: (search: Record<string, unknown>): TournamentsSearch => ({
     temporada:

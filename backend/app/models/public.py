@@ -1,0 +1,61 @@
+"""Lo que ve cualquiera, sin iniciar sesión, en las páginas públicas (E4.6 y E6.6).
+
+Solo datos públicos: nada de documentos, fechas de nacimiento, usuarios, correos ni
+quién es el planillero. Los nombres de jugadores, equipos y árbitros sí, como en una
+planilla de papel.
+"""
+
+import uuid
+from datetime import datetime
+
+from sqlmodel import SQLModel
+
+from app.domain.game_status import GameStatus
+from app.domain.results import Outcome
+
+
+class PublicTournament(SQLModel):
+    id: uuid.UUID
+    name: str
+    season_name: str
+    category_name: str
+
+
+class PublicOrganization(SQLModel):
+    name: str
+    slug: str
+    tournaments: list[PublicTournament]
+    # Qué secciones se muestran, según el plan.
+    player_stats: bool
+
+
+class PublicGame(SQLModel):
+    id: uuid.UUID
+    group_id: uuid.UUID
+    stage_name: str
+    group_name: str
+    round_name: str
+    status: GameStatus
+    scheduled_at: datetime | None
+    venue_name: str | None
+    home: str
+    away: str
+    home_score: int | None
+    away_score: int | None
+    periods: list[list[int]] | None
+    outcome: Outcome | None
+    referees: list[str]
+
+
+class PublicGroup(SQLModel):
+    id: uuid.UUID
+    stage_name: str
+    name: str
+    format: str
+
+
+class PublicTournamentDetail(PublicTournament):
+    organization_name: str
+    player_stats: bool
+    groups: list[PublicGroup]
+    games: list[PublicGame]

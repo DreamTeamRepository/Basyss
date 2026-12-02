@@ -37,7 +37,7 @@ test("Crear un torneo, cambiar su reglamento, volverlo a FIBA y borrarlo", async
   const slug = await createOrganization(request)
   const name = "Apertura 2026"
 
-  await page.goto(`/${slug}`)
+  await page.goto(`/${slug}/admin`)
   await page.getByRole("link", { name: "Torneos" }).click()
   await expect(page.getByRole("heading", { name: "Torneos" })).toBeVisible()
   await expect(page.getByText("Todavía no hay torneos")).toBeVisible()
@@ -115,14 +115,14 @@ test("Crear un torneo, cambiar su reglamento, volverlo a FIBA y borrarlo", async
   await expect(minutes).toBeVisible()
 
   // En la lista
-  await page.goto(`/${slug}/torneos`)
+  await page.goto(`/${slug}/admin/torneos`)
   const row = page.getByRole("row").filter({ hasText: name })
   await expect(row).toContainText("2026")
   await expect(row).toContainText("Primera masculino")
   await expect(row).toContainText("FIBA con 1 cambio")
 
   // La temporada con un torneo no se borra.
-  await page.goto(`/${slug}/temporadas`)
+  await page.goto(`/${slug}/admin/temporadas`)
   await page
     .getByRole("row")
     .filter({ hasText: "2026" })
@@ -134,7 +134,7 @@ test("Crear un torneo, cambiar su reglamento, volverlo a FIBA y borrarlo", async
   ).toBeVisible()
 
   // Borrado
-  await page.goto(`/${slug}/torneos`)
+  await page.goto(`/${slug}/admin/torneos`)
   await page.getByRole("link", { name }).click()
   await page.getByRole("button", { name: "Borrar" }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Borrar" }).click()

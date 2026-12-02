@@ -47,7 +47,7 @@ export const getPeopleColumns = (
       <div className="flex items-center gap-3">
         <PersonAvatar person={row.original} />
         <RouterLink
-          to="/$orgSlug/personas/$personId"
+          to="/$orgSlug/admin/personas/$personId"
           params={{ orgSlug, personId: row.original.person_id }}
           className="font-medium underline-offset-4 hover:underline"
         >

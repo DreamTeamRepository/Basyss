@@ -3,26 +3,26 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useMemo } from "react"
 
 import { DataTable } from "@/components/Common/DataTable"
-import CategoryDialog from "@/components/Competition/CategoryDialog"
-import { getCategoryColumns } from "@/components/Competition/columns"
-import { categoriesQueryOptions } from "@/components/Competition/queries"
+import { getSeasonColumns } from "@/components/Competition/columns"
+import { seasonsQueryOptions } from "@/components/Competition/queries"
+import SeasonDialog from "@/components/Competition/SeasonDialog"
 import { PendingRows } from "@/components/People/PageStates"
 import useAuth from "@/hooks/useAuth"
 import { organizationQueryOptions } from "@/hooks/useOrganizations"
 import { canManageOrganization } from "@/lib/roles"
 
-export const Route = createFileRoute("/_layout/$orgSlug/categorias")({
-  component: Categories,
+export const Route = createFileRoute("/_layout/$orgSlug/admin/temporadas")({
+  component: Seasons,
   head: () => ({
     meta: [
       {
-        title: "Categorías · Basyss",
+        title: "Temporadas · Basyss",
       },
     ],
   }),
 })
 
-function Categories() {
+function Seasons() {
   const { orgSlug } = Route.useParams()
   const { user } = useAuth()
   // El layout de la organización ya la cargó.
@@ -35,47 +35,46 @@ function Categories() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Categorías</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Temporadas</h1>
           <p className="text-muted-foreground">
-            Las divisiones de los torneos de {organization.name} por edad, nivel
-            y rama
+            Los períodos en que {organization.name} agrupa sus torneos
           </p>
         </div>
-        {canManage && <CategoryDialog orgSlug={orgSlug} />}
+        {canManage && <SeasonDialog orgSlug={orgSlug} />}
       </div>
-      <CategoriesTable orgSlug={orgSlug} canManage={canManage} />
+      <SeasonsTable orgSlug={orgSlug} canManage={canManage} />
     </div>
   )
 }
 
-function CategoriesTable({
+function SeasonsTable({
   orgSlug,
   canManage,
 }: {
   orgSlug: string
   canManage: boolean
 }) {
-  const { data, isPending } = useQuery(categoriesQueryOptions(orgSlug))
+  const { data, isPending } = useQuery(seasonsQueryOptions(orgSlug))
   const columns = useMemo(
-    () => getCategoryColumns(orgSlug, canManage),
+    () => getSeasonColumns(orgSlug, canManage),
     [orgSlug, canManage],
   )
 
   if (isPending) return <PendingRows />
 
-  const categories = data?.data ?? []
+  const seasons = data?.data ?? []
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {categories.length === 0
+        {seasons.length === 0
           ? canManage
-            ? "Todavía no hay categorías: creá la primera, por ejemplo U13 femenino."
-            : "Todavía no hay categorías."
-          : categories.length === 1
-            ? "1 categoría"
-            : `${categories.length} categorías`}
+            ? "Todavía no hay temporadas: creá la primera, por ejemplo 2027."
+            : "Todavía no hay temporadas."
+          : seasons.length === 1
+            ? "1 temporada"
+            : `${seasons.length} temporadas`}
       </p>
-      <DataTable columns={columns} data={categories} />
+      <DataTable columns={columns} data={seasons} />
     </div>
   )
 }

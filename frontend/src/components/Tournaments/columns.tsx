@@ -13,7 +13,7 @@ export const getTournamentColumns = (
     header: "Nombre",
     cell: ({ row }) => (
       <RouterLink
-        to="/$orgSlug/torneos/$tournamentId"
+        to="/$orgSlug/admin/torneos/$tournamentId"
         params={{ orgSlug, tournamentId: row.original.id }}
         className="font-medium underline-offset-4 hover:underline"
       >

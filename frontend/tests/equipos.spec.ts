@@ -68,7 +68,7 @@ test("Crear equipos, asignar un delegado, inscribirlos en un torneo y dar uno de
 }) => {
   const { slug, tournamentId } = await createOrganization(request)
 
-  await page.goto(`/${slug}`)
+  await page.goto(`/${slug}/admin`)
   await page.getByRole("link", { name: "Equipos" }).click()
   await expect(page.getByRole("heading", { name: "Equipos" })).toBeVisible()
   await expect(page.getByText("Todavía no hay equipos")).toBeVisible()
@@ -146,7 +146,7 @@ test("Crear equipos, asignar un delegado, inscribirlos en un torneo y dar uno de
   await expect(tato).toContainText("Lucía Delegada")
 
   // Inscripción en el torneo
-  await page.goto(`/${slug}/torneos/${tournamentId}/equipos`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/equipos`)
   await expect(
     page.getByRole("heading", { name: "Equipos inscriptos" }),
   ).toBeVisible()
@@ -187,7 +187,7 @@ test("Crear equipos, asignar un delegado, inscribirlos en un torneo y dar uno de
   await expect(page.getByText("2 equipos", { exact: true })).toBeVisible()
 
   // Un equipo inscripto no se puede borrar; uno sin inscripciones, sí.
-  await page.goto(`/${slug}/equipos`)
+  await page.goto(`/${slug}/admin/equipos`)
   await expect(page.getByRole("heading", { name: "Equipos" })).toBeVisible()
   await tato
     .getByRole("button", { name: "Borrar el equipo Maxikiosco Tato" })

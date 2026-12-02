@@ -82,7 +82,7 @@ test("Generar, regenerar y borrar el fixture de la fase regular y de la Copa de 
   })
   const dialog = page.getByRole("dialog")
 
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   await expect(
     page.getByText(
       "Todos contra todos a una rueda: 7 fechas, 21 partidos, una fecha libre por equipo.",
@@ -176,7 +176,7 @@ test("Un todos contra todos a dos ruedas se muestra por rueda", async ({
     LIGA_EMPRESARIAL.slice(0, 4),
     2,
   )
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   await expect(
     page.getByText(
       "Todos contra todos a dos ruedas, con la localía invertida en la segunda: 6 fechas, 12 partidos.",
