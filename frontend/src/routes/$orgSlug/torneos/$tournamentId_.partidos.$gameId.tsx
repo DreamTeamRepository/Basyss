@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { useEffect } from "react"
 
 import { PublicService, type TeamBoxScorePublic } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
+import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
 import { publicKey } from "@/components/Public/queries"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -89,15 +91,32 @@ function PublicGamePage() {
     queryKey: [...publicKey(orgSlug), tournamentId, "game", gameId],
     queryFn: async () => (await PublicService.readPublicGame({ path })).data,
   })
-  const { data: box } = useQuery({
+  const { data: box, refetch: refetchBox } = useQuery({
     queryKey: [...publicKey(orgSlug), tournamentId, "box", gameId],
     queryFn: async () =>
       (await PublicService.readPublicBoxScore({ path })).data,
     retry: false,
   })
+  const isLive = game?.status === "live"
+  const snapshot = useLivePlays(orgSlug, tournamentId, gameId, isLive)
+  // La planilla parcial se rehace con cada jugada (E7.4): se relee cuando llega una.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo cuando cambia el cursor
+  useEffect(() => {
+    if (snapshot) refetchBox()
+  }, [snapshot?.cursor])
   if (isPending) return <Skeleton className="h-48 w-full" />
   if (!game) return null
-  const played = game.home_score !== null && game.away_score !== null
+  const fromPlays = snapshot && snapshot.plays.length > 0
+  const homeScore = fromPlays ? snapshot.home_score : game.home_score
+  const awayScore = fromPlays ? snapshot.away_score : game.away_score
+  const played = homeScore !== null && awayScore !== null
+  const last = fromPlays ? snapshot.plays[snapshot.plays.length - 1] : null
+  const names = new Map(
+    [...(box?.home?.lines ?? []), ...(box?.away?.lines ?? [])].map((l) => [
+      l.roster_entry_id,
+      `${l.jersey_number ?? "–"} ${l.last_name}`,
+    ]),
+  )
   return (
     <div className="flex flex-col gap-6">
       <Link
@@ -115,7 +134,7 @@ function PublicGamePage() {
           {game.home}{" "}
           {played ? (
             <span className="tabular">
-              {game.home_score} a {game.away_score}
+              {homeScore} a {awayScore}
             </span>
           ) : (
             "vs."
@@ -123,7 +142,14 @@ function PublicGamePage() {
           {game.away}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {STATUS_LABELS[game.status]}
+          {isLive ? (
+            <span className="font-semibold text-destructive">En vivo</span>
+          ) : (
+            STATUS_LABELS[game.status]
+          )}
+          {isLive &&
+            last &&
+            ` · ${last.period}.º cuarto · ${Math.floor(Math.ceil(last.clock_ms / 1000) / 60)}:${(Math.ceil(last.clock_ms / 1000) % 60).toString().padStart(2, "0")}`}
           {game.scheduled_at && ` · ${formatGameDate(game.scheduled_at)}`}
           {game.venue_name && ` · ${game.venue_name}`}
         </p>
@@ -163,6 +189,14 @@ function PublicGamePage() {
       )}
       {box?.home && box.home.lines.length > 0 && <TeamBox team={box.home} />}
       {box?.away && box.away.lines.length > 0 && <TeamBox team={box.away} />}
+      {fromPlays && (
+        <PlayByPlay
+          plays={snapshot.plays}
+          home={game.home}
+          away={game.away}
+          name={(id) => names.get(id) ?? "Jugador"}
+        />
+      )}
     </div>
   )
 }

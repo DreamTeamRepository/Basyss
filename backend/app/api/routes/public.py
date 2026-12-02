@@ -14,8 +14,11 @@ from sqlmodel import Session, col, select
 
 from app.api.deps import ORG_NOT_FOUND, SessionDep
 from app.core.db import engine
+from app.domain.game_status import GameStatus
 from app.models import (
+    DetailLevel,
     Feature,
+    Game,
     GameBoxScorePublic,
     Group,
     Organization,
@@ -29,6 +32,7 @@ from app.models import (
 from app.models.public import (
     PublicGame,
     PublicGroup,
+    PublicLiveGame,
     PublicOrganization,
     PublicTournament,
     PublicTournamentDetail,
@@ -94,11 +98,33 @@ def _game(g: TournamentGamePublic) -> PublicGame:
 def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     """El inicio de la organización: su nombre y sus torneos."""
     tournaments = tournaments_service.list_tournaments(session, org.organization)
+    live_games = []
+    for t in tournaments:
+        for g in schedule.tournament_games(session, org.organization, t.id):
+            if g.status != GameStatus.LIVE:
+                continue
+            home, away = g.home_score, g.away_score
+            game = session.get(Game, g.id)
+            if game and game.detail_level == DetailLevel.PLAY_BY_PLAY:
+                score = plays_service.list_plays(session, game)
+                home, away = score.home_score, score.away_score
+            live_games.append(
+                PublicLiveGame(
+                    id=g.id,
+                    tournament_id=t.id,
+                    tournament_name=t.name,
+                    home=g.home.label,
+                    away=g.away.label,
+                    home_score=home,
+                    away_score=away,
+                )
+            )
     return PublicOrganization(
         name=org.organization.name,
         slug=org.organization.slug,
         tournaments=[_tournament(t) for t in tournaments],
         player_stats=org.player_stats,
+        live_games=live_games,
     )
 
 
