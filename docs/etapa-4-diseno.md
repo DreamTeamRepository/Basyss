@@ -103,12 +103,11 @@ actualiza este archivo.
 
 ## Semilla de desarrollo (E4.7)
 
-- `backend/app/seed_liga.py` (`FASTAPI_ENV=development uv run python -m app.seed_liga`): borra la organización
-  `liga-empresarial` (primero sus torneos, por los planteles) y la recrea por la API como administrador de la plataforma.
-  Sede SSD, los 7 equipos, reglamento con cuartos de 8 y 15 por alineación, 10 jugadores inventados por equipo
-  (documentos fijos desde 90.000.000, así se vuelven a vincular), fase regular programada los sábados desde el 7/3/2026
-  y jugada con márgenes al azar donde el mejor puesto real gana siempre, y la fase final armada sin jugar.
-- Sin `FASTAPI_ENV=development` sale con error: nunca corre en producción.
+- Una sola semilla: `backend/app/seed_demo.py` (`uv run python -m app.seed_demo`, `--reset` para rearmarla), la de la
+  etapa 3 (E3.14) con los datos reales de la Liga Empresarial DEMO. Desde E4.2 carga y cierra los resultados reales de
+  las fechas 1 a 6 (`RESULTS`), así la tabla arranca como en la liga; la fecha 7 y la fase final quedan abiertas para
+  probar la carga, la tabla y las copas que se completan solas. La `seed_liga` de la primera noche se combinó acá y se
+  borró. Solo corre con `FASTAPI_ENV=development`.
 
 ## Aceptación (E4.8)
 
