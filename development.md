@@ -136,7 +136,7 @@ The main `compose.yml` file contains the configuration shared by the whole stack
 
 The `compose.override.yml` file adds local development settings, such as mounting the source code as a volume. Docker Compose also loads it automatically and applies it on top of `compose.yml`.
 
-Producción no usa estos archivos: tiene su propio `deploy/compose.prod.yml`, detrás del Nginx del droplet (ver [deployment.md](./deployment.md)).
+Producción no usa estos archivos: tiene su propio `deploy/compose.prod.yml`, detrás del Nginx del servidor (ver [deployment.md](./deployment.md)).
 
 The backend reads local settings from the `.env` file. Docker Compose also uses it for variable interpolation and passes the settings each container needs.
 
@@ -150,7 +150,7 @@ docker compose watch
 
 The tracked `.env` file contains local development defaults, passwords, and other configuration. Its hostnames use `localhost` for processes running on your machine. Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names.
 
-Los secretos de producción no van en `.env`: viven en Infisical (`/Basyss`, env `prod`) y en el `~/basyss/.env.prod` del droplet. Ver [deployment.md](./deployment.md).
+Los secretos de producción no van en `.env`: viven en Infisical y en el servidor. Ver [deployment.md](./deployment.md).
 
 ## Pre-commit Hooks and Code Linting
 
