@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { OrganizationPublic } from "@/client"
 import type { DataTableFeatures } from "@/components/Common/DataTable"
 import { Badge } from "@/components/ui/badge"
+import PlanSelect from "./PlanSelect"
 import ToggleOrganization from "./ToggleOrganization"
 
 export const columns: ColumnDef<DataTableFeatures, OrganizationPublic>[] = [
@@ -30,7 +31,7 @@ export const columns: ColumnDef<DataTableFeatures, OrganizationPublic>[] = [
   {
     id: "plan",
     header: "Plan",
-    cell: ({ row }) => row.original.plan.name,
+    cell: ({ row }) => <PlanSelect organization={row.original} />,
   },
   {
     accessorKey: "is_active",

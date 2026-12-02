@@ -28,6 +28,7 @@ import { Route as LayoutOrgSlugTemporadasRouteImport } from './routes/_layout/$o
 import { Route as LayoutPlataformaIndexRouteImport } from './routes/_layout/plataforma/index'
 import { Route as LayoutPlataformaCorreccionesRouteImport } from './routes/_layout/plataforma/correcciones'
 import { Route as LayoutPlataformaPersonasRouteImport } from './routes/_layout/plataforma/personas'
+import { Route as LayoutPlataformaPlanesRouteImport } from './routes/_layout/plataforma/planes'
 import { Route as LayoutOrgSlugPersonasIndexRouteImport } from './routes/_layout/$orgSlug/personas/index'
 import { Route as LayoutOrgSlugPersonasPersonIdRouteImport } from './routes/_layout/$orgSlug/personas/$personId'
 import { Route as LayoutOrgSlugTorneosIndexRouteImport } from './routes/_layout/$orgSlug/torneos/index'
@@ -135,6 +136,11 @@ const LayoutPlataformaPersonasRoute =
     path: '/personas',
     getParentRoute: () => LayoutPlataformaRouteRoute,
   } as any)
+const LayoutPlataformaPlanesRoute = LayoutPlataformaPlanesRouteImport.update({
+  id: '/planes',
+  path: '/planes',
+  getParentRoute: () => LayoutPlataformaRouteRoute,
+} as any)
 const LayoutOrgSlugPersonasIndexRoute =
   LayoutOrgSlugPersonasIndexRouteImport.update({
     id: '/personas/',
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
+  '/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/$orgSlug/': typeof LayoutOrgSlugIndexRoute
   '/plataforma/': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
@@ -241,6 +248,7 @@ export interface FileRoutesByTo {
   '/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
+  '/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/$orgSlug': typeof LayoutOrgSlugIndexRoute
   '/plataforma': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
@@ -272,6 +280,7 @@ export interface FileRoutesById {
   '/_layout/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
   '/_layout/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/_layout/plataforma/personas': typeof LayoutPlataformaPersonasRoute
+  '/_layout/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/_layout/$orgSlug/': typeof LayoutOrgSlugIndexRoute
   '/_layout/plataforma/': typeof LayoutPlataformaIndexRoute
   '/_layout/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
@@ -304,6 +313,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/temporadas'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
+    | '/plataforma/planes'
     | '/$orgSlug/'
     | '/plataforma/'
     | '/$orgSlug/personas/$personId'
@@ -332,6 +342,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/temporadas'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
+    | '/plataforma/planes'
     | '/$orgSlug'
     | '/plataforma'
     | '/$orgSlug/personas/$personId'
@@ -362,6 +373,7 @@ export interface FileRouteTypes {
     | '/_layout/$orgSlug/temporadas'
     | '/_layout/plataforma/correcciones'
     | '/_layout/plataforma/personas'
+    | '/_layout/plataforma/planes'
     | '/_layout/$orgSlug/'
     | '/_layout/plataforma/'
     | '/_layout/$orgSlug/personas/$personId'
@@ -519,6 +531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPlataformaPersonasRouteImport
       parentRoute: typeof LayoutPlataformaRouteRoute
     }
+    '/_layout/plataforma/planes': {
+      id: '/_layout/plataforma/planes'
+      path: '/planes'
+      fullPath: '/plataforma/planes'
+      preLoaderRoute: typeof LayoutPlataformaPlanesRouteImport
+      parentRoute: typeof LayoutPlataformaRouteRoute
+    }
     '/_layout/$orgSlug/personas/': {
       id: '/_layout/$orgSlug/personas/'
       path: '/personas'
@@ -595,12 +614,14 @@ declare module '@tanstack/react-router' {
 interface LayoutPlataformaRouteRouteChildren {
   LayoutPlataformaCorreccionesRoute: typeof LayoutPlataformaCorreccionesRoute
   LayoutPlataformaPersonasRoute: typeof LayoutPlataformaPersonasRoute
+  LayoutPlataformaPlanesRoute: typeof LayoutPlataformaPlanesRoute
   LayoutPlataformaIndexRoute: typeof LayoutPlataformaIndexRoute
 }
 
 const LayoutPlataformaRouteRouteChildren: LayoutPlataformaRouteRouteChildren = {
   LayoutPlataformaCorreccionesRoute: LayoutPlataformaCorreccionesRoute,
   LayoutPlataformaPersonasRoute: LayoutPlataformaPersonasRoute,
+  LayoutPlataformaPlanesRoute: LayoutPlataformaPlanesRoute,
   LayoutPlataformaIndexRoute: LayoutPlataformaIndexRoute,
 }
 
