@@ -83,6 +83,12 @@ def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
         "Aberturas Martoglio",
     )
     assert last["scheduled_at"].startswith("2026-12-04T02:00")  # Jueves 3, 23:00.
+    # En el fixture, cada fecha muestra sus partidos en el orden del cronograma.
+    fixture = get(client, admin, f"{t}/groups/{first['group_id']}/fixture")
+    assert isinstance(fixture, dict)
+    for round_ in fixture["rounds"]:
+        times = [g["scheduled_at"] for g in round_["games"]]
+        assert times == sorted(times), round_["name"]
     # Un partido por hora con cuartos de 8: sin avisos.
     assert all(g["warnings"] == [] for g in games["data"])
     # Y la Fase final programada en las semanas siguientes.

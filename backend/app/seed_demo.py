@@ -452,9 +452,12 @@ def seed(session: Session, client: Any, today: date) -> Organization:
         rounds, pairings, times, tuesdays, strict=True
     ):
         games = session.exec(
-            select(Game).where(Game.round_id == round_.id).order_by(col(Game.id))
+            select(Game)
+            .where(Game.round_id == round_.id)
+            .order_by(col(Game.created_at), col(Game.game_number))
         ).all()
-        # El generador arma sus propios cruces: se reemplazan por los reales.
+        # El generador arma sus propios cruces: se reemplazan por los reales, en el orden
+        # en que se muestran (el del cronograma: martes primero).
         for game, (home, away) in zip(games, fecha, strict=True):
             game.home_slot_id, game.away_slot_id = slot(home), slot(away)
             session.add(game)
