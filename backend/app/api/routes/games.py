@@ -8,7 +8,7 @@ import uuid
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 
 from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
 from app.models import (
@@ -24,12 +24,16 @@ from app.models import (
     GameStatusUpdate,
     LineupUpdate,
     OrgRole,
+    PlayCreate,
+    PlayPublic,
+    PlaysPublic,
     RoundScheduleCreate,
     TournamentGamesPublic,
 )
 from app.services import box_scores as box_score_service
 from app.services import game_status as status_service
 from app.services import lineups as lineups_service
+from app.services import plays as plays_service
 from app.services import results as results_service
 from app.services import schedule as service
 from app.services import stages as stages_service
@@ -191,6 +195,49 @@ def save_game_lineup(
         actor,
         data,
     )
+
+
+@router.get("/games/{game_id}/plays", response_model=PlaysPublic)
+def read_game_plays(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Las jugadas del partido en el orden en que las aceptó el servidor, con el
+    marcador que suman (E7.1)."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return plays_service.list_plays(session, game)
+
+
+@router.post(
+    "/games/{game_id}/plays",
+    response_model=PlayPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_game_play(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: PlayCreate,
+    response: Response,
+) -> Any:
+    """Carga una jugada (append-only, ADR 0009). El id lo genera el dispositivo: si la
+    misma jugada llega de nuevo, devuelve la que ya estaba (200) sin duplicarla. La
+    cargan el planillero del partido y el administrador, con el partido en juego."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    play, created = plays_service.create_play(
+        session, ctx.organization, tournament, game, ctx.user, actor, data
+    )
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return plays_service.to_public(play)
 
 
 @router.get("/games/{game_id}/box-score", response_model=GameBoxScorePublic)

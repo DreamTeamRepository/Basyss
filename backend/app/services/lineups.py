@@ -51,7 +51,7 @@ def _game_day(game: Game) -> date:
     return local_day(game.scheduled_at or get_datetime_utc())
 
 
-def _sides(
+def sides(
     session: Session, organization: Organization, tournament: Tournament, game: Game
 ) -> tuple[uuid.UUID | None, uuid.UUID | None]:
     public = schedule.game_public(session, organization, tournament, game)
@@ -114,7 +114,7 @@ def _lineup_public(
 def read_lineups(
     session: Session, organization: Organization, tournament: Tournament, game: Game
 ) -> GameLineupsPublic:
-    home, away = _sides(session, organization, tournament, game)
+    home, away = sides(session, organization, tournament, game)
     return GameLineupsPublic(
         game_id=game.id,
         max_players=effective_ruleset(tournament.ruleset).lineup_max_players,
@@ -171,7 +171,7 @@ def save_lineup(
     actor: Actor,
     data: LineupUpdate,
 ) -> GameLineupsPublic:
-    if registration_id not in _sides(session, organization, tournament, game):
+    if registration_id not in sides(session, organization, tournament, game):
         raise NotFoundError("Ese equipo no juega este partido")
     registration = session.get(Registration, registration_id)
     assert registration
