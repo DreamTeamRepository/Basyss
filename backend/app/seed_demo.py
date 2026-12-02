@@ -48,7 +48,7 @@ from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.core.db import engine
-from app.core.security import get_password_hash
+from app.core.security import create_access_token, get_password_hash
 from app.domain.scheduling import local_day
 from app.models import (
     Game,
@@ -228,19 +228,17 @@ def check_environment() -> None:
 
 
 class Api:
-    """Llamadas a la API en el proceso, con la sesión de un usuario."""
+    """Llamadas a la API en el proceso, con la sesión de un usuario (sin pedirle la
+    contraseña: corre en el servidor, con la clave de los tokens)."""
 
-    def __init__(self, client: Any, email: str, password: str) -> None:
+    def __init__(self, client: Any, user: User, slug: str = SLUG) -> None:
         self.client = client
-        r = client.post(
-            f"{settings.API_V1_STR}/login/access-token",
-            data={"username": email, "password": password},
-        )
-        r.raise_for_status()
-        self.headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        self.slug = slug
+        token = create_access_token(user.id, timedelta(hours=1))
+        self.headers = {"Authorization": f"Bearer {token}"}
 
     def __call__(self, method: str, path: str, body: Any = None) -> Any:
-        url = path if path.startswith("/") else f"/orgs/{SLUG}/{path}"
+        url = path if path.startswith("/") else f"/orgs/{self.slug}/{path}"
         kwargs: dict[str, Any] = {"headers": self.headers}
         if body is not None:
             kwargs["json"] = body
@@ -329,7 +327,19 @@ def at(day: date, hour: str) -> str:
     return f"{day.isoformat()}T{hour}:00"
 
 
-def seed(session: Session, client: Any, today: date) -> Organization:
+def seed(
+    session: Session,
+    client: Any,
+    today: date,
+    *,
+    demo: bool = True,
+    slug: str = SLUG,
+    name: str = ORGANIZATION,
+    tournament_name: str = TOURNAMENT,
+) -> Organization:
+    """Arma la organización. Con `demo=False` (la liga piloto en producción, E5.7) carga
+    solo lo real: equipos, sede, cruces, días, resultados y la fase final; sin usuarios,
+    planteles, árbitros ni planillas inventados."""
     superuser = session.exec(
         select(User).where(User.email == settings.FIRST_SUPERUSER)
     ).one()
@@ -337,10 +347,10 @@ def seed(session: Session, client: Any, today: date) -> Organization:
         superuser.full_name = "Administración"
         session.add(superuser)
         session.commit()
-    platform = Api(client, settings.FIRST_SUPERUSER, settings.FIRST_SUPERUSER_PASSWORD)
-    platform("post", "/organizations/", {"name": ORGANIZATION, "slug": SLUG})
+    platform = Api(client, superuser, slug)
+    platform("post", "/organizations/", {"name": name, "slug": slug})
     organization = session.exec(
-        select(Organization).where(Organization.slug == SLUG)
+        select(Organization).where(Organization.slug == slug)
     ).one()
     add_member(session, organization.id, superuser, OrgRole.ORG_ADMIN)
     api = platform
@@ -351,14 +361,19 @@ def seed(session: Session, client: Any, today: date) -> Organization:
     joined_on = tuesdays[0] - timedelta(weeks=2)
 
     # --- Usuarios ----------------------------------------------------------------------
-    delegate_mkt = ensure_user(session, "delegado.mkt@example.com", "Marcos Delegado")
-    delegate_tyg = ensure_user(session, "delegado.tyg@example.com", "Guido Mainardi")
-    referee_user = ensure_user(session, "arbitro@example.com", "Juan Silbato")
-    scorekeeper = ensure_user(session, "planillero@example.com", "Ana Planillera")
-    add_member(session, organization.id, delegate_mkt, OrgRole.DELEGATE)
-    add_member(session, organization.id, delegate_tyg, OrgRole.DELEGATE)
-    add_member(session, organization.id, referee_user, OrgRole.REFEREE)
-    add_member(session, organization.id, scorekeeper, OrgRole.SCOREKEEPER)
+    if demo:
+        delegate_mkt = ensure_user(
+            session, "delegado.mkt@example.com", "Marcos Delegado"
+        )
+        delegate_tyg = ensure_user(
+            session, "delegado.tyg@example.com", "Guido Mainardi"
+        )
+        referee_user = ensure_user(session, "arbitro@example.com", "Juan Silbato")
+        scorekeeper = ensure_user(session, "planillero@example.com", "Ana Planillera")
+        add_member(session, organization.id, delegate_mkt, OrgRole.DELEGATE)
+        add_member(session, organization.id, delegate_tyg, OrgRole.DELEGATE)
+        add_member(session, organization.id, referee_user, OrgRole.REFEREE)
+        add_member(session, organization.id, scorekeeper, OrgRole.SCOREKEEPER)
 
     # --- Temporada, categoría, sede y torneo -------------------------------------------
     season = api(
@@ -376,7 +391,7 @@ def seed(session: Session, client: Any, today: date) -> Organization:
         "post",
         "tournaments",
         {
-            "name": TOURNAMENT,
+            "name": tournament_name,
             "season_id": season["id"],
             "category_id": category["id"],
             # Cuartos de 8 minutos y un partido por hora en la misma cancha.
@@ -396,77 +411,81 @@ def seed(session: Session, client: Any, today: date) -> Organization:
         {"team_ids": [team["id"] for team in teams.values()]},
     )["data"]
     registration = {r["team"]["short_name"]: r for r in registrations}
-    api(
-        "post",
-        f"teams/{teams['MKT']['id']}/delegates",
-        {"user_id": str(delegate_mkt.id)},
-    )
-    api(
-        "post",
-        f"teams/{teams['TyG']['id']}/delegates",
-        {"user_id": str(delegate_tyg.id)},
-    )
-
-    # --- Planteles ---------------------------------------------------------------------
+    # Planteles, delegados y árbitros de ejemplo: solo en la demo.
     roster: dict[str, list[str]] = {short: [] for _, short in TEAMS}
-    for t_index, (_, short) in enumerate(TEAMS, start=1):
-        if short == "TyG":
-            players = [(n, first, last) for n, first, last in TYG_PLAYERS]
-        else:
-            players = [(n, short, f"{n:02d}") for n in range(1, EXAMPLE_PLAYERS + 1)]
-        for p_index, (number, first, last) in enumerate(players, start=1):
-            entry = api(
+    referee_ids: list[str] = []
+    if demo:
+        api(
+            "post",
+            f"teams/{teams['MKT']['id']}/delegates",
+            {"user_id": str(delegate_mkt.id)},
+        )
+        api(
+            "post",
+            f"teams/{teams['TyG']['id']}/delegates",
+            {"user_id": str(delegate_tyg.id)},
+        )
+
+        # --- Planteles ---------------------------------------------------------------------
+        for t_index, (_, short) in enumerate(TEAMS, start=1):
+            if short == "TyG":
+                players = [(n, first, last) for n, first, last in TYG_PLAYERS]
+            else:
+                players = [
+                    (n, short, f"{n:02d}") for n in range(1, EXAMPLE_PLAYERS + 1)
+                ]
+            for p_index, (number, first, last) in enumerate(players, start=1):
+                entry = api(
+                    "post",
+                    f"{t}/registrations/{registration[short]['id']}/roster/new-player",
+                    {
+                        "first_name": first,
+                        "last_name": last,
+                        # Inventados: edad de Masters (35 a 50) y documentos ficticios.
+                        "birth_date": f"{1976 + (t_index * 3 + p_index) % 15}-"
+                        f"{p_index % 12 + 1:02d}-{(t_index + p_index) % 27 + 1:02d}",
+                        "document_type": "dni",
+                        "document_number": str(90_000_000 + t_index * 100 + p_index),
+                        "jersey_number": number,
+                        "joined_on": joined_on.isoformat(),
+                    },
+                )
+                roster[short].append(entry["id"])
+                if (first, last) == TYG_DELEGATE:
+                    claim(session, entry["person_id"], delegate_tyg)
+        # La DT de Tiro y Gimnasia, en el cuerpo técnico de su plantel (suma el rol
+        # entrenador en la organización).
+        first, last = TYG_COACH
+        api(
+            "post",
+            f"{t}/registrations/{registration['TyG']['id']}/roster/new-player",
+            {
+                "role": "head_coach",
+                "first_name": first,
+                "last_name": last,
+                "birth_date": "1985-06-14",
+                "document_type": "dni",
+                "document_number": "90000999",
+                "joined_on": joined_on.isoformat(),
+            },
+        )
+
+        # --- Árbitros ----------------------------------------------------------------------
+        for first, last, dni in REFEREES:
+            person = api(
                 "post",
-                f"{t}/registrations/{registration[short]['id']}/roster/new-player",
+                "people",
                 {
                     "first_name": first,
                     "last_name": last,
-                    # Inventados: edad de Masters (35 a 50) y documentos ficticios.
-                    "birth_date": f"{1976 + (t_index * 3 + p_index) % 15}-"
-                    f"{p_index % 12 + 1:02d}-{(t_index + p_index) % 27 + 1:02d}",
+                    "birth_date": "1985-03-01",
                     "document_type": "dni",
-                    "document_number": str(90_000_000 + t_index * 100 + p_index),
-                    "jersey_number": number,
-                    "joined_on": joined_on.isoformat(),
+                    "document_number": dni,
+                    "roles": ["referee"],
                 },
             )
-            roster[short].append(entry["id"])
-            if (first, last) == TYG_DELEGATE:
-                claim(session, entry["person_id"], delegate_tyg)
-    # La DT de Tiro y Gimnasia, en el cuerpo técnico de su plantel (suma el rol
-    # entrenador en la organización).
-    first, last = TYG_COACH
-    api(
-        "post",
-        f"{t}/registrations/{registration['TyG']['id']}/roster/new-player",
-        {
-            "role": "head_coach",
-            "first_name": first,
-            "last_name": last,
-            "birth_date": "1985-06-14",
-            "document_type": "dni",
-            "document_number": "90000999",
-            "joined_on": joined_on.isoformat(),
-        },
-    )
-
-    # --- Árbitros ----------------------------------------------------------------------
-    referee_ids = []
-    for first, last, dni in REFEREES:
-        person = api(
-            "post",
-            "people",
-            {
-                "first_name": first,
-                "last_name": last,
-                "birth_date": "1985-03-01",
-                "document_type": "dni",
-                "document_number": dni,
-                "roles": ["referee"],
-            },
-        )
-        referee_ids.append(person["person_id"])
-    claim(session, referee_ids[0], referee_user)
+            referee_ids.append(person["person_id"])
+        claim(session, referee_ids[0], referee_user)
 
     # --- Fase regular con los cruces reales --------------------------------------------
     regular = api("post", f"{t}/stages", {"name": "Fase regular"})
@@ -523,8 +542,14 @@ def seed(session: Session, client: Any, today: date) -> Organization:
                 {
                     "scheduled_at": at(day, hour),
                     "venue_id": venue["id"],
-                    "referee_ids": referee_ids,
-                    "scorekeeper_user_id": str(scorekeeper.id),
+                    **(
+                        {
+                            "referee_ids": referee_ids,
+                            "scorekeeper_user_id": str(scorekeeper.id),
+                        }
+                        if demo
+                        else {}
+                    ),
                 },
             )
 
@@ -537,11 +562,16 @@ def seed(session: Session, client: Any, today: date) -> Organization:
             f"{t}/games/{game_id}/result",
             {"home_score": result.home_points, "away_score": result.away_points},
         )
-        # E6.7: alineación y planilla de cada equipo, coherentes con el resultado.
+        # E6.7: alineación y planilla de cada equipo, coherentes con el resultado (solo
+        # en la demo: en la liga real no se inventan planillas).
         rng = random.Random(str(game_id))
         for short, points in (
-            (result.home, result.home_points),
-            (result.away, result.away_points),
+            (
+                (result.home, result.home_points),
+                (result.away, result.away_points),
+            )
+            if demo
+            else ()
         ):
             reg = registration[short]["id"]
             lineup = rng.sample(roster[short], min(MAX_LINEUP, len(roster[short])))
