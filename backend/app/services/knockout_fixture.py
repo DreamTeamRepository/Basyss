@@ -313,8 +313,13 @@ def _advance(
         next_standing: list[MatchupSidePublic] = []
         for matchup in round_.matchups:
             for side in (matchup.home, matchup.away):
-                if side.from_matchup_id in decided and side.registration_id is None:
-                    winner, loser = decided[side.from_matchup_id]
+                source = side.from_matchup_id
+                if (
+                    source is not None
+                    and source in decided
+                    and side.registration_id is None
+                ):
+                    winner, loser = decided[source]
                     fill(
                         side,
                         winner if side.from_result == MatchupResult.WINNER else loser,
