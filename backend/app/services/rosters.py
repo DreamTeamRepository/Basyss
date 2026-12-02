@@ -21,6 +21,7 @@ from datetime import date
 from sqlmodel import Session, col, func, select
 
 from app.domain.roster import Stint, check_stint, first_overlap
+from app.domain.scheduling import local_day
 from app.errors import ConflictError, DomainError, NotFoundError, UnprocessableError
 from app.models import (
     Category,
@@ -51,7 +52,9 @@ NOT_IN_ORGANIZATION = "Esa persona no está en la organización"
 
 
 def _today() -> date:
-    return get_datetime_utc().date()
+    """El día de hoy en la hora de la organización (Argentina), no en UTC: de noche, en
+    UTC ya es mañana."""
+    return local_day(get_datetime_utc())
 
 
 def _format_date(value: date) -> str:

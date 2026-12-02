@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { isNotFound } from "@/hooks/useOrganizations"
-import { formatDay } from "@/lib/dates"
+import { formatDateOnly } from "@/lib/dates"
 import { sortName } from "@/lib/people"
 import AddPlayers from "./AddPlayers"
 import { DeleteEntry, EditEntry, LeaveRoster } from "./EntryActions"
@@ -80,7 +80,7 @@ const getColumns = (
     id: "joined_on",
     header: "Alta",
     cell: ({ row }) => (
-      <span className="tabular">{formatDay(row.original.joined_on)}</span>
+      <span className="tabular">{formatDateOnly(row.original.joined_on)}</span>
     ),
   },
   {
@@ -89,7 +89,7 @@ const getColumns = (
     cell: ({ row }) =>
       row.original.left_on ? (
         <Badge variant="secondary" className="tabular">
-          {`De baja desde el ${formatDay(row.original.left_on)}`}
+          {`De baja desde el ${formatDateOnly(row.original.left_on)}`}
         </Badge>
       ) : (
         <span>Activo</span>

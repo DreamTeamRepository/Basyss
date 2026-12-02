@@ -29,7 +29,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
-import { formatDay } from "@/lib/dates"
+import { formatDateOnly } from "@/lib/dates"
 import { fullName, todayIso } from "@/lib/people"
 import { extractErrorMessage, handleError } from "@/utils"
 import {
@@ -249,7 +249,7 @@ export const LeaveRoster = ({ roster, entry }: EntryProps) => {
       ).data,
     onSuccess: (left) => {
       showSuccessToast(
-        `Diste de baja a ${fullName(entry)} desde el ${formatDay(left.left_on ?? leftOn)}`,
+        `Diste de baja a ${fullName(entry)} desde el ${formatDateOnly(left.left_on ?? leftOn)}`,
       )
       setIsOpen(false)
     },

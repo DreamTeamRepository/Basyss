@@ -21,6 +21,7 @@ from app.core.storage import (
     Storage,
     detect_image_type,
 )
+from app.domain.scheduling import local_day
 from app.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from app.models import (
     ADULT_AGE,
@@ -68,7 +69,9 @@ CLAIM_ROLE = {
 
 
 def _today() -> date:
-    return get_datetime_utc().date()
+    """El día de hoy en la hora de la organización (Argentina), no en UTC: de noche, en
+    UTC ya es mañana."""
+    return local_day(get_datetime_utc())
 
 
 def is_minor(person: Person, today: date | None = None) -> bool:
