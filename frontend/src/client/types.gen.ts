@@ -2713,6 +2713,14 @@ export type PublicTournament = {
      * Category Name
      */
     category_name: string;
+    /**
+     * Season Id
+     */
+    season_id?: string | null;
+    /**
+     * Season Starts On
+     */
+    season_starts_on?: string | null;
 };
 
 /**
@@ -2735,6 +2743,14 @@ export type PublicTournamentDetail = {
      * Category Name
      */
     category_name: string;
+    /**
+     * Season Id
+     */
+    season_id?: string | null;
+    /**
+     * Season Starts On
+     */
+    season_starts_on?: string | null;
     /**
      * Organization Name
      */
