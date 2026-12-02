@@ -12,7 +12,9 @@ from fastapi import APIRouter
 
 from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
 from app.models import (
+    BoxScoreUpdate,
     FixturePublic,
+    GameBoxScorePublic,
     GameCorrectionsPublic,
     GameLineupsPublic,
     GamePublic,
@@ -25,6 +27,7 @@ from app.models import (
     RoundScheduleCreate,
     TournamentGamesPublic,
 )
+from app.services import box_scores as box_score_service
 from app.services import game_status as status_service
 from app.services import lineups as lineups_service
 from app.services import results as results_service
@@ -187,6 +190,45 @@ def save_game_lineup(
         ctx.user,
         actor,
         data,
+    )
+
+
+@router.get("/games/{game_id}/box-score", response_model=GameBoxScorePublic)
+def read_game_box_score(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """La planilla de los dos equipos, con sus totales y el aviso si no suman el
+    resultado."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    return box_score_service.read_box_score(session, ctx.organization, tournament, game)
+
+
+@router.put(
+    "/games/{game_id}/box-score/{registration_id}", response_model=GameBoxScorePublic
+)
+def save_game_box_score(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    registration_id: uuid.UUID,
+    data: BoxScoreUpdate,
+) -> Any:
+    """Guarda (reemplaza) la planilla de un equipo: los totales de cada jugador de su
+    alineación. Sube el partido a "planilla posterior" sin tocar el resultado."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    return box_score_service.save_box_score(
+        session, ctx.organization, tournament, game, registration_id, actor, data
     )
 
 

@@ -15,3 +15,17 @@ Acuerdo de nombres para las tareas de la etapa 6 (#58). Complementa `docs/etapa-
 - API: `GET .../games/{game_id}/lineups` (los dos equipos y `max_players`) y
   `PUT .../games/{game_id}/lineups/{registration_id}`.
 - Sin pantalla todavía: llega con la planilla (E6.2).
+
+## Planilla posterior (E6.2)
+
+- Dominio puro `app/domain/box_score.py`: `StatLine` (dobles, triples y libres convertidos e intentados, rebotes
+  ofensivos y defensivos, asistencias, robos, pérdidas, tapas, faltas cometidas y recibidas, minutos opcionales),
+  `check_line` (nada negativo, convertidos ≤ intentados, faltas ≤ `personal_foul_limit`, minutos ≤ 70) y
+  `points_warning`. Los puntos salen de los tiros.
+- `Game.detail_level` (`DetailLevel`: `result_only` · `box_score` · `play_by_play`, ADR 0002) y tabla
+  `box_score_line` (partido, inscripción, entrada del plantel y los totales). Migración `b4ac5a273c10`.
+- `services/box_scores.py`: solo jugadores de la alineación (sin alineación, 409); administrador y planillero del
+  partido, en juego o finalizado (cerrado, solo administrador); un W.O. no lleva planilla. Guardar reemplaza la planilla
+  del equipo y sube el partido a `box_score` sin tocar el resultado. Si la suma no da el resultado, `warning`.
+- API: `GET .../games/{id}/box-score` y `PUT .../games/{id}/box-score/{registration_id}`.
+- Pantalla: pendiente (diálogo de alineación + planilla para el planillero).

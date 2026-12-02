@@ -180,6 +180,7 @@ def fixture_public(
                 periods=game.periods,
                 outcome=game.outcome,
                 loser_side=game.loser_side,
+                detail_level=game.detail_level,
             )
         )
 
