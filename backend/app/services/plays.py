@@ -47,7 +47,7 @@ from app.models import (
     User,
 )
 from app.models.common import get_datetime_utc
-from app.services import lease, lineups, player_stats
+from app.services import lease, lineups, live, player_stats
 
 # Lo propio de cada tipo, guardado en `details`.
 _DETAILS = (
@@ -301,6 +301,7 @@ def create_play(
     session.add_all([play, game])
     session.flush()
     rebuild(session, organization, tournament, game)
+    live.notify(session, game.id)
     session.commit()
     session.refresh(play)
     return play, True
@@ -486,3 +487,23 @@ def create_batch(
             )
         )
     return PlayBatchPublic(results=results)
+
+
+# --- En vivo (E9.1) -------------------------------------------------------------------
+
+# Lo que no se muestra al público: con qué dispositivo y permiso se cargó.
+PRIVATE_FIELDS = {"device_id", "lease_epoch", "after_play_id"}
+
+
+def plays_after(
+    session: Session, game: Game, after: int
+) -> tuple[list[dict[str, object]], int, int]:
+    """Las jugadas con `seq` mayor al cursor, en el orden en que llegaron (así el
+    cliente puede seguir desde la última), y el marcador de las que cuentan."""
+    every = list_plays(session, game)
+    news = sorted((p for p in every.data if p.seq > after), key=lambda p: p.seq)
+    return (
+        [p.model_dump(mode="json", exclude=PRIVATE_FIELDS) for p in news],
+        every.home_score,
+        every.away_score,
+    )

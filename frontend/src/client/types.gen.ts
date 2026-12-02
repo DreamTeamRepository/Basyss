@@ -2448,6 +2448,42 @@ export type PublicGroup = {
 };
 
 /**
+ * PublicLiveGame
+ *
+ * Un partido que se está jugando (E9.2), para el inicio de la organización.
+ */
+export type PublicLiveGame = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Home
+     */
+    home: string;
+    /**
+     * Away
+     */
+    away: string;
+    /**
+     * Home Score
+     */
+    home_score: number | null;
+    /**
+     * Away Score
+     */
+    away_score: number | null;
+};
+
+/**
  * PublicOrganization
  */
 export type PublicOrganization = {
@@ -2467,6 +2503,10 @@ export type PublicOrganization = {
      * Player Stats
      */
     player_stats: boolean;
+    /**
+     * Live Games
+     */
+    live_games?: Array<PublicLiveGame>;
 };
 
 /**
@@ -4579,6 +4619,90 @@ export type publicReadPublicLeadersResponses = {
 };
 
 export type publicReadPublicLeadersResponse = publicReadPublicLeadersResponses[keyof publicReadPublicLeadersResponses];
+
+export type publicReadPublicPlaysData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * After
+         */
+        after?: number;
+    };
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/plays';
+};
+
+export type publicReadPublicPlaysErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicPlaysError = publicReadPublicPlaysErrors[keyof publicReadPublicPlaysErrors];
+
+export type publicReadPublicPlaysResponses = {
+    /**
+     * Response Public-Read Public Plays
+     *
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type publicLiveGameData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * After
+         */
+        after?: number;
+    };
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/live';
+};
+
+export type publicLiveGameErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicLiveGameError = publicLiveGameErrors[keyof publicLiveGameErrors];
+
+export type publicLiveGameResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type usersReadMyOrganizationsData = {
     body?: never;

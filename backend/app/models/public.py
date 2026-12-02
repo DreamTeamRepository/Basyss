@@ -21,12 +21,25 @@ class PublicTournament(SQLModel):
     category_name: str
 
 
+class PublicLiveGame(SQLModel):
+    """Un partido que se está jugando (E9.2), para el inicio de la organización."""
+
+    id: uuid.UUID
+    tournament_id: uuid.UUID
+    tournament_name: str
+    home: str
+    away: str
+    home_score: int | None
+    away_score: int | None
+
+
 class PublicOrganization(SQLModel):
     name: str
     slug: str
     tournaments: list[PublicTournament]
     # Qué secciones se muestran, según el plan.
     player_stats: bool
+    live_games: list[PublicLiveGame] = []
 
 
 class PublicGame(SQLModel):
