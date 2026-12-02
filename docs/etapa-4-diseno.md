@@ -72,3 +72,15 @@ actualiza este archivo.
 - `GET .../groups/{id}/standings` (cualquier miembro): filas con `label`, `team` y `diff`. 409 en un cuadro de
   eliminación. Pantalla: `components/Standings/StandingsTable.tsx`, arriba de las fechas en el fixture de un cuadro todos
   contra todos.
+
+## Desempate del Apéndice D (E4.4)
+
+- En `app/domain/standings.py`, entre equipos con los mismos puntos y en este orden (FIBA D.1.2): puntos entre los
+  empatados, diferencia entre ellos, tantos a favor entre ellos, diferencia general y tantos a favor generales. Cada vez
+  que un criterio ubica a alguien, los que siguen empatados empiezan de nuevo desde el primero, solo entre ellos
+  (D.1.3). Si nada los separa, FIBA sortea: acá quedan en el orden de los cupos con el criterio `draw` (lo decide la
+  organización).
+- Cada fila guarda su `criterion` (`Criterion`: `points`, `head_to_head_points`, `head_to_head_diff`,
+  `head_to_head_points_for`, `diff`, `points_for`, `draw`); la API suma `criterion_name` para mostrar. Migración
+  `6e49cef91629` (las filas viejas quedan en `points` hasta reconstruirlas). `STANDINGS_VERSION` pasa a 2.
+- Pantalla: la columna "Desempate" de la tabla muestra el criterio de las posiciones empatadas en puntos.

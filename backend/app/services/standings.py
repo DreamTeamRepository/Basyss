@@ -15,7 +15,13 @@ from sqlmodel import Session, col, delete, select
 
 from app.domain.results import Outcome, Side, stored_result
 from app.domain.ruleset import effective_ruleset
-from app.domain.standings import STANDINGS_VERSION, FinishedGame, compute_standings
+from app.domain.standings import (
+    CRITERION_NAMES,
+    STANDINGS_VERSION,
+    Criterion,
+    FinishedGame,
+    compute_standings,
+)
 from app.errors import ConflictError
 from app.models import (
     Game,
@@ -87,6 +93,7 @@ def compute_rows(session: Session, group: Group) -> list[StandingRow]:
             points_for=row.points_for,
             points_against=row.points_against,
             points=row.points,
+            criterion=row.criterion,
             version=STANDINGS_VERSION,
         )
         for row in compute_standings(
@@ -148,6 +155,8 @@ def read_standings(session: Session, group: Group) -> StandingsPublic:
                 points_against=row.points_against,
                 diff=row.points_for - row.points_against,
                 points=row.points,
+                criterion=row.criterion,
+                criterion_name=CRITERION_NAMES[Criterion(row.criterion)],
             )
             for row in rows
         ],

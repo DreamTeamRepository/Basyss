@@ -177,3 +177,40 @@ def test_permissions_and_cross_access(
     assert other.call("get", path).status_code == 404
     r = client.get(t.liga.url(path), headers=other.admin.headers)
     assert r.status_code == 404
+
+
+def test_tiebreak_criterion_is_shown(t: Tabla) -> None:
+    """Dos equipos con los mismos puntos: el que ganó el partido entre ellos va arriba,
+    y la tabla dice por qué (Apéndice D, E4.4)."""
+    first = t.games[0]
+    winner_slot, loser_slot = first["home"]["slot_id"], first["away"]["slot_id"]
+    t.result(first, {"home_score": 70, "away_score": 61})
+
+    def slots_of(game: dict[str, Any]) -> set[str]:
+        return {game["home"]["slot_id"], game["away"]["slot_id"]}
+
+    def another_game(slot: str, avoid: set[str]) -> dict[str, Any]:
+        """Un partido de `slot` contra alguien que no esté en `avoid`."""
+        return next(
+            g
+            for g in t.games
+            if slot in slots_of(g) and not (slots_of(g) - {slot}) & avoid
+        )
+
+    def play(game: dict[str, Any], slot: str, *, wins: bool) -> None:
+        mine = "home_score" if game["home"]["slot_id"] == slot else "away_score"
+        theirs = "away_score" if mine == "home_score" else "home_score"
+        t.result(game, {mine: 80 if wins else 60, theirs: 60 if wins else 80})
+
+    # El ganador pierde otro partido y el perdedor gana otro: los dos con 3 puntos.
+    lost = another_game(winner_slot, {loser_slot})
+    play(lost, winner_slot, wins=False)
+    won = another_game(loser_slot, {winner_slot} | slots_of(lost))
+    play(won, loser_slot, wins=True)
+    rows = {r["slot_id"]: r for r in t.standings()["rows"]}
+    winner, beaten = rows[winner_slot], rows[loser_slot]
+    assert winner["points"] == beaten["points"] == 3
+    assert winner["position"] < beaten["position"]
+    assert winner["criterion"] == "head_to_head_points"
+    assert winner["criterion_name"] == "Puntos entre los empatados"
+    t.stored_equals_rebuilt()

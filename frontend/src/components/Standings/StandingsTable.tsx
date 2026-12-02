@@ -43,7 +43,8 @@ const COLUMNS: Array<[string, string]> = [
   ["Pts", "Puntos"],
 ]
 
-/** Tabla de posiciones de un cuadro todos contra todos. */
+/** Tabla de posiciones de un cuadro todos contra todos, con el criterio del Apéndice D
+ * de FIBA que definió cada posición empatada en puntos. */
 const StandingsTable = ({
   orgSlug,
   tournamentId,
@@ -81,6 +82,7 @@ const StandingsTable = ({
                   </abbr>
                 </TableHead>
               ))}
+              <TableHead>Desempate</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -115,6 +117,9 @@ const StandingsTable = ({
                     {value}
                   </TableCell>
                 ))}
+                <TableCell className="text-xs text-muted-foreground">
+                  {row.criterion === "points" ? "" : row.criterion_name}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
