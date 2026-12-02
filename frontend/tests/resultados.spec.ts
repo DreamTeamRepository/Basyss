@@ -89,6 +89,13 @@ test("Cargar el resultado, cerrar el partido y un W.O.", async ({
   await expect(game).toContainText("70 a 61")
   await expect(game).toContainText("Finalizado")
 
+  // La tabla se actualiza: el ganador arriba, con 2 puntos y +9.
+  const table = page.getByRole("region", { name: "Tabla de Fase regular" })
+  const firstRow = table.getByRole("row").nth(1)
+  await expect(firstRow).toContainText(home)
+  await expect(firstRow.getByRole("cell").last()).toHaveText("2")
+  await expect(firstRow).toContainText("+9")
+
   // El administrador lo cierra.
   await first.getByRole("button", { name: `Resultado de ${label}` }).click()
   await dialog.getByRole("button", { name: "Cerrar partido" }).click()
