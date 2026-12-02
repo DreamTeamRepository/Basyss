@@ -57,3 +57,18 @@ actualiza este archivo.
   los botones de estado que le tocan a cada uno). En el fixture, cada partido muestra su resultado y estado
   (`GameResultText`) y el administrador tiene "Resultado"; un partido finalizado o cerrado ya no muestra "Programar".
   En "Tus partidos", el planillero tiene "Resultado" en sus partidos.
+
+## Tabla de posiciones (E4.3)
+
+- Dominio puro `app/domain/standings.py`: `compute_standings(slots, games, ruleset)` siempre desde cero, con
+  `FinishedGame` (cupos + `Result`). Cuentan los partidos finalizados o cerrados con resultado; un partido en juego no.
+  Puntos con `classification_points` (W.O.: `points_forfeit` al ausente). Orden provisorio: puntos y, empatados, el
+  orden de los cupos (el Apéndice D llega en E4.4). `STANDINGS_VERSION` dice con qué cálculo salió cada fila.
+- `StandingRow` (tabla `standing_row`): una fila por cupo con posición, PJ, PG, PP, TF, TC y puntos. Se reescribe
+  entera en la misma transacción que cada resultado o cambio de estado (`services/standings.refresh_group`, sin commit).
+- Reconstruir: `POST .../groups/{id}/standings/rebuild` (administrador) o `uv run python -m app.rebuild_standings` para
+  todos los cuadros. El test `test_rebuilding_gives_the_same_table` juega una temporada al azar (con W.O., defaults,
+  cierres y correcciones) y compara la guardada con la calculada después de cada cambio.
+- `GET .../groups/{id}/standings` (cualquier miembro): filas con `label`, `team` y `diff`. 409 en un cuadro de
+  eliminación. Pantalla: `components/Standings/StandingsTable.tsx`, arriba de las fechas en el fixture de un cuadro todos
+  contra todos.

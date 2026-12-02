@@ -131,3 +131,14 @@ def classification_points(result: Result, side: Side, ruleset: Ruleset) -> int:
     if result.outcome == Outcome.FORFEIT:
         return ruleset.points_forfeit
     return ruleset.points_loss
+
+
+def stored_result(
+    home_score: int, away_score: int, outcome: Outcome, loser_side: Side | None
+) -> Result:
+    """Un resultado ya guardado (validado al cargarlo), para la tabla y las llaves."""
+    if outcome == Outcome.PLAYED or loser_side is None:
+        winner = Side.HOME if home_score > away_score else Side.AWAY
+    else:
+        winner = Side.AWAY if loser_side == Side.HOME else Side.HOME
+    return Result(home_score, away_score, None, outcome, winner)

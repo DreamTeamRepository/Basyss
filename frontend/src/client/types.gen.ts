@@ -2021,6 +2021,67 @@ export type StagesPublic = {
 };
 
 /**
+ * StandingRowPublic
+ */
+export type StandingRowPublic = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Slot Id
+     */
+    slot_id: string;
+    /**
+     * Label
+     */
+    label: string;
+    team: RegistrationTeam | null;
+    /**
+     * Played
+     */
+    played: number;
+    /**
+     * Won
+     */
+    won: number;
+    /**
+     * Lost
+     */
+    lost: number;
+    /**
+     * Points For
+     */
+    points_for: number;
+    /**
+     * Points Against
+     */
+    points_against: number;
+    /**
+     * Diff
+     */
+    diff: number;
+    /**
+     * Points
+     */
+    points: number;
+};
+
+/**
+ * StandingsPublic
+ */
+export type StandingsPublic = {
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Rows
+     */
+    rows: Array<StandingRowPublic>;
+};
+
+/**
  * TeamCreate
  */
 export type TeamCreate = {
@@ -6343,6 +6404,82 @@ export type gamesReadMyGamesResponses = {
 };
 
 export type gamesReadMyGamesResponse = gamesReadMyGamesResponses[keyof gamesReadMyGamesResponses];
+
+export type standingsReadStandingsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/standings';
+};
+
+export type standingsReadStandingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type standingsReadStandingsError = standingsReadStandingsErrors[keyof standingsReadStandingsErrors];
+
+export type standingsReadStandingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StandingsPublic;
+};
+
+export type standingsReadStandingsResponse = standingsReadStandingsResponses[keyof standingsReadStandingsResponses];
+
+export type standingsRebuildStandingsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/standings/rebuild';
+};
+
+export type standingsRebuildStandingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type standingsRebuildStandingsError = standingsRebuildStandingsErrors[keyof standingsRebuildStandingsErrors];
+
+export type standingsRebuildStandingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StandingsPublic;
+};
+
+export type standingsRebuildStandingsResponse = standingsRebuildStandingsResponses[keyof standingsRebuildStandingsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

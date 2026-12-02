@@ -122,6 +122,11 @@ from app.models.stages import (
     StagesPublic,
     StageUpdate,
 )
+from app.models.standings import (
+    StandingRow,
+    StandingRowPublic,
+    StandingsPublic,
+)
 from app.models.teams import (
     Registration,
     RegistrationCreate,
@@ -281,6 +286,9 @@ __all__ = [
     "GameStatus",
     "GameStatusUpdate",
     "GameResultUpdate",
+    "StandingRow",
+    "StandingRowPublic",
+    "StandingsPublic",
     "GameCorrection",
     "GameCorrectionPublic",
     "GameCorrectionsPublic",
