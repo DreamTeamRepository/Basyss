@@ -18,6 +18,7 @@ import ConfirmDialog from "@/components/Formats/ConfirmDialog"
 import { stagesKey } from "@/components/Formats/queries"
 import GameSchedule from "@/components/Games/GameSchedule"
 import useScheduleDialogs from "@/components/Games/useScheduleDialogs"
+import StandingsTable from "@/components/Standings/StandingsTable"
 import { Button } from "@/components/ui/button"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -389,6 +390,13 @@ const RoundRobinFixture = ({
           </div>
         )}
       </div>
+
+      <StandingsTable
+        orgSlug={orgSlug}
+        tournamentId={tournamentId}
+        groupId={group.id}
+        groupName={group.name}
+      />
 
       {legs ? (
         legs.map((leg) => (

@@ -2,6 +2,15 @@
 
 from sqlmodel import SQLModel
 
+from app.models.box_scores import (
+    BoxScoreLine,
+    BoxScoreLineIn,
+    BoxScoreLinePublic,
+    BoxScoreStats,
+    BoxScoreUpdate,
+    GameBoxScorePublic,
+    TeamBoxScorePublic,
+)
 from app.models.common import get_datetime_utc
 from app.models.competition import (
     CategoriesPublic,
@@ -18,14 +27,20 @@ from app.models.competition import (
 )
 from app.models.games import (
     MAX_REFEREES,
+    DetailLevel,
     FixturePublic,
     Game,
+    GameCorrection,
+    GameCorrectionPublic,
+    GameCorrectionsPublic,
     GamePublic,
     GameReferee,
     GameRefereePublic,
+    GameResultUpdate,
     GameRole,
     GameScheduleUpdate,
     GameStatus,
+    GameStatusUpdate,
     GameWarning,
     Matchup,
     MatchupPublic,
@@ -35,6 +50,15 @@ from app.models.games import (
     RoundScheduleCreate,
     TournamentGamePublic,
     TournamentGamesPublic,
+)
+from app.models.lineups import (
+    GameLineupsPublic,
+    Lineup,
+    LineupPlayer,
+    LineupPlayerIn,
+    LineupPlayerPublic,
+    LineupPublic,
+    LineupUpdate,
 )
 from app.models.organizations import (
     RESERVED_SLUGS,
@@ -87,6 +111,17 @@ from app.models.people import (
     PersonPublic,
     PersonRole,
 )
+from app.models.player_stats import (
+    LeaderPublic,
+    PlayerStatsPublic,
+    PlayerTournamentStats,
+    RoundMvpPublic,
+    StatLeadersPublic,
+    StatTotals,
+    TeamStatsPublic,
+    TournamentLeadersPublic,
+    TournamentStatsPublic,
+)
 from app.models.rosters import (
     RosterEntriesCreate,
     RosterEntriesPublic,
@@ -117,6 +152,11 @@ from app.models.stages import (
     StagePublic,
     StagesPublic,
     StageUpdate,
+)
+from app.models.standings import (
+    StandingRow,
+    StandingRowPublic,
+    StandingsPublic,
 )
 from app.models.teams import (
     Registration,
@@ -279,6 +319,38 @@ __all__ = [
     "GamePublic",
     "GameReferee",
     "GameStatus",
+    "GameStatusUpdate",
+    "GameResultUpdate",
+    "StandingRow",
+    "PlayerStatsPublic",
+    "LeaderPublic",
+    "StatLeadersPublic",
+    "TournamentLeadersPublic",
+    "PlayerTournamentStats",
+    "RoundMvpPublic",
+    "StatTotals",
+    "TeamStatsPublic",
+    "TournamentStatsPublic",
+    "BoxScoreLine",
+    "BoxScoreLineIn",
+    "BoxScoreLinePublic",
+    "BoxScoreStats",
+    "BoxScoreUpdate",
+    "GameBoxScorePublic",
+    "TeamBoxScorePublic",
+    "DetailLevel",
+    "GameLineupsPublic",
+    "Lineup",
+    "LineupPlayer",
+    "LineupPlayerIn",
+    "LineupPlayerPublic",
+    "LineupPublic",
+    "LineupUpdate",
+    "StandingRowPublic",
+    "StandingsPublic",
+    "GameCorrection",
+    "GameCorrectionPublic",
+    "GameCorrectionsPublic",
     "GameRefereePublic",
     "GameRole",
     "GameScheduleUpdate",

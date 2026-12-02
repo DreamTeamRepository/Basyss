@@ -93,6 +93,12 @@ def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
     assert all(g["warnings"] == [] for g in games["data"])
     # Y la Fase final programada en las semanas siguientes.
     assert len(games["data"]) == 21 + 4 + 3
+    # Las fechas 1 a 6 con sus resultados reales, cerradas; la 7, abierta.
+    assert [g["status"] for g in regular] == ["closed"] * 18 + ["scheduled"] * 3
+    group_id = regular[0]["group_id"]
+    standings = get(client, admin, f"{t}/groups/{group_id}/standings")
+    assert isinstance(standings, dict)
+    assert sum(row["played"] for row in standings["rows"]) == 36
 
     # El plantel real de Tiro y Gimnasia y el de ejemplo de MKT.
     registrations = get(client, admin, f"{t}/registrations")

@@ -97,9 +97,17 @@ def _user_name(user: User) -> str:
 def fixture_for(session: Session, fmt: TournamentFormat, group: Group) -> FixturePublic:
     """El fixture de un cuadro tal como se muestra (sin nombres ni avisos)."""
     labels = fmt.slot_labels(group)
+    registrations = fmt.slot_registrations(group)
     if group.format == GroupFormat.KNOCKOUT:
-        return knockout_fixture.fixture_public(session, group, labels)
-    return fixtures.fixture_public(session, group, labels)
+        return knockout_fixture.fixture_public(
+            session,
+            group,
+            labels,
+            registrations,
+            seeds=fmt.slot_seeds(group),
+            team_names={reg: team.name for reg, team in fmt.teams.items()},
+        )
+    return fixtures.fixture_public(session, group, labels, registrations)
 
 
 def group_fixture(
@@ -521,6 +529,19 @@ def game_public(
         for public in round_.games
         if public.id == game.id
     )
+
+
+def ensure_teams_known(
+    session: Session, organization: Organization, tournament: Tournament, game: Game
+) -> None:
+    """E4.5: un partido se juega cuando se saben sus dos equipos (cupos de posición
+    resueltos, cruces anteriores definidos). 409 si no."""
+    public = game_public(session, organization, tournament, game)
+    if public.home.registration_id is None or public.away.registration_id is None:
+        raise ConflictError(
+            "Todavía no se sabe quién juega este partido: "
+            f"{public.home.label} vs. {public.away.label}"
+        )
 
 
 def _check_venue(

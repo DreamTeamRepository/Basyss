@@ -6,7 +6,7 @@ import type { GameRole, TournamentGamePublic } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatLongDay, groupByDay, localParts } from "@/lib/schedule"
-import { GameWarnings } from "./GameSchedule"
+import { GameResultButton, GameResultText, GameWarnings } from "./GameSchedule"
 import { myGamesQueryOptions } from "./queries"
 
 const ROLE_LABELS: Record<GameRole, string> = {
@@ -60,6 +60,23 @@ const MyGameRow = ({
           aria-hidden
         />
       </RouterLink>
+      {(game.status !== "scheduled" ||
+        game.my_roles?.includes("scorekeeper")) && (
+        <div className="mx-3 flex items-center justify-between gap-2 text-xs">
+          <GameResultText game={game} />
+          {game.my_roles?.includes("scorekeeper") &&
+            game.status !== "closed" && (
+              <GameResultButton
+                game={game}
+                label={`${game.home.label} vs. ${game.away.label}`}
+                orgSlug={orgSlug}
+                tournamentId={game.tournament_id}
+                isAdmin={false}
+                className="ml-auto"
+              />
+            )}
+        </div>
+      )}
       <GameWarnings
         game={game}
         kinds={["referee_overlap", "scorekeeper_overlap"]}
