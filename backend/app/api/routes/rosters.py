@@ -1,4 +1,4 @@
-"""Planteles de las inscripciones de un torneo.
+"""Planteles de las inscripciones de un torneo: jugadores y cuerpo técnico.
 
 Los lee cualquier miembro de la organización. Los gestionan el administrador (todos) y
 el delegado de un equipo (los de su equipo). Borrar una entrada, solo el administrador.
@@ -10,11 +10,13 @@ from typing import Any
 from fastapi import APIRouter
 
 from app.api.deps import OrgAdminDep, OrgContext, OrgContextDep, SessionDep
+from app.domain.roster import RosterRole
 from app.errors import ForbiddenError
 from app.models import (
     Message,
     OrgRole,
     Registration,
+    RosterCandidatesPublic,
     RosterEntriesCreate,
     RosterEntriesPublic,
     RosterEntryPublic,
@@ -78,9 +80,10 @@ def read_roster(
     registration_id: uuid.UUID,
     include_inactive: bool = False,
 ) -> Any:
-    """Los jugadores activos del plantel. Con `include_inactive=true`, también los de
-    baja (después de los activos). Dice también cuándo cierran las altas: el día en que
-    empiezan los playoffs."""
+    """Los jugadores y el cuerpo técnico activos del plantel (cada uno con su `role`).
+    Con `include_inactive=true`, también los de baja (después de los activos). Dice
+    también cuándo cierran las altas de jugadores: el día en que empiezan los playoffs.
+    `active_count` cuenta solo jugadores."""
     registration = _registration(session, ctx, tournament_id, registration_id)
     entries = service.list_roster(
         session, registration, include_inactive=include_inactive
@@ -97,6 +100,27 @@ def read_roster(
     )
 
 
+@router.get("/candidates", response_model=RosterCandidatesPublic)
+def read_roster_candidates(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    registration_id: uuid.UUID,
+    role: RosterRole = RosterRole.PLAYER,
+    q: str | None = None,
+) -> Any:
+    """Las personas de la organización que se pueden sumar al plantel con ese rol (las
+    que ya pasaron por la liga). Como jugador, las que tienen el rol jugador; en el
+    cuerpo técnico, cualquiera. No trae a quien está (o estuvo) en el plantel de otro
+    equipo del torneo, ni a quien ya está activo en este con ese rol. `q` busca por
+    nombre, apellido o documento."""
+    registration = _managed_registration(session, ctx, tournament_id, registration_id)
+    candidates = service.list_candidates(
+        session, ctx.organization, registration, role, q
+    )
+    return RosterCandidatesPublic(data=candidates, count=len(candidates))
+
+
 @router.post("", response_model=RosterEntriesPublic)
 def create_roster_entries(
     session: SessionDep,
@@ -105,9 +129,11 @@ def create_roster_entries(
     registration_id: uuid.UUID,
     data: RosterEntriesCreate,
 ) -> Any:
-    """Da de alta uno o varios jugadores de la organización. Devuelve las entradas
-    nuevas. Sin pases: quien estuvo en otro equipo del torneo no entra (409). Las altas
-    cierran cuando empiezan los playoffs (409)."""
+    """Da de alta una o varias personas de la organización con un rol (`role`: jugador,
+    por defecto, DT o asistente). Devuelve las entradas nuevas. Sin pases: quien estuvo
+    en otro equipo del torneo no entra (409). Las altas de jugadores cierran cuando
+    empiezan los playoffs (409); el cuerpo técnico, un DT y hasta dos asistentes
+    activos, sin camiseta, se cambia siempre."""
     registration = _managed_registration(session, ctx, tournament_id, registration_id)
     entries = service.add_players(session, ctx.organization, registration, data)
     return RosterEntriesPublic(data=entries, count=len(entries))
@@ -121,9 +147,9 @@ def create_roster_new_player(
     registration_id: uuid.UUID,
     data: RosterNewPlayer,
 ) -> Any:
-    """Carga a una persona como jugador de la organización y la da de alta en el
-    plantel. Si su documento ya está en la plataforma, se vincula a esa persona y se
-    conserva su identidad."""
+    """Carga a una persona en la organización (con el rol jugador o, en el cuerpo
+    técnico, entrenador) y la da de alta en el plantel con su `role`. Si su documento ya
+    está en la plataforma, se vincula a esa persona y se conserva su identidad."""
     registration = _managed_registration(session, ctx, tournament_id, registration_id)
     return service.add_new_player(session, ctx.organization, registration, data)
 
@@ -150,7 +176,7 @@ def leave_roster(
     entry_id: uuid.UUID,
     data: RosterLeave,
 ) -> Any:
-    """Da de baja al jugador (por defecto, hoy). Su paso por el plantel queda en el
+    """Da de baja a la persona (por defecto, hoy). Su paso por el plantel queda en el
     historial."""
     registration = _managed_registration(session, ctx, tournament_id, registration_id)
     return service.leave(session, registration, entry_id, data.left_on)
@@ -164,7 +190,7 @@ def delete_roster_entry(
     registration_id: uuid.UUID,
     entry_id: uuid.UUID,
 ) -> Any:
-    """Borra una entrada cargada por error. Para un jugador que se fue, dalo de baja."""
+    """Borra una entrada cargada por error. Para alguien que se fue, dalo de baja."""
     registration = _registration(session, ctx, tournament_id, registration_id)
     entry = service.delete_entry(session, registration, entry_id)
     return Message(

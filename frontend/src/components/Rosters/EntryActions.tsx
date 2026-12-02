@@ -33,6 +33,7 @@ import { formatDateOnly } from "@/lib/dates"
 import { fullName, todayIso } from "@/lib/people"
 import { extractErrorMessage, handleError } from "@/utils"
 import {
+  isStaff,
   JERSEY_ERROR,
   parseJersey,
   type RosterRef,
@@ -44,6 +45,17 @@ interface EntryProps {
   roster: RosterRef
   entry: RosterEntryPublic
 }
+
+/**
+ * Quién es en el plantel, para los botones: "Ramiro Zubeldía" o, en el cuerpo técnico,
+ * "Ramiro Zubeldía como DT" (el jugador que dirige tiene dos filas).
+ */
+const who = (entry: RosterEntryPublic) =>
+  entry.role === "head_coach"
+    ? `${fullName(entry)} como DT`
+    : entry.role === "assistant_coach"
+      ? `${fullName(entry)} como asistente`
+      : fullName(entry)
 
 const useInvalidateRosters = (orgSlug: string) => {
   const queryClient = useQueryClient()
@@ -88,6 +100,7 @@ export const EditEntry = ({ roster, entry }: EntryProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const invalidate = useInvalidateRosters(roster.orgSlug)
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const staff = isStaff(entry.role)
   const defaults = (): EditForm => ({
     jersey_number:
       entry.jersey_number === null ? "" : String(entry.jersey_number),
@@ -106,7 +119,10 @@ export const EditEntry = ({ roster, entry }: EntryProps) => {
         await RosterService.updateRosterEntry({
           path: { ...rosterPath(roster), entry_id: entry.id },
           body: {
-            jersey_number: parseJersey(data.jersey_number) ?? null,
+            // El cuerpo técnico no lleva camiseta: no se manda.
+            ...(staff
+              ? {}
+              : { jersey_number: parseJersey(data.jersey_number) ?? null }),
             joined_on: data.joined_on,
             left_on: data.left_on || null,
           },
@@ -135,11 +151,7 @@ export const EditEntry = ({ roster, entry }: EntryProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Editar a ${fullName(entry)}`}
-        >
+        <Button variant="ghost" size="sm" aria-label={`Editar a ${who(entry)}`}>
           <Pencil aria-hidden />
           <span className="hidden xl:inline">Editar</span>
         </Button>
@@ -148,7 +160,9 @@ export const EditEntry = ({ roster, entry }: EntryProps) => {
         <DialogHeader>
           <DialogTitle>{fullName(entry)}</DialogTitle>
           <DialogDescription>
-            Camiseta y fechas en el plantel.
+            {staff
+              ? `Fechas como ${entry.role === "head_coach" ? "DT" : "asistente"}.`
+              : "Camiseta y fechas en el plantel."}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -157,26 +171,28 @@ export const EditEntry = ({ roster, entry }: EntryProps) => {
             onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
           >
             <div className="grid gap-5 py-4">
-              <FormField
-                control={form.control}
-                name="jersey_number"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Camiseta</FormLabel>
-                    <FormControl>
-                      <Input
-                        inputMode="numeric"
-                        maxLength={2}
-                        placeholder="0 a 99"
-                        className="w-24 tabular"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>Vacía, sin número.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {!staff && (
+                <FormField
+                  control={form.control}
+                  name="jersey_number"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Camiseta</FormLabel>
+                      <FormControl>
+                        <Input
+                          inputMode="numeric"
+                          maxLength={2}
+                          placeholder="0 a 99"
+                          className="w-24 tabular"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>Vacía, sin número.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -284,7 +300,7 @@ export const LeaveRoster = ({ roster, entry }: EntryProps) => {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Dar de baja a ${fullName(entry)}`}
+          aria-label={`Dar de baja a ${who(entry)}`}
         >
           <UserMinus aria-hidden />
           <span className="hidden xl:inline">Dar de baja</span>
@@ -294,8 +310,12 @@ export const LeaveRoster = ({ roster, entry }: EntryProps) => {
         <DialogHeader>
           <DialogTitle>Dar de baja</DialogTitle>
           <DialogDescription>
-            <strong>{fullName(entry)}</strong> deja el plantel. Su paso por el
-            equipo queda en el historial y se lo puede volver a dar de alta.
+            <strong>{fullName(entry)}</strong>{" "}
+            {isStaff(entry.role)
+              ? "deja el cuerpo técnico."
+              : "deja el plantel."}{" "}
+            Su paso por el equipo queda en el historial y se lo puede volver a
+            dar de alta.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2 py-2">
@@ -371,7 +391,11 @@ export const DeleteEntry = ({ roster, entry }: EntryProps) => {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Borrar a ${fullName(entry)} del plantel`}
+          aria-label={
+            isStaff(entry.role)
+              ? `Borrar a ${who(entry)}`
+              : `Borrar a ${fullName(entry)} del plantel`
+          }
         >
           <Trash2 aria-hidden />
         </Button>

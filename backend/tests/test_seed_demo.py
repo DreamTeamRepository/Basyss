@@ -83,6 +83,12 @@ def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
         "Aberturas Martoglio",
     )
     assert last["scheduled_at"].startswith("2026-12-04T02:00")  # Jueves 3, 23:00.
+    # En el fixture, cada fecha muestra sus partidos en el orden del cronograma.
+    fixture = get(client, admin, f"{t}/groups/{first['group_id']}/fixture")
+    assert isinstance(fixture, dict)
+    for round_ in fixture["rounds"]:
+        times = [g["scheduled_at"] for g in round_["games"]]
+        assert times == sorted(times), round_["name"]
     # Un partido por hora con cuartos de 8: sin avisos.
     assert all(g["warnings"] == [] for g in games["data"])
     # Y la Fase final programada en las semanas siguientes.
@@ -110,8 +116,17 @@ def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
     tyg = get(client, admin, f"{t}/registrations/{by_team['TyG']}/roster")
     mkt = get(client, admin, f"{t}/registrations/{by_team['MKT']}/roster")
     assert isinstance(tyg, dict) and isinstance(mkt, dict)
-    assert len(tyg["data"]) == 15 and len(mkt["data"]) == 12
+    assert tyg["active_count"] == 15 and mkt["active_count"] == 12
     assert {e["jersey_number"] for e in tyg["data"]} >= {12, 47, 99}
+    # Y su DT, en el cuerpo técnico.
+    [coach] = [e for e in tyg["data"] if e["role"] != "player"]
+    assert (coach["role"], coach["first_name"], coach["last_name"]) == (
+        "head_coach",
+        'Julieta "Pochi"',
+        "Novaretto",
+    )
+    assert coach["jersey_number"] is None
+    assert len(tyg["data"]) == 16 and len(mkt["data"]) == 12
 
     # El delegado de TyG es su jugador 12 y entra con su usuario.
     guido = db.exec(select(User).where(User.email == "delegado.tyg@example.com")).one()

@@ -5,7 +5,8 @@ organización lista para probar la app con los datos reales del Clausura 2026 Ma
 la Liga Empresarial que se juega en la Sociedad Sportiva Devoto:
 
 - Los 7 equipos inscriptos. Los planteles son de ejemplo ("MKT 01" a "MKT 12"), salvo el
-  de Tiro y Gimnasia, que es el real (15 jugadores, su DT y su delegado).
+  de Tiro y Gimnasia, que es el real (15 jugadores, su DT en el cuerpo técnico y su
+  delegado).
 - Fase regular todos contra todos con los cruces reales de las 7 fechas. Las fechas 1 a 6
   quedan en las semanas anteriores a hoy (martes y jueves) y la 7, con el cronograma real
   (martes 21:45, jueves 22:00 y 23:00), en la semana en curso.
@@ -432,17 +433,20 @@ def seed(session: Session, client: Any, today: date) -> Organization:
             roster[short].append(entry["id"])
             if (first, last) == TYG_DELEGATE:
                 claim(session, entry["person_id"], delegate_tyg)
+    # La DT de Tiro y Gimnasia, en el cuerpo técnico de su plantel (suma el rol
+    # entrenador en la organización).
     first, last = TYG_COACH
     api(
         "post",
-        "people",
+        f"{t}/registrations/{registration['TyG']['id']}/roster/new-player",
         {
+            "role": "head_coach",
             "first_name": first,
             "last_name": last,
             "birth_date": "1985-06-14",
             "document_type": "dni",
             "document_number": "90000999",
-            "roles": ["coach"],
+            "joined_on": joined_on.isoformat(),
         },
     )
 
@@ -500,9 +504,12 @@ def seed(session: Session, client: Any, today: date) -> Organization:
         rounds, pairings, times, tuesdays, strict=True
     ):
         games = session.exec(
-            select(Game).where(Game.round_id == round_.id).order_by(col(Game.id))
+            select(Game)
+            .where(Game.round_id == round_.id)
+            .order_by(col(Game.created_at), col(Game.game_number))
         ).all()
-        # El generador arma sus propios cruces: se reemplazan por los reales.
+        # El generador arma sus propios cruces: se reemplazan por los reales, en el orden
+        # en que se muestran (el del cronograma: martes primero).
         for game, (home, away) in zip(games, fecha, strict=True):
             game.home_slot_id, game.away_slot_id = slot(home), slot(away)
             session.add(game)

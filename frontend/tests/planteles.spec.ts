@@ -57,12 +57,13 @@ async function createLeague(request: APIRequestContext) {
         registration.team.id === teamId,
     ).id as string
 
+  const people: Record<string, string> = {}
   for (const [first_name, last_name, birth_date] of [
     ["Ramiro", "Zubeldía", "1994-03-11"],
     ["Tomás", "Anchorena", "1998-07-02"],
     ["Benjamín", "Quiroga", "2011-05-20"],
   ]) {
-    await post(`/orgs/${slug}/people`, {
+    const created = await post(`/orgs/${slug}/people`, {
       first_name,
       last_name,
       birth_date,
@@ -70,6 +71,7 @@ async function createLeague(request: APIRequestContext) {
       document_number: newDni(),
       roles: ["player"],
     })
+    people[last_name] = created.person_id
   }
 
   // El delegado: se lo invita con ese rol, acepta desde el link del email y se le
@@ -107,6 +109,7 @@ async function createLeague(request: APIRequestContext) {
     tygRegistrationId: registrationOf(tyg.id),
     delegateEmail,
     delegatePassword,
+    people,
     post,
     patch: async (path: string, data: unknown) => {
       const response = await request.patch(`${apiUrl}${path}`, {
@@ -132,9 +135,13 @@ test("Como administrador, cargar el plantel de un equipo", async ({
   ).toBeVisible()
   await expect(page.getByText("No hay jugadores activos")).toBeVisible()
 
-  // Alta de jugadores de la organización.
+  // Alta de jugadores que ya están en la liga (la pestaña que no se abre sola).
   const dialog = page.getByRole("dialog")
   await page.getByRole("button", { name: "Dar de alta jugadores" }).click()
+  await expect(
+    dialog.getByRole("tab", { name: "Persona nueva", selected: true }),
+  ).toBeVisible()
+  await dialog.getByRole("tab", { name: "Ya jugó en la liga" }).click()
   await dialog.getByRole("button", { name: "Dar de alta", exact: true }).click()
   await expect(dialog.getByText("Elegí al menos un jugador")).toBeVisible()
   await dialog.getByLabel("Zubeldía, Ramiro").check()
@@ -222,7 +229,14 @@ test.describe("Como delegado", () => {
       tygRegistrationId,
       delegateEmail,
       delegatePassword,
+      post,
+      people,
     } = await createLeague(request)
+    // Ramiro Zubeldía ya juega en Tiro y Gimnasia.
+    await post(
+      `/orgs/${slug}/tournaments/${tournamentId}/registrations/${tygRegistrationId}/roster`,
+      { players: [{ person_id: people.Zubeldía }] },
+    )
     await logInUser(page, delegateEmail, delegatePassword)
 
     // Acceso directo desde el inicio de la organización.
@@ -240,14 +254,33 @@ test.describe("Como delegado", () => {
     ).toBeVisible()
 
     const dialog = page.getByRole("dialog")
+    // Arma su plantel cargando a cada jugador: "Persona nueva" se abre sola.
     await page.getByRole("button", { name: "Dar de alta jugadores" }).click()
+    await dialog.getByLabel("Nombre").fill("Faustino")
+    await dialog.getByLabel("Apellido").fill("Echeverry")
+    await dialog.getByLabel("Fecha de nacimiento").fill("2001-08-19")
+    await dialog.getByLabel("Número de documento").fill(newDni())
+    await dialog.getByLabel("Camiseta").fill("23")
+    await dialog.getByRole("button", { name: "Cargar y dar de alta" }).click()
+    await expect(
+      page.getByText("Diste de alta a Faustino Echeverry en Maxikiosco Tato"),
+    ).toBeVisible()
+    await expect(page.getByText("1 jugador activo")).toBeVisible()
+
+    // Y elige a uno que ya jugó en la liga. El que juega en Tiro y Gimnasia no
+    // aparece (sin pases), ni el que ya cargó.
+    await page.getByRole("button", { name: "Dar de alta jugadores" }).click()
+    await dialog.getByRole("tab", { name: "Ya jugó en la liga" }).click()
+    await expect(dialog.getByLabel("Anchorena, Tomás")).toBeVisible()
+    await expect(dialog.getByLabel("Zubeldía, Ramiro")).toHaveCount(0)
+    await expect(dialog.getByLabel("Echeverry, Faustino")).toHaveCount(0)
     await dialog.getByLabel("Anchorena, Tomás").check()
     await dialog.getByLabel("Camiseta de Tomás Anchorena").fill("5")
     await dialog.getByRole("button", { name: "Dar de alta 1 jugador" }).click()
     await expect(
       page.getByText("Diste de alta a Tomás Anchorena en Maxikiosco Tato"),
     ).toBeVisible()
-    await expect(page.getByText("1 jugador activo")).toBeVisible()
+    await expect(page.getByText("2 jugadores activos")).toBeVisible()
     // Borrar es del administrador: el delegado da de baja.
     await expect(
       page.getByRole("button", {
@@ -279,7 +312,66 @@ test.describe("Como delegado", () => {
     await expect(
       page.getByRole("button", { name: "Dar de alta jugadores" }),
     ).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Sumar al cuerpo técnico" }),
+    ).toHaveCount(0)
   })
+})
+
+test("Como administrador, cargar el cuerpo técnico", async ({
+  page,
+  request,
+}) => {
+  const { slug, tournamentId, mktRegistrationId } = await createLeague(request)
+  await page.goto(
+    `/${slug}/admin/torneos/${tournamentId}/equipos/${mktRegistrationId}`,
+  )
+  const staff = page.getByRole("region", { name: "Cuerpo técnico" })
+  await expect(staff.getByText("No hay cuerpo técnico activo")).toBeVisible()
+
+  // El DT, como persona nueva: sin camiseta.
+  const dialog = page.getByRole("dialog")
+  await staff.getByRole("button", { name: "Sumar al cuerpo técnico" }).click()
+  await expect(dialog.getByRole("radio", { name: /^DT/ })).toBeChecked()
+  await expect(dialog.getByLabel("Camiseta")).toHaveCount(0)
+  await dialog.getByLabel("Nombre").fill("Julieta")
+  await dialog.getByLabel("Apellido").fill("Novaretto")
+  await dialog.getByLabel("Fecha de nacimiento").fill("1985-06-14")
+  await dialog.getByLabel("Número de documento").fill(newDni())
+  await dialog.getByRole("button", { name: "Cargar y sumar como DT" }).click()
+  await expect(
+    page.getByText("Julieta Novaretto es DT de Maxikiosco Tato"),
+  ).toBeVisible()
+  await expect(
+    staff.getByRole("row").filter({ hasText: "Novaretto" }),
+  ).toContainText("DT")
+  // El cuerpo técnico no cuenta como jugador.
+  await expect(page.getByText("0 jugadores activos")).toBeVisible()
+
+  // Un asistente, de los que ya pasaron por la liga. Con DT, ese rol no se elige.
+  await staff.getByRole("button", { name: "Sumar al cuerpo técnico" }).click()
+  await expect(dialog.getByRole("radio", { name: /^DT/ })).toBeDisabled()
+  await expect(dialog.getByRole("radio", { name: /^Asistente/ })).toBeChecked()
+  await dialog.getByRole("tab", { name: "Ya pasó por la liga" }).click()
+  await dialog.getByRole("radio", { name: "Anchorena, Tomás" }).check()
+  await dialog.getByRole("button", { name: "Sumar como Asistente" }).click()
+  await expect(
+    page.getByText("Tomás Anchorena es asistente de Maxikiosco Tato"),
+  ).toBeVisible()
+
+  // Cambiar de DT: se da de baja al anterior.
+  await staff
+    .getByRole("button", { name: "Dar de baja a Julieta Novaretto como DT" })
+    .click()
+  await dialog.getByRole("button", { name: "Dar de baja" }).click()
+  await expect(
+    page.getByText(/Diste de baja a Julieta Novaretto desde el/),
+  ).toBeVisible()
+  await expect(
+    staff.getByRole("row").filter({ hasText: "Novaretto" }),
+  ).toHaveCount(0)
+  await staff.getByRole("button", { name: "Sumar al cuerpo técnico" }).click()
+  await expect(dialog.getByRole("radio", { name: /^DT/ })).toBeEnabled()
 })
 
 /** El día de Argentina (UTC−3) dentro de `days` días, como "aaaa-mm-dd". */

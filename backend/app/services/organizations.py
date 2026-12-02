@@ -309,21 +309,32 @@ def invite(
     session.add(invitation)
     session.commit()
     session.refresh(invitation)
-
-    if settings.emails_enabled:
-        email_data = generate_invitation_email(
-            email_to=email,
-            organization_name=organization.name,
-            role=role,
-            token=token,
-            team_name=team.name if team else None,
-        )
-        send_email(
-            email_to=email,
-            subject=email_data.subject,
-            html_content=email_data.html_content,
-        )
+    _send_invitation_email(organization, invitation, token, team)
     return invitation, token
+
+
+def _send_invitation_email(
+    organization: Organization,
+    invitation: Invitation,
+    token: str,
+    team: Team | None = None,
+) -> None:
+    """El email con el link, al invitar y al reenviar. Sin email configurado no manda
+    nada: el administrador recibe el link en la respuesta (`invitation_created`)."""
+    if not settings.emails_enabled:
+        return
+    email_data = generate_invitation_email(
+        email_to=invitation.email,
+        organization_name=organization.name,
+        role=invitation.role,
+        token=token,
+        team_name=team.name if team else None,
+    )
+    send_email(
+        email_to=invitation.email,
+        subject=email_data.subject,
+        html_content=email_data.html_content,
+    )
 
 
 def list_invitations(
@@ -375,12 +386,60 @@ def invite_team_delegate(
     )
 
 
-def revoke_invitation(
+def _get_org_invitation(
     session: Session, organization: Organization, invitation_id: uuid.UUID
-) -> None:
+) -> Invitation:
     invitation = session.get(Invitation, invitation_id)
     if not invitation or invitation.organization_id != organization.id:
         raise NotFoundError("Esa invitación no existe")
+    return invitation
+
+
+def resend_invitation(
+    session: Session, organization: Organization, invitation_id: uuid.UUID
+) -> InvitationCreated:
+    """Vuelve a mandar una invitación pendiente o vencida (E3.15), sea de miembro, de
+    delegado de un equipo o de reclamo de una persona, con el mismo email.
+
+    Renueva el vencimiento y cambia el token: el link anterior deja de servir, así un
+    link viejo que quedó dando vueltas no se puede usar. Es la misma invitación (mismo id
+    y fecha de envío original), no una nueva. Sin email configurado, la respuesta trae el
+    link nuevo para copiarlo, como al invitar.
+    """
+    invitation = _get_org_invitation(session, organization, invitation_id)
+    status = invitation.status(get_datetime_utc())
+    if status == InvitationStatus.ACCEPTED:
+        raise ConflictError("La invitación ya fue aceptada")
+    if status == InvitationStatus.REVOKED:
+        raise ConflictError("La invitación fue anulada: invitá de nuevo")
+    if invitation.person_id:
+        person = session.get(Person, invitation.person_id)
+        if person and person.user_id:
+            raise ConflictError("Esa persona ya fue reclamada")
+    elif invitation.team_id is None:
+        # Como al invitar: si ya tiene el rol, no hay nada que aceptar. (A delegado de un
+        # equipo sí: al aceptar queda asignado aunque ya fuera delegado.)
+        user = crud.get_user_by_email(session=session, email=invitation.email)
+        if user and _has_role(session, organization, user, invitation.role):
+            raise ConflictError("Esa persona ya tiene ese rol en la organización")
+
+    token = secrets.token_urlsafe(32)
+    invitation.token_hash = _hash_token(token)
+    invitation.expires_at = get_datetime_utc() + timedelta(
+        days=settings.INVITATION_EXPIRE_DAYS
+    )
+    session.add(invitation)
+    session.commit()
+    session.refresh(invitation)
+    team = session.get(Team, invitation.team_id) if invitation.team_id else None
+    _send_invitation_email(organization, invitation, token, team)
+    return invitation_created(invitation, token, team)
+
+
+def revoke_invitation(
+    session: Session, organization: Organization, invitation_id: uuid.UUID
+) -> None:
+    invitation = _get_org_invitation(session, organization, invitation_id)
     if invitation.status(get_datetime_utc()) != InvitationStatus.PENDING:
         raise ConflictError("La invitación ya no está pendiente")
     invitation.revoked_at = get_datetime_utc()

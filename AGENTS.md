@@ -79,6 +79,7 @@ Un solo contexto: `GLOSSARY.md` y `docs/adr/` en la raíz. Ver `docs/agents/doma
   | Cuadro (todos contra todos · eliminación) · Fecha o ronda · Reacomodo · Tercer puesto · Sede | `Group` (`round_robin` · `knockout`; tabla `stage_group`) · `Round` · `Reseeding` · `third_place` · `Venue` |
   | Cupo · Cruce · Fecha libre | `GroupSlot` · `Matchup` · `RoundPublic.byes` |
   | Equipo · Jugador · Inscripción · Plantel | `Team` · `Player` · `Registration` · `Roster` |
+  | Cuerpo técnico · DT · Asistente | `RosterRole` (staff) · `head_coach` · `assistant_coach` |
   | Partido · Alineación · Titulares · Jugada · Reloj de juego · Carga | `Game` · `Lineup` · `Starters` · `Play` · `GameClock` · `ScoringLease` |
   | Programado · En juego · Finalizado · Cerrado | `scheduled` · `live` · `final` · `closed` |
   | W.O. · Derrota por default · Nivel de detalle | `forfeit` · `default_loss` · `DetailLevel` (`play_by_play` · `box_score` · `result_only`) |
