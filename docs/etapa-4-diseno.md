@@ -109,3 +109,10 @@ actualiza este archivo.
   (documentos fijos desde 90.000.000, así se vuelven a vincular), fase regular programada los sábados desde el 7/3/2026
   y jugada con márgenes al azar donde el mejor puesto real gana siempre, y la fase final armada sin jugar.
 - Sin `FASTAPI_ENV=development` sale con error: nunca corre en producción.
+
+## Aceptación (E4.8)
+
+- `backend/tests/api/routes/test_acceptance_resultados.py`: el Apertura entero cargando solo resultados (con un W.O. y
+  un empate triple circular que se decide por la diferencia entre sí), Copa de Oro con semis, final y tercer puesto, y
+  Copa de Plata triangular. La tabla y las llaves coinciden con el caso resuelto a mano del docstring, y reconstruir las
+  tablas da lo mismo.
