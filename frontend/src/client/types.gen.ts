@@ -2510,6 +2510,64 @@ export type PublicOrganization = {
 };
 
 /**
+ * PublicPlayer
+ */
+export type PublicPlayer = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Steals
+     */
+    steals: number;
+    /**
+     * Blocks
+     */
+    blocks: number;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+    /**
+     * Efficiency Average
+     */
+    efficiency_average: number;
+    /**
+     * Efficiency Explained
+     */
+    efficiency_explained: string;
+};
+
+/**
  * PublicSettings
  *
  * Lo que el frontend necesita saber de la configuración, sin datos sensibles.
@@ -2519,6 +2577,54 @@ export type PublicSettings = {
      * Emails Enabled
      */
     emails_enabled: boolean;
+};
+
+/**
+ * PublicTeam
+ */
+export type PublicTeam = {
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Players
+     */
+    players: Array<PublicTeamPlayer>;
+    /**
+     * Games
+     */
+    games: Array<PublicGame>;
+    /**
+     * Points
+     */
+    points: number | null;
+    /**
+     * Player Stats
+     */
+    player_stats: boolean;
+};
+
+/**
+ * PublicTeamPlayer
+ */
+export type PublicTeamPlayer = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Jersey Number
+     */
+    jersey_number: number | null;
 };
 
 /**
@@ -4619,6 +4725,82 @@ export type publicReadPublicLeadersResponses = {
 };
 
 export type publicReadPublicLeadersResponse = publicReadPublicLeadersResponses[keyof publicReadPublicLeadersResponses];
+
+export type publicReadPublicTeamData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/teams/{registration_id}';
+};
+
+export type publicReadPublicTeamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicTeamError = publicReadPublicTeamErrors[keyof publicReadPublicTeamErrors];
+
+export type publicReadPublicTeamResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicTeam;
+};
+
+export type publicReadPublicTeamResponse = publicReadPublicTeamResponses[keyof publicReadPublicTeamResponses];
+
+export type publicReadPublicPlayerData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/players/{person_id}';
+};
+
+export type publicReadPublicPlayerErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicPlayerError = publicReadPublicPlayerErrors[keyof publicReadPublicPlayerErrors];
+
+export type publicReadPublicPlayerResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicPlayer;
+};
+
+export type publicReadPublicPlayerResponse = publicReadPublicPlayerResponses[keyof publicReadPublicPlayerResponses];
 
 export type publicReadPublicPlaysData = {
     body?: never;

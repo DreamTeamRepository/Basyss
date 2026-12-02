@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { PublicService } from "@/client"
 import PublicGameRow from "@/components/Public/PublicGameRow"
@@ -84,7 +84,18 @@ function PublicLeaders({
                     className="flex justify-between gap-2"
                   >
                     <span className="min-w-0 truncate">
-                      {leader.position}. {leader.name}{" "}
+                      {leader.position}.{" "}
+                      <Link
+                        to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
+                        params={{
+                          orgSlug,
+                          tournamentId,
+                          personId: leader.person_id,
+                        }}
+                        className="hover:underline"
+                      >
+                        {leader.name}
+                      </Link>{" "}
                       <span className="text-muted-foreground">
                         {leader.team_name}
                       </span>

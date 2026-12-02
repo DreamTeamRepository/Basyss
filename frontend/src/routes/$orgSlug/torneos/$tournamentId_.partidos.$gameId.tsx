@@ -37,14 +37,33 @@ const COLUMNS: Array<
   ["Faltas", (l) => l.fouls ?? 0],
 ]
 
-function TeamBox({ team }: { team: TeamBoxScorePublic }) {
+function TeamBox({
+  team,
+  orgSlug,
+  tournamentId,
+}: {
+  team: TeamBoxScorePublic
+  orgSlug: string
+  tournamentId: string
+}) {
   return (
     <section
       aria-label={`Planilla de ${team.team_name}`}
       className="flex flex-col gap-2"
     >
       <h3 className="font-semibold">
-        {team.team_name} · {team.points} puntos
+        <Link
+          to="/$orgSlug/torneos/$tournamentId/equipos/$registrationId"
+          params={{
+            orgSlug,
+            tournamentId,
+            registrationId: team.registration_id,
+          }}
+          className="hover:underline"
+        >
+          {team.team_name}
+        </Link>{" "}
+        · {team.points} puntos
       </h3>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <Table>
@@ -62,7 +81,14 @@ function TeamBox({ team }: { team: TeamBoxScorePublic }) {
             {team.lines.map((line) => (
               <TableRow key={line.roster_entry_id}>
                 <TableCell className="font-medium whitespace-nowrap">
-                  {line.jersey_number ?? "–"} {line.first_name} {line.last_name}
+                  {line.jersey_number ?? "–"}{" "}
+                  <Link
+                    to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
+                    params={{ orgSlug, tournamentId, personId: line.person_id }}
+                    className="hover:underline"
+                  >
+                    {line.first_name} {line.last_name}
+                  </Link>
                 </TableCell>
                 {COLUMNS.map(([name, value]) => (
                   <TableCell key={name} className="text-right tabular">
@@ -187,8 +213,20 @@ function PublicGamePage() {
           </Table>
         </section>
       )}
-      {box?.home && box.home.lines.length > 0 && <TeamBox team={box.home} />}
-      {box?.away && box.away.lines.length > 0 && <TeamBox team={box.away} />}
+      {box?.home && box.home.lines.length > 0 && (
+        <TeamBox
+          team={box.home}
+          orgSlug={orgSlug}
+          tournamentId={tournamentId}
+        />
+      )}
+      {box?.away && box.away.lines.length > 0 && (
+        <TeamBox
+          team={box.away}
+          orgSlug={orgSlug}
+          tournamentId={tournamentId}
+        />
+      )}
       {fromPlays && (
         <PlayByPlay
           plays={snapshot.plays}
