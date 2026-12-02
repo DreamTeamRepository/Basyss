@@ -228,3 +228,25 @@ class GameClockPublic(SQLModel):
     remaining_ms: int
     running: bool
     updated_at: datetime
+
+
+# --- Lotes (E8.3) ---------------------------------------------------------------------
+
+
+class PlayBatch(SQLModel):
+    """Lo que manda la cola de salida de la mesa: las jugadas en orden de carga."""
+
+    plays: list[PlayCreate] = Field(max_length=200)
+
+
+class PlayBatchResult(SQLModel):
+    id: uuid.UUID
+    # created: nueva; duplicate: ya estaba (reenvío); rejected: no entra (ver `detail`).
+    status: str
+    seq: int | None = None
+    stale_lease: bool = False
+    detail: str | None = None
+
+
+class PlayBatchPublic(SQLModel):
+    results: list[PlayBatchResult]
