@@ -2,21 +2,24 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
-from app.models import Organization, OrgRole
+from app.domain.scheduling import local_day
+from app.models import Organization, OrgRole, get_datetime_utc
 from tests.utils.organization import Member, create_member, create_organization
 
 API = settings.API_V1_STR
 _dni_counter = iter(range(50_000_000, 60_000_000))
 
-TODAY = date.today()
+# El día de hoy en la hora de la organización (Argentina), como lo toma el backend.
+TODAY = local_day(get_datetime_utc())
 
 
 def iso(value: date) -> str:
@@ -243,6 +246,15 @@ def test_add_players_and_list_them(client: TestClient, league: League) -> None:
         client.get(league.url(league.tyg), headers=league.admin.headers).json()["count"]
         == 0
     )
+
+
+def test_today_is_the_day_in_argentina(client: TestClient, league: League) -> None:
+    """A las 22 del 7 de marzo en Argentina ya es el 8 en UTC: el alta es del 7."""
+    player = person(client, league.organization, league.admin, "Nahuel", "Nocturno")
+    late_night = datetime(2026, 3, 8, 1, 0, tzinfo=UTC)
+    with patch("app.services.rosters.get_datetime_utc", return_value=late_night):
+        entry = add_one(client, league, league.mkt, player["person_id"])
+    assert entry["joined_on"] == "2026-03-07"
 
 
 def test_add_with_a_joined_date(client: TestClient, league: League) -> None:

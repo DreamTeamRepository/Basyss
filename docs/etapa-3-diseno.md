@@ -169,3 +169,18 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   cada fecha o ronda tiene "Programar fecha" (`RoundScheduleDialog.tsx`). Por día (`Fixtures/FixtureByDay.tsx`), los
   partidos de todos los cuadros agrupados por día, con filtro de cuadro y de rango. En Inicio, "Tus partidos"
   (`Games/MyGames.tsx`) para árbitros y planilleros, con sus propias superposiciones.
+
+## Cierre de la etapa (E3.10)
+
+- Aceptación: `backend/tests/api/routes/test_acceptance_liga_empresarial.py` arma los dos formatos de la Liga Empresarial
+  solo por la API (el actual, con delegados, planteles y la Fecha 1 programada; y el anterior, de 8 equipos con dos copas
+  de 4), y `frontend/tests/liga-empresarial.spec.ts` recorre el formato actual entero en la pantalla.
+- El "hoy" del backend (alta en un plantel, edad de una persona) es el día de Argentina, no el de UTC: de noche, en UTC
+  ya es mañana. La administración arranca en modo claro, como dice `frontend/DESIGN.md`.
+- Queda para la etapa 4 (`grep -rn "TODO(E4" backend frontend/src`):
+  - `services/fixtures.py`: no borrar el fixture de un cuadro con partidos jugados.
+  - `services/knockout_fixture.py`: no regenerar la llave de un cuadro con partidos jugados.
+  - `services/rosters.py`: no borrar del plantel a un jugador que ya jugó partidos del torneo (darlo de baja).
+  - Además, lo que el contrato ya dejaba para la etapa 4: resolver los cupos de posición con la tabla, completar los
+    cruces al avanzar (con `reseed_next_round` si el reacomodo es del mejor contra el peor), los estados del partido
+    después de `scheduled` y confirmar la localía de las series al mejor de N.

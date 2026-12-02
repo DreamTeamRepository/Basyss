@@ -201,7 +201,7 @@ def fixture_public(
 def delete_fixture(session: Session, group: Group) -> None:
     """Borra todo lo generado del cuadro: rondas y, en cascada, cruces, partidos y
     árbitros."""
-    # TODO(etapa 4): no borrar el fixture de un cuadro con partidos jugados.
+    # TODO(E4): no borrar el fixture de un cuadro con partidos jugados.
     # Las rondas se llevan en cascada (en la base) sus cruces y partidos.
     for round_ in session.exec(select(Round).where(Round.group_id == group.id)).all():
         session.delete(round_)
