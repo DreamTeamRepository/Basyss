@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -10,13 +10,15 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
+from app.domain.scheduling import local_day
 from app.models import Organization, OrgRole
 from tests.utils.organization import Member, create_member, create_organization
 
 API = settings.API_V1_STR
 _dni_counter = iter(range(50_000_000, 60_000_000))
 
-TODAY = date.today()
+# El servidor usa el día de Argentina; la máquina de los tests puede estar en otra zona.
+TODAY = local_day(datetime.now(UTC))
 
 
 def iso(value: date) -> str:
