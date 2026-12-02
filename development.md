@@ -29,6 +29,16 @@ pnpm dev                             # frontend en http://localhost:5173
 
 Para los tests del backend: `cd backend && uv run bash scripts/test.sh`.
 
+Para tener datos realistas, la semilla de la Liga Empresarial borra y recrea la organización `liga-empresarial` con sus
+7 equipos, planteles inventados, la fase regular jugada (al azar, pero siempre con los puestos reales) y la fase final
+armada y sin jugar. Solo corre en desarrollo:
+
+```bash
+cd backend && FASTAPI_ENV=development uv run python -m app.seed_liga
+```
+
+Si algo no cierra en una tabla de posiciones: `uv run python -m app.rebuild_standings` la reconstruye desde cero.
+
 En Windows:
 - Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.
 - Si `pnpm` responde "pnpm is not installed for this Node.js version", está agarrando el shim de nvm: poné primero en
