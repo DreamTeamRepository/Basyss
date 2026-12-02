@@ -1,0 +1,132 @@
+"""La semilla de desarrollo (`app/seed_demo.py`): arma la Liga Empresarial DEMO entera."""
+
+import uuid
+from collections.abc import Generator
+from datetime import date
+from unittest.mock import patch
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app import seed_demo
+from app.core.config import settings
+from app.models import Organization, Person, User
+
+API = settings.API_V1_STR
+# Miércoles 2 de diciembre de 2026.
+TODAY = date(2026, 12, 2)
+
+
+def test_fecha_7_tuesday() -> None:
+    # Un miércoles: la fecha 7 empezó ayer (martes) y sigue mañana (jueves).
+    assert seed_demo.fecha_7_tuesday(date(2026, 12, 2)) == date(2026, 12, 1)
+    # Un jueves: la fecha 7 es hoy (el último jueves anterior es el de la semana pasada).
+    assert seed_demo.fecha_7_tuesday(date(2026, 12, 3)) == date(2026, 12, 1)
+    # Un viernes: ya pasó el jueves, la fecha 7 es la semana siguiente.
+    assert seed_demo.fecha_7_tuesday(date(2026, 12, 4)) == date(2026, 12, 8)
+    # Un lunes: la fecha 7 empieza mañana.
+    assert seed_demo.fecha_7_tuesday(date(2026, 12, 7)) == date(2026, 12, 8)
+
+
+def test_only_in_development() -> None:
+    with patch.object(settings, "FASTAPI_ENV", None):
+        with pytest.raises(SystemExit, match="solo corre en desarrollo"):
+            seed_demo.main([])
+
+
+@pytest.fixture(scope="module")
+def liga(client: TestClient, db: Session) -> Generator[Organization]:
+    seed_demo.remove(db)
+    organization = seed_demo.seed(db, client, TODAY)
+    yield organization
+    seed_demo.remove(db)
+
+
+def login(client: TestClient, email: str, password: str) -> dict[str, str]:
+    r = client.post(
+        f"{API}/login/access-token", data={"username": email, "password": password}
+    )
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def get(client: TestClient, headers: dict[str, str], path: str) -> object:
+    r = client.get(f"{API}/orgs/{seed_demo.SLUG}/{path}", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
+    assert liga.name == "Asociación de Ligas Comerciales"
+    admin = login(client, settings.FIRST_SUPERUSER, settings.FIRST_SUPERUSER_PASSWORD)
+    tournaments = get(client, admin, "tournaments")
+    assert isinstance(tournaments, dict)
+    [tournament] = tournaments["data"]
+    assert tournament["name"] == "Liga Empresarial DEMO"
+    t = f"tournaments/{tournament['id']}"
+
+    # Los 21 partidos de la Fase regular, con los cruces reales y el día de cada fecha.
+    games = get(client, admin, f"{t}/games")
+    assert isinstance(games, dict)
+    regular = [g for g in games["data"] if g["group_name"] == "Fase regular"]
+    assert len(regular) == 21
+    first = regular[0]
+    assert (first["home"]["label"], first["away"]["label"]) == (
+        "Río Uruguay Seguros",
+        "Aberturas Martoglio",
+    )
+    assert first["scheduled_at"].startswith("2026-10-21T00:45")  # Martes 20, 21:45.
+    last = regular[-1]
+    assert (last["home"]["label"], last["away"]["label"]) == (
+        "MSCar",
+        "Aberturas Martoglio",
+    )
+    assert last["scheduled_at"].startswith("2026-12-04T02:00")  # Jueves 3, 23:00.
+    # Un partido por hora con cuartos de 8: sin avisos.
+    assert all(g["warnings"] == [] for g in games["data"])
+    # Y la Fase final programada en las semanas siguientes.
+    assert len(games["data"]) == 21 + 4 + 3
+
+    # El plantel real de Tiro y Gimnasia y el de ejemplo de MKT.
+    registrations = get(client, admin, f"{t}/registrations")
+    assert isinstance(registrations, dict)
+    by_team = {r["team"]["short_name"]: r["id"] for r in registrations["data"]}
+    tyg = get(client, admin, f"{t}/registrations/{by_team['TyG']}/roster")
+    mkt = get(client, admin, f"{t}/registrations/{by_team['MKT']}/roster")
+    assert isinstance(tyg, dict) and isinstance(mkt, dict)
+    assert len(tyg["data"]) == 15 and len(mkt["data"]) == 12
+    assert {e["jersey_number"] for e in tyg["data"]} >= {12, 47, 99}
+
+    # El delegado de TyG es su jugador 12 y entra con su usuario.
+    guido = db.exec(select(User).where(User.email == "delegado.tyg@example.com")).one()
+    person = db.exec(select(Person).where(Person.user_id == guido.id)).one()
+    assert (person.first_name, person.last_name) == ("Guido", "Mainardi")
+    delegate = login(client, "delegado.tyg@example.com", seed_demo.PASSWORD)
+    get(client, delegate, f"{t}/registrations/{by_team['TyG']}/roster")
+
+    # El árbitro y la planillera ven sus partidos.
+    for email in ("arbitro@example.com", "planillero@example.com"):
+        mine = get(client, login(client, email, seed_demo.PASSWORD), "games/mine")
+        assert isinstance(mine, dict) and len(mine["data"]) >= 21
+
+
+def test_main_creates_once_and_resets(
+    client: TestClient,  # noqa: ARG001 (la app ya levantada por el fixture)
+    db: Session,
+    liga: Organization,  # noqa: ARG001
+) -> None:
+    def current() -> list[uuid.UUID]:
+        db.expire_all()
+        return list(
+            db.exec(select(Organization.id).where(Organization.slug == seed_demo.SLUG))
+        )
+
+    [before] = current()
+    # Si ya existe, no la toca.
+    seed_demo.main([])
+    assert current() == [before]
+    # Con --reset, la borra y la vuelve a crear.
+    seed_demo.main(["--reset"])
+    [after] = current()
+    assert after != before

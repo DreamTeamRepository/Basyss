@@ -308,8 +308,9 @@ def test_a_player_is_in_one_team_per_tournament(
         [{"person_id": other["person_id"]}, {"person_id": player["person_id"]}],
     )
     assert r.status_code == 409
-    assert r.json()["detail"].startswith(
-        "Ramiro Zubeldía ya está en el plantel de Maxikiosco Tato"
+    assert r.json()["detail"] == (
+        "Ramiro Zubeldía ya está en el plantel de Maxikiosco Tato en este torneo: "
+        "no se permiten pases a mitad de torneo"
     )
     assert (
         client.get(league.url(league.tyg), headers=league.admin.headers).json()["count"]
@@ -540,7 +541,19 @@ def test_leave_keeps_the_history_and_rejoining_creates_a_new_entry(
     assert [e["active"] for e in body["data"]] == [True, False]
 
 
-def test_leave_then_join_another_team(client: TestClient, league: League) -> None:
+def test_no_transfers_even_after_leaving(client: TestClient, db: Session) -> None:
+    """Sin pases a mitad de torneo: dado de baja en un equipo, no entra en otro del
+    mismo torneo, ni eligiéndolo ni cargándolo de nuevo con su documento. Al mismo
+    equipo sí puede volver."""
+    league, _ = make_league(client, db)
+    delegate = create_member(db, client, league.organization, OrgRole.DELEGATE)
+    post(
+        client,
+        league.organization,
+        league.admin,
+        f"teams/{league.tyg['team']['id']}/delegates",
+        {"user_id": str(delegate.user.id)},
+    )
     player = person(client, league.organization, league.admin, "Ramiro", "Zubeldía")
     entry = add_one(
         client, league, league.mkt, player["person_id"], joined_on=days_ago(40)
@@ -548,9 +561,45 @@ def test_leave_then_join_another_team(client: TestClient, league: League) -> Non
     client.post(
         league.url(league.mkt, f"{entry['id']}/leave"),
         headers=league.admin.headers,
-        json={},
+        json={"left_on": days_ago(20)},
     )
-    joined = add_one(client, league, league.tyg, player["person_id"])
+    transfer = (
+        "Ramiro Zubeldía ya estuvo en el plantel de Maxikiosco Tato en este torneo: "
+        "no se permiten pases a mitad de torneo"
+    )
+    for member in (league.admin, delegate):
+        r = add(
+            client,
+            league,
+            league.tyg,
+            [{"person_id": player["person_id"]}],
+            member=member,
+        )
+        assert r.status_code == 409
+        assert r.json()["detail"] == transfer
+
+    document = client.get(
+        f"{API}/orgs/{league.organization.slug}/people/{player['person_id']}",
+        headers=league.admin.headers,
+    ).json()["document_number"]
+    r = client.post(
+        league.url(league.tyg, "new-player"),
+        headers=delegate.headers,
+        json=new_player(document_number=document),
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"] == transfer
+    assert (
+        client.get(
+            league.url(league.tyg),
+            headers=league.admin.headers,
+            params={"include_inactive": True},
+        ).json()["count"]
+        == 0
+    )
+
+    # Al mismo equipo vuelve.
+    joined = add_one(client, league, league.mkt, player["person_id"])
     assert joined["joined_on"] == iso(TODAY)
 
 
@@ -593,27 +642,27 @@ def test_edit_dates(client: TestClient, league: League) -> None:
         json={"left_on": days_ago(30)},
     )
     second = add_one(
-        client, league, league.tyg, player["person_id"], joined_on=days_ago(20)
+        client, league, league.mkt, player["person_id"], joined_on=days_ago(20)
     )
 
     # Corregir el alta.
     r = client.patch(
-        league.url(league.tyg, second["id"]),
+        league.url(league.mkt, second["id"]),
         headers=league.admin.headers,
         json={"joined_on": days_ago(25)},
     )
     assert r.status_code == 200
     assert r.json()["joined_on"] == days_ago(25)
-    # No puede empezar antes de irse del otro equipo.
+    # No puede empezar antes de su baja anterior.
     r = client.patch(
-        league.url(league.tyg, second["id"]),
+        league.url(league.mkt, second["id"]),
         headers=league.admin.headers,
         json={"joined_on": days_ago(35)},
     )
     assert r.status_code == 409
     assert "Maxikiosco Tato" in r.json()["detail"]
 
-    # Corregir la baja del primero: no puede pasarse del alta en el otro equipo.
+    # Corregir la baja del primero: no puede pasarse del alta del segundo.
     r = client.patch(
         league.url(league.mkt, first["id"]),
         headers=league.admin.headers,
@@ -621,7 +670,7 @@ def test_edit_dates(client: TestClient, league: League) -> None:
     )
     assert r.status_code == 409
     assert r.json()["detail"].startswith(
-        "Ramiro Zubeldía ya está en el plantel de Tiro y Gimnasia"
+        "Ramiro Zubeldía ya está en el plantel de Maxikiosco Tato"
     )
     r = client.patch(
         league.url(league.mkt, first["id"]),
@@ -790,7 +839,8 @@ def test_new_player_conflicts_change_nothing(
     )
     assert r.status_code == 409
     assert r.json()["detail"].startswith(
-        "Elvio Sarmiento ya está en el plantel de Tiro y Gimnasia"
+        "Elvio Sarmiento ya está en el plantel de Tiro y Gimnasia en este torneo: "
+        "no se permiten pases a mitad de torneo"
     )
 
     r = client.post(
@@ -1064,20 +1114,29 @@ def test_merging_people_moves_their_rosters(
     source = person(client, league.organization, league.admin, "Ramiro", "Zubeldía")
     target = person(client, league.organization, league.admin, "Ramiro", "Zubeldía")
     other = person(client, league.organization, league.admin, "Tomás", "Anchorena")
-    # Con historial en un plantel y activo dos veces en otro (una por cada carga).
+    # Con historial en el plantel de otro torneo y activo dos veces en este (una por
+    # cada carga).
+    clausura = tournament(client, league.organization, league.admin, "Clausura 2026")
+    tyg_clausura = register(
+        client,
+        league.organization,
+        league.admin,
+        clausura["id"],
+        [league.tyg["team"]["id"]],
+    )["TyG"]
     old = add_one(
-        client, league, league.tyg, other["person_id"], joined_on=days_ago(30)
+        client, league, tyg_clausura, other["person_id"], joined_on=days_ago(30)
     )
     client.post(
-        league.url(league.tyg, f"{old['id']}/leave"),
+        league.url(tyg_clausura, f"{old['id']}/leave"),
         headers=league.admin.headers,
         json={"left_on": days_ago(20)},
     )
     in_tyg = add_one(
-        client, league, league.tyg, source["person_id"], joined_on=days_ago(40)
+        client, league, tyg_clausura, source["person_id"], joined_on=days_ago(40)
     )
     client.post(
-        league.url(league.tyg, f"{in_tyg['id']}/leave"),
+        league.url(tyg_clausura, f"{in_tyg['id']}/leave"),
         headers=league.admin.headers,
         json={"left_on": days_ago(35)},
     )
@@ -1101,8 +1160,202 @@ def test_merging_people_moves_their_rosters(
     ).json()
     assert [e["person_id"] for e in mkt["data"]] == [target["person_id"]]
     tyg = client.get(
-        league.url(league.tyg),
+        league.url(tyg_clausura),
         headers=league.admin.headers,
         params={"include_inactive": True},
     ).json()
     assert target["person_id"] in [e["person_id"] for e in tyg["data"]]
+
+
+# --- Altas hasta los playoffs ------------------------------------------------------------
+
+
+def short(value: date) -> str:
+    return value.strftime("%d/%m")
+
+
+def tournament_path(league: League, path: str) -> str:
+    return f"tournaments/{league.tournament['id']}/{path}"
+
+
+def stage_with_games(
+    client: TestClient, league: League, name: str, group_format: str, day: date
+) -> None:
+    """Una fase con un cuadro de los dos equipos, su fixture y todos sus partidos
+    programados ese día (a las 20, hora de Argentina)."""
+    stage = post(
+        client,
+        league.organization,
+        league.admin,
+        tournament_path(league, "stages"),
+        {"name": name},
+    )
+    group = post(
+        client,
+        league.organization,
+        league.admin,
+        tournament_path(league, f"stages/{stage['id']}/groups"),
+        {
+            "name": name,
+            "format": group_format,
+            "slots": {"registration_ids": [league.mkt["id"], league.tyg["id"]]},
+        },
+    )
+    kind = "round-robin" if group_format == "round_robin" else "knockout"
+    fixture = post(
+        client,
+        league.organization,
+        league.admin,
+        tournament_path(league, f"groups/{group['id']}/fixture/{kind}"),
+        None,
+    )
+    for round_ in fixture["rounds"]:
+        for game in round_["games"]:
+            r = client.patch(
+                f"{API}/orgs/{league.organization.slug}/"
+                + tournament_path(league, f"games/{game['id']}"),
+                headers=league.admin.headers,
+                json={"scheduled_at": f"{iso(day)}T20:00:00"},
+            )
+            assert r.status_code == 200, r.text
+
+
+def closing(client: TestClient, league: League, member: Member) -> tuple[Any, Any]:
+    body = client.get(league.url(league.mkt), headers=member.headers).json()
+    return body["roster_closes_on"], body["roster_closed"]
+
+
+def test_additions_are_open_without_playoffs(
+    client: TestClient, league: League
+) -> None:
+    # Una fase regular con partidos hoy no cierra nada.
+    stage_with_games(client, league, "Fase regular", "round_robin", TODAY)
+    assert closing(client, league, league.admin) == (None, False)
+    # Una fase de eliminación sin partidos programados, tampoco.
+    stage = post(
+        client,
+        league.organization,
+        league.admin,
+        tournament_path(league, "stages"),
+        {"name": "Playoffs"},
+    )
+    post(
+        client,
+        league.organization,
+        league.admin,
+        tournament_path(league, f"stages/{stage['id']}/groups"),
+        {"name": "Copa", "format": "knockout"},
+    )
+    assert closing(client, league, league.admin) == (None, False)
+    player = person(client, league.organization, league.admin, "Ramiro", "Zubeldía")
+    add_one(client, league, league.mkt, player["person_id"])
+
+
+def test_additions_are_open_until_the_day_before_the_playoffs(
+    client: TestClient, league: League
+) -> None:
+    tomorrow = TODAY + timedelta(days=1)
+    stage_with_games(client, league, "Fase regular", "round_robin", TODAY)
+    stage_with_games(client, league, "Playoffs", "knockout", tomorrow)
+    # La que cuenta es la primera fase con eliminación, por orden, no por fecha.
+    stage_with_games(
+        client, league, "Copa de consuelo", "knockout", TODAY - timedelta(days=10)
+    )
+    assert closing(client, league, league.admin) == (iso(tomorrow), False)
+
+    player = person(client, league.organization, league.admin, "Ramiro", "Zubeldía")
+    entry = add_one(client, league, league.mkt, player["person_id"])
+    # Pero no con una fecha de alta en los playoffs, ni al alta ni al corregirla.
+    late = person(client, league.organization, league.admin, "Tomás", "Anchorena")
+    r = add(
+        client,
+        league,
+        league.mkt,
+        [{"person_id": late["person_id"]}],
+        joined_on=iso(tomorrow),
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"] == (
+        f"La fecha de alta tiene que ser anterior al {short(tomorrow)}, "
+        "cuando empiezan los playoffs"
+    )
+    r = client.patch(
+        league.url(league.mkt, entry["id"]),
+        headers=league.admin.headers,
+        json={"joined_on": iso(tomorrow)},
+    )
+    assert r.status_code == 409
+
+
+@pytest.mark.parametrize("days_before", [0, 3])
+def test_additions_close_when_the_playoffs_start(
+    client: TestClient, db: Session, days_before: int
+) -> None:
+    """Con el primer partido de playoffs hoy o antes, ni el administrador ni el
+    delegado dan de alta; las bajas y las correcciones siguen."""
+    league, teams = make_league(client, db)
+    delegate = create_member(db, client, league.organization, OrgRole.DELEGATE)
+    post(
+        client,
+        league.organization,
+        league.admin,
+        f"teams/{teams['mkt']['id']}/delegates",
+        {"user_id": str(delegate.user.id)},
+    )
+    players = [
+        person(client, league.organization, league.admin, "Ramiro", "Zubeldía"),
+        person(client, league.organization, league.admin, "Tomás", "Anchorena"),
+    ]
+    entries = [
+        add_one(client, league, league.mkt, p["person_id"], joined_on=days_ago(30))
+        for p in players
+    ]
+    start = TODAY - timedelta(days=days_before)
+    stage_with_games(client, league, "Playoffs", "knockout", start)
+
+    late = person(client, league.organization, league.admin, "Baltasar", "Irigoyen")
+    closed = f"Las altas cerraron: la fase de playoffs empezó el {short(start)}"
+    for member in (league.admin, delegate):
+        assert closing(client, league, member) == (iso(start), True)
+        r = add(
+            client,
+            league,
+            league.mkt,
+            [{"person_id": late["person_id"]}],
+            member=member,
+            joined_on=days_ago(40),
+        )
+        assert r.status_code == 409
+        assert r.json()["detail"] == closed
+        data = new_player()
+        r = client.post(
+            league.url(league.mkt, "new-player"), headers=member.headers, json=data
+        )
+        assert r.status_code == 409
+        assert r.json()["detail"] == closed
+        # No queda cargada la persona.
+        found = client.get(
+            f"{API}/orgs/{league.organization.slug}/people",
+            headers=league.admin.headers,
+            params={"q": data["document_number"]},
+        ).json()
+        assert found["count"] == 0
+
+    # En cualquier equipo del torneo.
+    r = add(client, league, league.tyg, [{"person_id": late["person_id"]}])
+    assert r.status_code == 409
+
+    # Las bajas y los cambios de camiseta siguen, para los dos.
+    for member, entry in zip((league.admin, delegate), entries, strict=True):
+        r = client.patch(
+            league.url(league.mkt, entry["id"]),
+            headers=member.headers,
+            json={"jersey_number": 33},
+        )
+        assert r.status_code == 200, r.text
+        r = client.post(
+            league.url(league.mkt, f"{entry['id']}/leave"),
+            headers=member.headers,
+            json={},
+        )
+        assert r.status_code == 200, r.text

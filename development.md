@@ -29,15 +29,15 @@ pnpm dev                             # frontend en http://localhost:5173
 
 Para los tests del backend: `cd backend && uv run bash scripts/test.sh`.
 
-Para tener datos realistas, la semilla de la Liga Empresarial borra y recrea la organización `liga-empresarial` con sus
-7 equipos, planteles inventados, la fase regular jugada (al azar, pero siempre con los puestos reales) y la fase final
-armada y sin jugar. Solo corre en desarrollo:
+Datos para probar: `cd backend && uv run python -m app.seed_demo` crea la organización "Asociación de Ligas Comerciales"
+(`/asociacion-ligas-comerciales`) con la Liga Empresarial DEMO: los 7 equipos, sus planteles, la Fase regular con los
+cruces reales (fechas 1 a 6 ya jugadas y la 7 en la semana en curso) y la Fase final programada. Entran
+`admin@example.com` (administrador) y, con la contraseña `basquet2026`, `delegado.mkt@`, `delegado.tyg@`, `arbitro@` y
+`planillero@example.com`. Si ya existe no la toca; `--reset` la borra y la vuelve a crear. Necesita
+`FASTAPI_ENV=development` (está en el `.env`): no corre en producción. Detalle en `backend/app/seed_demo.py`.
 
-```bash
-cd backend && FASTAPI_ENV=development uv run python -m app.seed_liga
-```
-
-Si algo no cierra en una tabla de posiciones: `uv run python -m app.rebuild_standings` la reconstruye desde cero.
+Si algo no cierra en una tabla de posiciones o en las estadísticas: `uv run python -m app.rebuild_standings` las
+reconstruye desde cero.
 
 En Windows:
 - Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.

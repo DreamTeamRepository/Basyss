@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 
 import {
+  type InvitationPublic,
   RegistrationsService,
   type TeamDelegatePublic,
   TeamsService,
@@ -50,3 +51,20 @@ export const registrationsQueryOptions = (slug: string, tournamentId: string) =>
 /** Cómo se nombra a un delegado: su nombre o, si no lo cargó, su email. */
 export const delegateName = (delegate: TeamDelegatePublic) =>
   delegate.full_name || delegate.email
+
+/** La clave de las invitaciones de la organización (las de delegado de un equipo, también). */
+export const invitationsKey = (slug: string) => [
+  "organization",
+  slug,
+  "invitations",
+]
+
+/** Las invitaciones pendientes a ser delegado de un equipo. */
+export const pendingDelegateInvitations = (
+  invitations: InvitationPublic[] | undefined,
+  teamId: string,
+) =>
+  (invitations ?? []).filter(
+    (invitation) =>
+      invitation.team_id === teamId && invitation.status === "pending",
+  )

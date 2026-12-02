@@ -20,10 +20,11 @@ Todo cuelga de una organización y se busca siempre dentro de la del contexto (A
 | `Ruleset` | Reglamento efectivo (no es tabla) | Pydantic con los valores FIBA por defecto; `effective_ruleset(overrides)` en un módulo de dominio puro |
 | `Team` | Equipo de la organización | `name` (único por organización), `short_name` (sigla, hasta 6) |
 | `TeamDelegate` | Usuario delegado de un equipo | `team_id`, `user_id` (usuario con membresía `delegate` en la organización) |
+| `Invitation.team_id` | Invitación a ser delegado de un equipo (E3.13) | nullable, solo con el rol `delegate`; `ondelete="CASCADE"` (borrar el equipo borra sus invitaciones) |
 | `Registration` | Inscripción de un equipo en un torneo | `tournament_id`, `team_id`; único por (torneo, equipo) |
 | `RosterEntry` | Jugador en el plantel de una inscripción | `registration_id`, `org_person_id` (persona con rol jugador), `joined_on`, `left_on` (nullable), `jersey_number` (opcional) |
 | `Stage` | Fase de un torneo | `tournament_id`, `name`, `order` |
-| `Group` | Cuadro de una fase | `stage_id`, `name`, `format` (`round_robin` · `knockout`), `legs` (1 o 2, todos contra todos), `best_of` (1, 3, 5…, eliminación), `reseeding` (`fixed` · `best_vs_worst`), `third_place` (bool) |
+| `Group` | Cuadro de una fase | `stage_id`, `name`, `order` (1..n dentro de la fase), `format` (`round_robin` · `knockout`), `legs` (1 o 2, todos contra todos), `best_of` (1, 3, 5 o 7, eliminación), `reseeding` (`fixed` · `best_vs_worst`), `third_place` (bool) |
 | `GroupSlot` | Cupo de un cuadro | `group_id`, `seed` (1..n), y **o bien** `registration_id` (equipo conocido) **o bien** `source_group_id` + `source_position` ("posición N del cuadro X", se resuelve en la etapa 4) |
 | `Round` | Fecha (todos contra todos) o ronda (eliminación) | `group_id`, `number`, `name` ("Fecha 3", "Semifinal", "Final", "Tercer puesto") |
 | `Matchup` | Cruce de eliminación | `group_id`, `round_id`, `number` (el de `MatchupSpec`), `best_of`, lados `home`/`away`: cada uno es un cupo (`*_slot_id`), el ganador/perdedor de otro cruce (`*_from_matchup_id` + `*_from_result`: `winner` · `loser`) o **ninguno** (rondas intermedias con reacomodo `best_vs_worst`: se completan al avanzar, en la etapa 4) |
@@ -52,6 +53,9 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   (`number`, `name`, `matchups`), `bye_seeds`; cada `MatchupSpec` tiene `number`, `home`/`away` (`SeedSide(seed)`,
   `FromMatchup(matchup, WINNER|LOSER)` o `None`), `best_of`, `max_games`, `wins_needed`. `reseed_next_round` para la
   etapa 4. `Reseeding` y `MatchupResult` son `StrEnum` reutilizables por los modelos. Parámetros inválidos: `DomainError`.
+  `best_of` es uno de `BEST_OF_OPTIONS` (1, 3, 5, 7) y `top_side_hosts(game_number, best_of)` da la localía (E3.12).
+- `draw.py` (E3.12): `draw_order(items, rng=None)`, un orden sorteado con `random.SystemRandom` (los tests pasan un
+  `random.Random` con semilla).
 
 ## Permisos
 
@@ -71,17 +75,59 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   (`ondelete="CASCADE"`); un equipo inscripto no se borra (409).
 - `app/errors.py` suma `UnprocessableError` (422) para un dato válido que no se puede usar.
 
+## Delegado desde el equipo (E3.13)
+
+- El atajo para no pasar por Miembros: `POST /orgs/{org_slug}/teams/{team_id}/delegate-invitations` (administrador)
+  con `{email}` devuelve `TeamDelegateInvited` (`team` y `invitation`, que es `InvitationCreated` o `null`).
+  - Si el email ya es de un **delegado de la organización**, queda asignado al equipo en el acto (`invitation: null`,
+    sin email): ya aceptó ser delegado.
+  - Si no (sin cuenta, de otra organización o **miembro con otro rol**), se crea una invitación con el rol `delegate` y
+    `team_id`. Como cualquier invitación a quien ya tiene cuenta, el rol nuevo no se suma sin que la persona lo acepte
+    con esa cuenta. Al aceptarla, la membresía de delegado y la asignación al equipo se guardan en la misma
+    transacción (`accept_invitation` → `teams.assign_delegate`, sin commit propio).
+  - Sin email configurado, `invitation.link` trae el link para copiarlo, como "Invitar miembro".
+- Reutiliza `organizations.invite(..., team=...)`: reenviar reemplaza la invitación pendiente del mismo email, rol **y
+  equipo** (la misma persona puede tener invitaciones pendientes para dos equipos y una común de delegado). El email
+  dice "delegado del equipo X" y `InvitationPreview.team_name` lo muestra en la pantalla para aceptar.
+- `InvitationPublic` suma `team_id` y `team_name`: en Miembros, la invitación dice de qué equipo; en Equipos, el
+  diálogo de delegados lista las pendientes de ese equipo ("Invitación pendiente", con Anular, que es
+  `DELETE /orgs/{org_slug}/invitations/{id}`). No hay "reenviar" aparte, como en las invitaciones comunes: invitar de
+  nuevo al mismo email reemplaza la anterior.
+
 ## Servicios para reutilizar (E3.5)
 
 - `app/services/rosters.py`: `list_roster(session, registration, include_inactive=False)`, `can_manage_roster`
   (administrador, o delegado del equipo de la inscripción), `team_rosters` (los planteles de un equipo, uno por torneo).
   Un jugador está activo mientras no tiene `left_on`; cada paso por un plantel va de `joined_on` a `left_on` (sin
-  incluir), y `app/domain/roster.py` valida que no se pisen dentro del torneo. La alineación (etapa 6) toma los activos.
+  incluir), y `app/domain/roster.py` valida que no se pisen los pasos por el mismo plantel. La alineación (etapa 6) toma
+  los activos.
 - API: `/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster` (`include_inactive`,
   `POST` uno o varios, `POST /new-player`, `PATCH /{entry_id}`, `POST /{entry_id}/leave`, `DELETE /{entry_id}` solo
   administrador) y `/orgs/{org_slug}/teams/{team_id}/rosters`.
 - La baja de una inscripción borra su plantel (`ondelete="CASCADE"`). No se quita de la organización a una persona que
   está en algún plantel (409), y la fusión de personas mueve sus planteles.
+
+## Planteles: sin pases y altas hasta los playoffs (E3.11)
+
+Lo decidió la liga al cerrar la etapa: "el pase de jugador a mitad de torneo no se permite; se permite sumar jugadores
+hasta la fase de playoffs".
+
+- **Sin pases.** Quien estuvo en el plantel de un equipo de un torneo, activo o dado de baja, no entra en el de otro
+  equipo del mismo torneo: 409 "X ya está (o ya estuvo) en el plantel de <equipo> en este torneo: no se permiten pases
+  a mitad de torneo". Vale para el alta de una persona de la organización y para "Persona nueva" cuando el documento es
+  de alguien que ya está en otro equipo. Al mismo equipo puede volver después de una baja (otra entrada, en fechas que
+  no se pisen con la anterior). En otro torneo puede jugar en cualquier equipo.
+- **Altas hasta los playoffs.** La fase de playoffs es la primera, por orden, con al menos un cuadro de eliminación.
+  Las altas de cualquier equipo (administrador o delegado) cierran el día de Argentina de su primer partido programado:
+  desde ese día, 409 "Las altas cerraron: la fase de playoffs empezó el dd/mm". Con las altas abiertas, la fecha de
+  alta (al dar de alta o al corregirla) tiene que ser anterior a ese día. Sin esa fase, o sin partidos con día, las
+  altas siguen abiertas. Las bajas y los cambios de camiseta siguen siempre.
+- Dominio: `roster_closed(today, closes_on)`, `check_roster_open` y `check_joined_before` en `app/domain/roster.py`.
+  Servicio: `roster_closes_on(session, tournament_id)` y `roster_closing` en `app/services/rosters.py`.
+- API: `GET .../roster` suma `roster_closes_on` (fecha o null) y `roster_closed`. La pantalla del plantel lo avisa ("Las
+  altas cierran el dd/mm, cuando empiezan los playoffs" o "Las altas cerraron el dd/mm…") y, cerradas, deshabilita
+  "Dar de alta jugadores".
+- La fusión de personas (administrador de la plataforma) no frena por pases: corrige una carga duplicada.
 
 ## Pantallas (administración, estilo de `frontend/DESIGN.md`)
 
@@ -105,8 +151,9 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   estructura), `fixture_public(session, group, slot_labels)` y `delete_fixture`. El armado de cada formato va en su
   propio módulo (E3.7 y E3.8), y sus rutas, junto a `GET`/`DELETE .../groups/{id}/fixture` (`api/routes/fixtures.py`).
 - API: `/orgs/{org_slug}/tournaments/{tournament_id}/stages` (`PUT /order` reordena), `.../stages/{id}/groups`
-  (crea un cuadro, con `slots` opcional: `registration_ids` en orden, o `source_group_id` + `from_position` +
-  `to_position`), `.../groups/{id}` y `.../groups/{id}/slots` (`POST` suma al final, `PUT /order`, `DELETE /{slot}`).
+  (crea un cuadro al final de la fase, con `slots` opcional: `registration_ids` en orden, o `source_group_id` +
+  `from_position` + `to_position`; `PUT .../stages/{id}/groups/order` reordena los cuadros de la fase), `.../groups/{id}`
+  y `.../groups/{id}/slots` (`POST` suma al final, `PUT /order`, `DELETE /{slot}`).
 - Pantallas: la pestaña Formato está en `components/Formats/`; la de Fixture, en `components/Fixtures/`, muestra un
   cuadro por vez y monta `RoundRobinFixture.tsx` (E3.7) o `KnockoutFixture.tsx` (E3.8) con `FixtureViewProps`
   (`types.ts`). Las consultas cuelgan de `stagesKey` (`components/Formats/queries.ts`): invalidarla refresca el
@@ -122,8 +169,12 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   algún partido tiene fecha, sede, árbitros o planillero, además `discard_assignments=true`.
 - Lectura (campos con valor por defecto): `GamePublic.if_needed` (partidos de la serie posteriores a las victorias
   necesarias) y `RoundPublic.byes` (cupos que no juegan esa ronda: en eliminación, los que pasan directo la primera).
-- Localía en una serie (`top_side_hosts`, provisoria): alternada, con el lado de arriba del cruce de local en los
-  partidos impares. En la lectura, los partidos pares invierten los lados del cruce.
+- Localía en una serie (`top_side_hosts(game_number, best_of)`, decidida por la liga en E3.12): el lado de arriba del
+  cruce (el mejor ubicado) es local a 1 partido y, en las series, como en la NBA: al mejor de 3, 1-1-1 (local en el 1
+  y el 3); al mejor de 5, 2-2-1 (en el 1, el 2 y el 5); al mejor de 7, 2-2-1-1-1 (en el 1, el 2, el 5 y el 7). Se
+  calcula al leer: los partidos en los que el lado de arriba no es local invierten los lados del cruce.
+- `?draw=true` sortea el orden de los cupos antes de armar la llave (ver E3.12). Solo con cupos de equipos: si alguno
+  es la posición de otro cuadro, 409 (los cruces los define la tabla).
 ## Fixture todos contra todos (E3.7)
 
 - `app/services/round_robin_fixture.py` y `api/routes/round_robin_fixtures.py`:
@@ -131,6 +182,8 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   (en orden de `seed`) con `round_robin(n, legs)`. 409 si el cuadro no es todos contra todos, si tiene menos de 2 cupos
   o si ya tiene fixture sin `?regenerate=true`. Regenerar exige que todos los partidos sigan programados, y si alguno
   tiene fecha, sede, árbitros o planillero, además `&discard_assignments=true`.
+- `?draw=true` sortea el orden de los cupos, lo guarda y arma el fixture con él (ver E3.12). Con fixture, además
+  `regenerate=true` (lo reemplaza), con las mismas reglas.
 - `RoundPublic.byes`: los cupos con fecha libre de cada fecha (todos contra todos; en eliminación, vacío). Se calculan
   al leer en `fixture_public`.
 
@@ -170,6 +223,28 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   partidos de todos los cuadros agrupados por día, con filtro de cuadro y de rango. En Inicio, "Tus partidos"
   (`Games/MyGames.tsx`) para árbitros y planilleros, con sus propias superposiciones.
 
+## Series, orden de los cuadros y sorteo (E3.12)
+
+Decisiones de la liga al cerrar la etapa:
+
+- **Series**: los cruces de eliminación se juegan a 1 partido o al mejor de 3, 5 o 7, la misma cantidad en toda la llave
+  (`best_of`, uno por cuadro). Se valida en la API (422) y en la base (`ck_group_best_of` y `ck_matchup_best_of`:
+  `best_of IN (1, 3, 5, 7)`). La pantalla lo elige con "A 1 partido", "Al mejor de 3", "Al mejor de 5" o "Al mejor de 7"
+  (por defecto, 1) y muestra la localía que corresponde.
+- **Localía**: el mejor ubicado es local a 1 partido y, en las series, con el formato de la NBA (ver E3.8).
+- **Orden de los cuadros**: `Group.order` (1..n en la fase, único y diferido como el de los cupos), con los existentes
+  numerados por `created_at`. Un cuadro nuevo va al final; al borrar uno, los demás se renumeran. Es solo cómo se
+  muestran (se juegan en paralelo): se reordenan aunque tengan fixture. En Formato, "Mover antes" y "Mover después" en
+  el menú de cada cuadro.
+- **Orden de los cupos de una llave**: es la siembra, y define quién cruza con quién ("El orden arma los cruces: 1-4 y
+  2-3", en la tarjeta del cuadro). Con la llave armada no se mueven: se borra el fixture, se reordenan y se vuelve a
+  armar.
+- **Sorteo**: `POST .../fixture/round-robin?draw=true` y `.../fixture/knockout?draw=true` mezclan al azar los cupos
+  (`fixtures.draw_slots`, con `draw_order`: independiente de cualquier orden anterior), guardan ese orden y arman el
+  fixture con él. Con fixture, además `regenerate=true` (y `discard_assignments=true` si había asignaciones). En la
+  llave solo se sortea con cupos de equipos. En la pantalla: "Sortear el orden" (todos contra todos) y "Sortear los
+  cruces" (llave), con confirmación si ya hay fixture.
+
 ## Cierre de la etapa (E3.10)
 
 - Aceptación: `backend/tests/api/routes/test_acceptance_liga_empresarial.py` arma los dos formatos de la Liga Empresarial
@@ -182,8 +257,13 @@ Paquete `app/domain/` con funciones puras y tests unitarios propios:
   - `services/knockout_fixture.py`: no regenerar la llave de un cuadro con partidos jugados.
   - `services/rosters.py`: no borrar del plantel a un jugador que ya jugó partidos del torneo (darlo de baja).
   - Además, lo que el contrato ya dejaba para la etapa 4: resolver los cupos de posición con la tabla, completar los
-    cruces al avanzar (con `reseed_next_round` si el reacomodo es del mejor contra el peor), los estados del partido
-    después de `scheduled` y confirmar la localía de las series al mejor de N.
+    cruces al avanzar (con `reseed_next_round` si el reacomodo es del mejor contra el peor) y los estados del partido
+    después de `scheduled`. La localía de las series ya la decidió la liga (E3.12).
+- Semilla de desarrollo (`backend/app/seed_demo.py`, adelanto de E4.7 pedido para el testing de la etapa): la
+  Asociación de Ligas Comerciales con la Liga Empresarial DEMO, armada con los mismos endpoints que la pantalla. Los
+  cruces de la Fase regular son los reales del Clausura 2026 Masters (el generador arma los suyos y la semilla los
+  reemplaza); los resultados reales de las fechas 1 a 6 quedan en `RESULTS` hasta que exista su carga (TODO(E4.2)).
+  Cómo correrla: `development.md`.
 
 ## Decisiones de cierre
 
@@ -199,11 +279,14 @@ demás se tomaron por criterio (FIBA, reversibles y sin datos en juego) y se pue
 | Sede, planillero o árbitro con partidos sin terminar | 409: el administrador reasigna antes de borrar o quitar el rol. |
 | Borrar un torneo con inscriptos, planteles o cuadros | En cascada, con confirmación. Con partidos jugados (etapa 4) se va a bloquear. |
 | Baja de un jugador | Sin fechas futuras; volver a darlo de alta crea otra entrada. |
-| Jugador en dos equipos del mismo torneo | Se permite si las fechas no se pisan (pase a mitad de torneo). **A confirmar** si la liga lo prohíbe. |
+| Jugador en dos equipos del mismo torneo | No se permite: sin pases a mitad de torneo, aunque se haya dado de baja (decidido por la liga, E3.11). |
+| Altas en el plantel | Hasta el día del primer partido de la fase de playoffs (la primera con eliminación); las bajas siguen (decidido por la liga, E3.11). |
 | Menor sin consentimiento | Aviso, no bloquea (decisión de cada organización). |
 | Delegado | Gestiona el plantel de sus equipos; ve los demás en solo lectura; no edita los datos del equipo. |
-| Regenerar el fixture | Da siempre el mismo (sale del orden de los cupos). Para otro orden, se reordenan los cupos en Formato. |
-| Margen para los avisos de superposición | Tiempo de juego + 45 minutos. |
-| Localía en series al mejor de N | Alternada, con el lado de arriba de local en los impares (`top_side_hosts`). **A confirmar.** |
-| `best_of` | Uno por cuadro. **A confirmar** si la final o el tercer puesto se juegan a otra cantidad. |
+| Invitar al delegado desde el equipo | Atajo en el diálogo de delegados (E3.13): si ya es delegado de la organización, se asigna; si no, la invitación recuerda el equipo y al aceptarla queda asignado. A un miembro con otro rol también se lo invita (no se le suma el rol sin que acepte). |
+| Regenerar el fixture | Da siempre el mismo (sale del orden de los cupos). Para otro orden, se reordenan los cupos en Formato o se sortea ("Sortear el orden": al azar, independiente del anterior). Decidido por la liga. |
+| Orden de los cuadros de una fase | Se reordenan ("Mover antes" y "Mover después"); los nuevos van al final. Decidido por la liga. |
+| Margen para los avisos de superposición | Tiempo de juego + el margen del reglamento (`schedule_margin_minutes`, 45 por defecto). La Liga Empresarial juega un partido por hora con cuartos de 8: usa 25. |
+| Localía en series | El mejor ubicado de local a 1 partido; en series, como la NBA: 1-1-1, 2-2-1 y 2-2-1-1-1 (`top_side_hosts`). Decidido por la liga. |
+| `best_of` | 1, 3, 5 o 7, uno por cuadro: toda la llave a la misma cantidad (también la final y el tercer puesto). Decidido por la liga. |
 | "Tus partidos" | Muestra también los pasados; en la etapa 4, con los estados del partido, solo los próximos. |

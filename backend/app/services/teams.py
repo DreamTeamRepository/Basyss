@@ -8,6 +8,9 @@ Reglas que sostiene este módulo:
 - Solo puede ser delegado de un equipo un usuario con membresía de delegado en la
   organización (422). Si pierde esa membresía, deja de ser delegado de sus equipos
   (`remove_delegate_from_all_teams`, desde app/services/organizations.py).
+- Invitar a un delegado desde el equipo (`invite_team_delegate`) vive con las
+  invitaciones, en app/services/organizations.py: la invitación recuerda el equipo y,
+  al aceptarla, la persona queda con la membresía de delegado y asignada al equipo.
 """
 
 import uuid
@@ -35,8 +38,8 @@ NOT_FOUND = "Ese equipo no está en la organización"
 DUPLICATE_NAME = "Ya hay un equipo con ese nombre en la organización"
 DUPLICATE_SHORT_NAME = "Ya hay un equipo con esa sigla en la organización"
 NOT_A_DELEGATE = (
-    "Esa persona no es delegada en la organización. Invitala con el rol de delegado "
-    "y, cuando acepte, asignale el equipo."
+    "Esa persona no es delegada en la organización. Invitala por email desde el "
+    "equipo: cuando acepte, queda asignada."
 )
 DELEGATE_NOT_FOUND = "Esa persona no es delegada de este equipo"
 
@@ -235,6 +238,15 @@ def add_delegate(
     ).first()
     if not is_delegate:
         raise UnprocessableError(NOT_A_DELEGATE)
+    assign_delegate(session, team, user_id)
+    session.commit()
+    return team
+
+
+def assign_delegate(session: Session, team: Team, user_id: uuid.UUID) -> None:
+    """Deja al usuario como delegado del equipo, si no lo era. No valida la membresía
+    ni hace commit: lo hace quien la llama (`add_delegate`, o aceptar una invitación
+    que trae el equipo, en app/services/organizations.py)."""
     existing = session.exec(
         select(TeamDelegate.id).where(
             TeamDelegate.team_id == team.id, TeamDelegate.user_id == user_id
@@ -242,8 +254,6 @@ def add_delegate(
     ).first()
     if not existing:
         session.add(TeamDelegate(team_id=team.id, user_id=user_id))
-        session.commit()
-    return team
 
 
 def remove_delegate(

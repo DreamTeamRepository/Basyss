@@ -62,9 +62,15 @@ ejemplo "1° de Fase regular", hasta que ese cuadro termine.
 _Evitar_: slot, plaza, seed
 
 **Cruce**:
-Una serie entre dos lados de un cuadro de eliminación, a un partido o al mejor de N. Cada lado es un cupo o el ganador
-o el perdedor de otro cruce, por ejemplo "Ganador del cruce 1".
+Una serie entre dos lados de un cuadro de eliminación, a un partido o al mejor de 3, 5 o 7 (todos los cruces del cuadro
+igual). Cada lado es un cupo o el ganador o el perdedor de otro cruce, por ejemplo "Ganador del cruce 1". El mejor
+ubicado es local a un partido y, en una serie, como en la NBA (al mejor de 7, en el 1, el 2, el 5 y el 7).
 _Evitar_: llave (para un cruce), matchup, serie (como término del sistema)
+
+**Sorteo**:
+El orden de los cupos de un cuadro elegido al azar, sin tener en cuenta el anterior, para armar su fixture. En un cuadro
+de eliminación solo se sortea si todos sus cupos son equipos: las posiciones de otro cuadro las ordena la tabla.
+_Evitar_: random, mezcla
 
 **Reacomodo**:
 La regla que define los cruces de la ronda siguiente de un cuadro de eliminación: fija desde el principio o el mejor
@@ -89,8 +95,14 @@ El alta de un equipo en un torneo, o de un jugador en el plantel de un equipo pa
 _Evitar_: registro, alta, fichaje
 
 **Plantel**:
-Los jugadores inscriptos en un equipo para un torneo.
+Los jugadores inscriptos en un equipo para un torneo. Se suman jugadores hasta que empiezan los playoffs (el día del
+primer partido de la primera fase con un cuadro de eliminación); las bajas siguen abiertas.
 _Evitar_: roster, lista de buena fe
+
+**Pase**:
+Que un jugador pase de un equipo a otro dentro del mismo torneo. No se permite: quien estuvo en el plantel de un
+equipo de un torneo, aunque se haya dado de baja, no entra en el de otro equipo de ese torneo.
+_Evitar_: transferencia, traspaso
 
 **Sede**:
 Una cancha donde la organización programa partidos, con su dirección.
@@ -226,8 +238,8 @@ su inscripción.
 _Evitar_: autorización, permiso
 
 **Invitación**:
-El link o código que una organización envía para que un usuario se vincule con su persona. Es la única forma de
-reclamar una persona.
+El link o código que una organización envía para que un usuario se sume con un rol o se vincule con su persona. Es la
+única forma de reclamar una persona. La de delegado puede traer el equipo: al aceptarla, queda como su delegado.
 _Evitar_: reclamo, solicitud
 
 **Fusión**:

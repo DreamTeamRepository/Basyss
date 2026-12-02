@@ -192,6 +192,11 @@ class Invitation(SQLModel, table=True):
     person_id: uuid.UUID | None = Field(
         default=None, foreign_key="person.id", ondelete="CASCADE"
     )
+    # Si está (solo con el rol de delegado), al aceptar el usuario queda además como
+    # delegado de ese equipo. Borrar el equipo borra la invitación.
+    team_id: uuid.UUID | None = Field(
+        default=None, foreign_key="team.id", ondelete="CASCADE", index=True
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
     expires_at: datetime
     accepted_at: datetime | None = None
@@ -219,6 +224,9 @@ class InvitationPublic(SQLModel):
     status: InvitationStatus
     created_at: datetime
     expires_at: datetime
+    # La invitación a ser delegado de un equipo (E3.13).
+    team_id: uuid.UUID | None = None
+    team_name: str | None = None
 
 
 class InvitationCreated(InvitationPublic):
@@ -243,6 +251,8 @@ class InvitationPreview(SQLModel):
     role: OrgRole
     status: InvitationStatus
     user_exists: bool
+    # Si es para ser delegado de un equipo, cuál.
+    team_name: str | None = None
 
 
 class InvitationAccept(SQLModel):

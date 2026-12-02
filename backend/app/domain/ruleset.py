@@ -23,6 +23,7 @@ OvertimeTimeouts = Annotated[int, Field(ge=0, le=5)]
 StandingPoints = Annotated[int, Field(ge=0, le=10)]
 LineupPlayers = Annotated[int, Field(ge=1, le=30)]
 Percent = Annotated[int, Field(ge=0, le=100)]
+MarginMinutes = Annotated[int, Field(ge=0, le=120)]
 
 
 class Ruleset(BaseModel):
@@ -59,6 +60,13 @@ class Ruleset(BaseModel):
     # no encabece una estadística al final del torneo.
     leaders_min_games_percent: Percent = 50
 
+    # --- Programación ------------------------------------------------------------------
+    # Lo que se suma al tiempo de juego para estimar cuánto ocupa la cancha un partido
+    # (entretiempo, minutos pedidos, reloj detenido y el cambio de cancha) en los avisos
+    # de superposición. No es de FIBA: 45 es el valor de Basyss; una liga que programa un
+    # partido por hora con cuartos de 8 minutos usa 25 o menos.
+    schedule_margin_minutes: MarginMinutes = 45
+
     @model_validator(mode="after")
     def _points(self) -> Self:
         if self.points_win <= self.points_loss:
@@ -90,6 +98,7 @@ class RulesetOverrides(BaseModel):
     points_forfeit: StandingPoints | None = None
     lineup_max_players: LineupPlayers | None = None
     leaders_min_games_percent: Percent | None = None
+    schedule_margin_minutes: MarginMinutes | None = None
 
 
 FIBA_RULESET = Ruleset()
@@ -109,6 +118,7 @@ RULE_LABELS: dict[str, str] = {
     "points_forfeit": "Puntos por W.O.",
     "lineup_max_players": "Jugadores por alineación",
     "leaders_min_games_percent": "Mínimo de partidos para los líderes",
+    "schedule_margin_minutes": "Margen entre partidos",
 }
 
 

@@ -1,7 +1,7 @@
 """correcciones de partidos
 
 Revision ID: 4b2c56ecdfac
-Revises: 50a6e57e4ebd
+Revises: c3f1a7d2e913
 Create Date: 2026-12-02 00:24:05.860260
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '4b2c56ecdfac'
-down_revision = '50a6e57e4ebd'
+down_revision = 'c3f1a7d2e913'
 branch_labels = None
 depends_on = None
 

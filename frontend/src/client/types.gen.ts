@@ -802,6 +802,18 @@ export type GroupCreate = {
 export type GroupFormat = 'round_robin' | 'knockout';
 
 /**
+ * GroupOrder
+ *
+ * Todos los cuadros de la fase, en el orden nuevo.
+ */
+export type GroupOrder = {
+    /**
+     * Group Ids
+     */
+    group_ids: Array<string>;
+};
+
+/**
  * GroupPublic
  */
 export type GroupPublic = {
@@ -817,6 +829,10 @@ export type GroupPublic = {
      * Name
      */
     name: string;
+    /**
+     * Order
+     */
+    order: number;
     format: GroupFormat;
     /**
      * Legs
@@ -991,6 +1007,14 @@ export type InvitationCreated = {
      */
     expires_at: string;
     /**
+     * Team Id
+     */
+    team_id?: string | null;
+    /**
+     * Team Name
+     */
+    team_name?: string | null;
+    /**
      * Link
      */
     link?: string | null;
@@ -1020,6 +1044,10 @@ export type InvitationPreview = {
      * User Exists
      */
     user_exists: boolean;
+    /**
+     * Team Name
+     */
+    team_name?: string | null;
 };
 
 /**
@@ -1044,6 +1072,14 @@ export type InvitationPublic = {
      * Expires At
      */
     expires_at: string;
+    /**
+     * Team Id
+     */
+    team_id?: string | null;
+    /**
+     * Team Name
+     */
+    team_name?: string | null;
 };
 
 /**
@@ -2111,6 +2147,14 @@ export type RosterPublic = {
      * Active Count
      */
     active_count: number;
+    /**
+     * Roster Closes On
+     */
+    roster_closes_on: string | null;
+    /**
+     * Roster Closed
+     */
+    roster_closed: boolean;
 };
 
 /**
@@ -2262,6 +2306,10 @@ export type Ruleset = {
      * Leaders Min Games Percent
      */
     leaders_min_games_percent: number;
+    /**
+     * Schedule Margin Minutes
+     */
+    schedule_margin_minutes: number;
 };
 
 /**
@@ -2322,6 +2370,10 @@ export type RulesetOverrides = {
      * Leaders Min Games Percent
      */
     leaders_min_games_percent?: number | null;
+    /**
+     * Schedule Margin Minutes
+     */
+    schedule_margin_minutes?: number | null;
 };
 
 /**
@@ -2651,6 +2703,28 @@ export type TeamDelegateCreate = {
      * User Id
      */
     user_id: string;
+};
+
+/**
+ * TeamDelegateInvite
+ */
+export type TeamDelegateInvite = {
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * TeamDelegateInvited
+ *
+ * Lo que pasó al invitar a un delegado desde el equipo: si el email ya era de un
+ * delegado de la organización, quedó asignado (`invitation` vacía); si no, se creó la
+ * invitación, que al aceptarla lo asigna.
+ */
+export type TeamDelegateInvited = {
+    team: TeamPublic;
+    invitation?: InvitationCreated | null;
 };
 
 /**
@@ -5723,6 +5797,40 @@ export type teamsAddTeamDelegateResponses = {
 
 export type teamsAddTeamDelegateResponse = teamsAddTeamDelegateResponses[keyof teamsAddTeamDelegateResponses];
 
+export type teamsInviteTeamDelegateData = {
+    body: TeamDelegateInvite;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/delegate-invitations';
+};
+
+export type teamsInviteTeamDelegateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsInviteTeamDelegateError = teamsInviteTeamDelegateErrors[keyof teamsInviteTeamDelegateErrors];
+
+export type teamsInviteTeamDelegateResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamDelegateInvited;
+};
+
+export type teamsInviteTeamDelegateResponse = teamsInviteTeamDelegateResponses[keyof teamsInviteTeamDelegateResponses];
+
 export type teamsRemoveTeamDelegateData = {
     body?: never;
     path: {
@@ -6438,6 +6546,44 @@ export type stagesCreateGroupResponses = {
 
 export type stagesCreateGroupResponse = stagesCreateGroupResponses[keyof stagesCreateGroupResponses];
 
+export type stagesReorderGroupsData = {
+    body: GroupOrder;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Stage Id
+         */
+        stage_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages/{stage_id}/groups/order';
+};
+
+export type stagesReorderGroupsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type stagesReorderGroupsError = stagesReorderGroupsErrors[keyof stagesReorderGroupsErrors];
+
+export type stagesReorderGroupsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StagePublic;
+};
+
+export type stagesReorderGroupsResponse = stagesReorderGroupsResponses[keyof stagesReorderGroupsResponses];
+
 export type groupsDeleteGroupData = {
     body?: never;
     path: {
@@ -6771,6 +6917,10 @@ export type fixturesGenerateKnockoutFixtureData = {
          * Discard Assignments
          */
         discard_assignments?: boolean;
+        /**
+         * Draw
+         */
+        draw?: boolean;
     };
     url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/knockout';
 };
@@ -6818,6 +6968,10 @@ export type fixturesGenerateRoundRobinFixtureData = {
          * Discard Assignments
          */
         discard_assignments?: boolean;
+        /**
+         * Draw
+         */
+        draw?: boolean;
     };
     url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/round-robin';
 };

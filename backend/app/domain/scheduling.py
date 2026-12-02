@@ -4,7 +4,8 @@ Es puro: no sabe de la base ni de HTTP. Reglas:
 - La hora de la organización es la de Argentina, que usa UTC−3 todo el año (no tiene
   horario de verano desde 2009). Se guarda en UTC y se muestra en esa hora.
 - La duración de un partido se estima con su reglamento: cuartos × minutos de cada uno,
-  más `GAME_MARGIN_MINUTES` (entretiempo, minutos pedidos, reloj detenido y el cambio
+  más el margen del reglamento (`schedule_margin_minutes`, por defecto
+  `GAME_MARGIN_MINUTES`: entretiempo, minutos pedidos, reloj detenido y el cambio
   de cancha). Con FIBA (4 × 10) da 85 minutos: entran tres partidos por noche, cada hora
   y media.
 - Dos partidos se pisan si uno empieza antes de que termine el otro (terminar justo
@@ -27,9 +28,12 @@ GAME_MARGIN_MINUTES = 45
 MAX_INTERVAL_MINUTES = 12 * 60
 
 
-def estimated_duration(period_count: int, period_minutes: int) -> timedelta:
-    """Cuánto ocupa un partido la cancha: cuartos × minutos + el margen."""
-    return timedelta(minutes=period_count * period_minutes + GAME_MARGIN_MINUTES)
+def estimated_duration(
+    period_count: int, period_minutes: int, margin_minutes: int = GAME_MARGIN_MINUTES
+) -> timedelta:
+    """Cuánto ocupa un partido la cancha: cuartos × minutos + el margen (el del
+    reglamento del torneo; si no, `GAME_MARGIN_MINUTES`)."""
+    return timedelta(minutes=period_count * period_minutes + margin_minutes)
 
 
 def to_utc(value: datetime) -> datetime:

@@ -37,6 +37,7 @@ def test_fiba_values() -> None:
         "points_forfeit": 0,
         "lineup_max_players": 12,
         "leaders_min_games_percent": 50,
+        "schedule_margin_minutes": 45,
     }
 
 
@@ -79,6 +80,10 @@ def test_overrides_of_keeps_only_the_differences() -> None:
         ),
         ({"lineup_max_players": 31}, None),
         ({"leaders_min_games_percent": 101}, None),
+        (
+            {"schedule_margin_minutes": 121},
+            "Margen entre partidos: tiene que ser un número de 0 a 120",
+        ),
         ({"points_win": 11}, None),
         (
             {"period_minutes": "diez"},
@@ -112,6 +117,7 @@ def test_invalid_changes(overrides: dict[str, object], message: str | None) -> N
         {"points_win": 3, "points_forfeit": 1},
         {"timeouts_first_half": 0, "timeouts_second_half": 0},
         {"leaders_min_games_percent": 0},
+        {"schedule_margin_minutes": 25},
     ],
 )
 def test_valid_changes(overrides: dict[str, int]) -> None:
