@@ -46,6 +46,11 @@ class Partido:
             member=member,
         )
 
+    def result(self, body: dict[str, Any], member: Member | None = None) -> Any:
+        return self.liga.call(
+            "put", self.liga.t(f"games/{self.game['id']}/result"), body, member=member
+        )
+
     def corrections(self, member: Member | None = None) -> Any:
         return self.liga.call(
             "get", self.liga.t(f"games/{self.game['id']}/corrections"), member=member
@@ -62,6 +67,13 @@ def test_scorekeeper_starts_and_finishes_admin_closes(p: Partido) -> None:
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "live"
     assert r.json()["id"] == p.game["id"]
+    # Sin resultado no se finaliza.
+    r = p.status("final", p.scorekeeper)
+    assert r.status_code == 409
+    assert r.json()["detail"] == "Cargá el resultado antes de finalizar el partido"
+    r = p.result({"home_score": 70, "away_score": 61}, p.scorekeeper)
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "live"
     r = p.status("final", p.scorekeeper)
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "final"
@@ -92,10 +104,13 @@ def test_invalid_transitions(p: Partido) -> None:
 
 
 def test_admin_finishes_without_playing(p: Partido) -> None:
-    """Un resultado que llega después o un W.O.: el administrador lo finaliza directo;
-    el planillero no."""
+    """Un resultado que llega después o un W.O.: el administrador lo carga en un partido
+    programado y queda finalizado; el planillero no."""
     assert p.status("final", p.scorekeeper).status_code == 403
-    r = p.status("final")
+    r = p.result({"home_score": 70, "away_score": 61}, p.scorekeeper)
+    assert r.status_code == 409
+    assert "en juego" in r.json()["detail"]
+    r = p.result({"home_score": 70, "away_score": 61})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "final"
 
@@ -115,7 +130,7 @@ def test_only_the_assigned_scorekeeper(
 
 
 def test_reopening_a_closed_game_is_recorded(p: Partido) -> None:
-    assert p.status("final").status_code == 200
+    assert p.result({"home_score": 70, "away_score": 61}).status_code == 200
     assert p.status("closed").status_code == 200
     # El planillero no lo reabre.
     assert p.status("final", p.scorekeeper).status_code == 403
@@ -147,10 +162,13 @@ def test_platform_admin(client: TestClient, db: Session, p: Partido) -> None:
     headers = user_authentication_headers(
         client=client, email=admin.email, password=settings.FIRST_SUPERUSER_PASSWORD
     )
-    url = p.liga.url(p.liga.t(f"games/{p.game['id']}/status"))
-    for status in ("final", "closed"):
-        r = client.post(url, headers=headers, json={"status": status})
-        assert r.status_code == 200, r.text
+    game = p.liga.url(p.liga.t(f"games/{p.game['id']}"))
+    r = client.put(
+        f"{game}/result", headers=headers, json={"home_score": 1, "away_score": 0}
+    )
+    assert r.status_code == 200, r.text
+    r = client.post(f"{game}/status", headers=headers, json={"status": "closed"})
+    assert r.status_code == 200, r.text
 
 
 def test_cross_access(client: TestClient, db: Session, p: Partido) -> None:
@@ -203,7 +221,11 @@ def test_played_games_protect_the_bracket(client: TestClient, db: Session) -> No
     )
     fixture = liga.ok("post", liga.t(f"groups/{copa['id']}/fixture/knockout"))
     game = fixture["rounds"][0]["games"][0]
-    liga.ok("post", liga.t(f"games/{game['id']}/status"), {"status": "final"})
+    liga.ok(
+        "put",
+        liga.t(f"games/{game['id']}/result"),
+        {"outcome": "forfeit", "loser_side": "away"},
+    )
     r = liga.call(
         "post", liga.t(f"groups/{copa['id']}/fixture/knockout?regenerate=true")
     )

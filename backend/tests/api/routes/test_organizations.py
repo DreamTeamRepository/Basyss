@@ -112,7 +112,11 @@ def test_platform_admin_lists_and_deactivates(
     organization = create_organization(db)
     member = create_member(db, client, organization, OrgRole.SCOREKEEPER)
 
-    r = client.get(f"{API}/organizations/", headers=superuser_token_headers)
+    # Toda la lista: la base de tests acumula una organización por cada liga de prueba,
+    # y la primera página (100) ya no alcanza.
+    r = client.get(
+        f"{API}/organizations/?limit=100000", headers=superuser_token_headers
+    )
     assert r.status_code == 200
     assert organization.slug in {o["slug"] for o in r.json()["data"]}
 

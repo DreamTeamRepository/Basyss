@@ -400,6 +400,20 @@ export type GamePublic = {
      */
     referee_ids: Array<string>;
     /**
+     * Home Score
+     */
+    home_score?: number | null;
+    /**
+     * Away Score
+     */
+    away_score?: number | null;
+    /**
+     * Periods
+     */
+    periods?: Array<Array<number>> | null;
+    outcome?: Outcome | null;
+    loser_side?: Side | null;
+    /**
      * If Needed
      */
     if_needed?: boolean;
@@ -433,6 +447,33 @@ export type GameRefereePublic = {
      * Name
      */
     name: string;
+};
+
+/**
+ * GameResultUpdate
+ *
+ * El resultado de un partido. Jugado: los tantos de cada equipo y, si se tienen, los
+ * parciales ([local, visitante] por cuarto y suplementario). W.O.: solo `loser_side`
+ * (queda 20 a 0). Derrota por default: los tantos de ese momento y `loser_side`.
+ */
+export type GameResultUpdate = {
+    outcome?: Outcome;
+    /**
+     * Home Score
+     */
+    home_score?: number | null;
+    /**
+     * Away Score
+     */
+    away_score?: number | null;
+    /**
+     * Periods
+     */
+    periods?: Array<[
+        number,
+        number
+    ]> | null;
+    loser_side?: Side | null;
 };
 
 /**
@@ -1197,6 +1238,11 @@ export type OrganizationsPublic = {
 };
 
 /**
+ * Outcome
+ */
+export type Outcome = 'played' | 'forfeit' | 'default_loss';
+
+/**
  * PeoplePublic
  */
 export type PeoplePublic = {
@@ -1854,6 +1900,11 @@ export type SeasonsPublic = {
 };
 
 /**
+ * Side
+ */
+export type Side = 'home' | 'away';
+
+/**
  * SlotOrder
  *
  * Todos los cupos del cuadro, en el orden nuevo (el primero es el cupo 1).
@@ -2233,6 +2284,20 @@ export type TournamentGamePublic = {
      * Referee Ids
      */
     referee_ids: Array<string>;
+    /**
+     * Home Score
+     */
+    home_score?: number | null;
+    /**
+     * Away Score
+     */
+    away_score?: number | null;
+    /**
+     * Periods
+     */
+    periods?: Array<Array<number>> | null;
+    outcome?: Outcome | null;
+    loser_side?: Side | null;
     /**
      * If Needed
      */
@@ -6130,6 +6195,44 @@ export type gamesChangeGameStatusResponses = {
 };
 
 export type gamesChangeGameStatusResponse = gamesChangeGameStatusResponses[keyof gamesChangeGameStatusResponses];
+
+export type gamesSaveGameResultData = {
+    body: GameResultUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/result';
+};
+
+export type gamesSaveGameResultErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesSaveGameResultError = gamesSaveGameResultErrors[keyof gamesSaveGameResultErrors];
+
+export type gamesSaveGameResultResponses = {
+    /**
+     * Successful Response
+     */
+    200: GamePublic;
+};
+
+export type gamesSaveGameResultResponse = gamesSaveGameResultResponses[keyof gamesSaveGameResultResponses];
 
 export type gamesReadGameCorrectionsData = {
     body?: never;

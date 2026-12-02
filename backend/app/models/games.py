@@ -16,6 +16,7 @@ from sqlmodel import Field, SQLModel
 
 from app.domain.game_status import GameStatus as GameStatus
 from app.domain.knockout import MatchupResult
+from app.domain.results import Outcome, Side
 from app.domain.scheduling import MAX_INTERVAL_MINUTES, ConflictKind, to_utc
 from app.models.common import get_datetime_utc
 
@@ -135,6 +136,14 @@ class Game(SQLModel, table=True):
     scorekeeper_user_id: uuid.UUID | None = Field(
         default=None, foreign_key="user.id", ondelete="SET NULL", index=True
     )
+    # Resultado (E4.2, `app/domain/results.py`): vacío hasta que se carga. `periods`: un
+    # par [local, visitante] por cuarto y por suplementario, si se cargaron. `loser_side`
+    # solo en un W.O. o una derrota por default (en un partido jugado sale del marcador).
+    home_score: int | None = None
+    away_score: int | None = None
+    periods: list[list[int]] | None = Field(default=None, sa_type=JSON, nullable=True)
+    outcome: Outcome | None = Field(default=None, sa_type=String(20))
+    loser_side: Side | None = Field(default=None, sa_type=String(10))
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
@@ -273,6 +282,11 @@ class GamePublic(SQLModel):
     scorekeeper_user_id: uuid.UUID | None
     # Las personas (`person_id`) que lo arbitran, en el orden en que se asignaron.
     referee_ids: list[uuid.UUID]
+    home_score: int | None = None
+    away_score: int | None = None
+    periods: list[list[int]] | None = None
+    outcome: Outcome | None = None
+    loser_side: Side | None = None
     # Eliminación: un partido de la serie que se juega solo si hace falta (al mejor de 3,
     # el 3).
     if_needed: bool = False
@@ -347,3 +361,15 @@ class GameCorrectionPublic(SQLModel):
 class GameCorrectionsPublic(SQLModel):
     data: list[GameCorrectionPublic]
     count: int
+
+
+class GameResultUpdate(SQLModel):
+    """El resultado de un partido. Jugado: los tantos de cada equipo y, si se tienen, los
+    parciales ([local, visitante] por cuarto y suplementario). W.O.: solo `loser_side`
+    (queda 20 a 0). Derrota por default: los tantos de ese momento y `loser_side`."""
+
+    outcome: Outcome = Outcome.PLAYED
+    home_score: int | None = Field(default=None, ge=0, le=999)
+    away_score: int | None = Field(default=None, ge=0, le=999)
+    periods: list[tuple[int, int]] | None = Field(default=None, max_length=20)
+    loser_side: Side | None = None

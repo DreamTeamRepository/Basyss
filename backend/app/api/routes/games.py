@@ -15,6 +15,7 @@ from app.models import (
     FixturePublic,
     GameCorrectionsPublic,
     GamePublic,
+    GameResultUpdate,
     GameScheduleUpdate,
     GameStatusUpdate,
     OrgRole,
@@ -22,6 +23,7 @@ from app.models import (
     TournamentGamesPublic,
 )
 from app.services import game_status as status_service
+from app.services import results as results_service
 from app.services import schedule as service
 from app.services import stages as stages_service
 from app.services.tournaments import get_tournament
@@ -105,6 +107,28 @@ def change_game_status(
         game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
     )
     status_service.change_status(session, game, ctx.user, actor, data.status)
+    return service.game_public(session, ctx.organization, tournament, game)
+
+
+@router.put("/games/{game_id}/result", response_model=GamePublic)
+def save_game_result(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: GameResultUpdate,
+) -> Any:
+    """Carga (o corrige) el resultado: jugado, con parciales opcionales; W.O. (20 a 0); o
+    derrota por default. El planillero del partido, en juego o finalizado; el
+    administrador también en un partido programado (pasa a finalizado) o cerrado (queda
+    registrado)."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    results_service.save_result(session, tournament, game, ctx.user, actor, data)
     return service.game_public(session, ctx.organization, tournament, game)
 
 
