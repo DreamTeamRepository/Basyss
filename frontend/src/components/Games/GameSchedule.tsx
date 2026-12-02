@@ -1,8 +1,9 @@
-import { useParams } from "@tanstack/react-router"
+import { Link, useParams } from "@tanstack/react-router"
 import {
   CalendarClock,
   ClipboardList,
   ClipboardPen,
+  Tablet,
   TriangleAlert,
 } from "lucide-react"
 import { useState } from "react"
@@ -114,8 +115,8 @@ export const GameResultText = ({ game }: { game: GamePublic }) => {
   )
 }
 
-/** El botón "Resultado" con su diálogo, para un partido de un torneo. */
-/** Abre la alineación y la planilla del partido (E6.1 y E6.2). */
+/** Abre la alineación y la planilla del partido (E6.1 y E6.2), y la mesa para cargarlo
+ * jugada a jugada (E7.5) mientras no terminó. */
 export const GameSheetButton = ({
   game,
   label,
@@ -141,6 +142,23 @@ export const GameSheetButton = ({
         <ClipboardList aria-hidden />
         <span className="hidden sm:inline">Planilla</span>
       </Button>
+      {(game.status === "scheduled" || game.status === "live") && (
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-my-1.5 h-9 shrink-0 px-2.5 text-xs sm:-my-1 sm:h-8 sm:px-2"
+        >
+          <Link
+            to="/mesa/$orgSlug/$tournamentId/$gameId"
+            params={{ orgSlug, tournamentId, gameId: game.id }}
+            aria-label={`Mesa de ${label}`}
+          >
+            <Tablet aria-hidden />
+            <span className="hidden sm:inline">Mesa</span>
+          </Link>
+        </Button>
+      )}
       <GameSheetDialog
         orgSlug={orgSlug}
         tournamentId={tournamentId}
@@ -152,6 +170,7 @@ export const GameSheetButton = ({
   )
 }
 
+/** El botón "Resultado" con su diálogo, para un partido de un torneo. */
 export const GameResultButton = ({
   game,
   label,
