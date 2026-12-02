@@ -8,28 +8,38 @@ import uuid
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 
 from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
 from app.models import (
     BoxScoreUpdate,
     FixturePublic,
     GameBoxScorePublic,
+    GameClockPublic,
+    GameClockUpdate,
     GameCorrectionsPublic,
+    GameLeasePublic,
     GameLineupsPublic,
+    GamePlayStatsPublic,
     GamePublic,
     GameResultUpdate,
     GameScheduleUpdate,
     GameStatus,
     GameStatusUpdate,
+    LeaseRequest,
     LineupUpdate,
     OrgRole,
+    PlayCreate,
+    PlayPublic,
+    PlaysPublic,
     RoundScheduleCreate,
     TournamentGamesPublic,
 )
 from app.services import box_scores as box_score_service
 from app.services import game_status as status_service
+from app.services import lease as lease_service
 from app.services import lineups as lineups_service
+from app.services import plays as plays_service
 from app.services import results as results_service
 from app.services import schedule as service
 from app.services import stages as stages_service
@@ -191,6 +201,148 @@ def save_game_lineup(
         actor,
         data,
     )
+
+
+def _actor(ctx: OrgContextDep, game: Any) -> Any:
+    return status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+
+
+@router.get("/games/{game_id}/lease", response_model=GameLeasePublic)
+def read_game_lease(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Quién tiene la carga del partido (E7.3), si alguien la tiene."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return lease_service.read_lease(session, game)
+
+
+@router.post("/games/{game_id}/lease", response_model=GameLeasePublic)
+def acquire_game_lease(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: LeaseRequest,
+) -> Any:
+    """Toma o renueva la carga del partido para un dispositivo. Vence si no se renueva;
+    el administrador la puede pasar a otro dispositivo (`take_over`)."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return lease_service.acquire(session, game, ctx.user, _actor(ctx, game), data)
+
+
+@router.delete("/games/{game_id}/lease", response_model=GameLeasePublic)
+def release_game_lease(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    device_id: str,
+) -> Any:
+    """Suelta la carga, para que la tome otro dispositivo."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return lease_service.release(session, game, device_id)
+
+
+@router.get("/games/{game_id}/clock", response_model=GameClockPublic | None)
+def read_game_clock(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """El reloj de juego: período, lo que falta y si corre."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return lease_service.read_clock(session, game)
+
+
+@router.put("/games/{game_id}/clock", response_model=GameClockPublic)
+def set_game_clock(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: GameClockUpdate,
+) -> Any:
+    """Arranca o frena el reloj de juego. Solo el dispositivo con la carga vigente."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return lease_service.set_clock(session, game, _actor(ctx, game), data)
+
+
+@router.get("/games/{game_id}/plays", response_model=PlaysPublic)
+def read_game_plays(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Las jugadas del partido en el orden en que las aceptó el servidor, con el
+    marcador que suman (E7.1)."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return plays_service.list_plays(session, game)
+
+
+@router.get("/games/{game_id}/play-stats", response_model=GamePlayStatsPublic)
+def read_game_play_stats(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Lo que sale de las jugadas (E7.4): minutos y +/- de cada jugador, quintetos,
+    posesiones y eficiencia de cada equipo, y lo que no cierra."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    return plays_service.play_stats_public(plays_service.projection(session, game))
+
+
+@router.post("/games/{game_id}/play-stats/rebuild", response_model=GamePlayStatsPublic)
+def rebuild_game_play_stats(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Rehace la planilla del partido desde sus jugadas (administrador)."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    result = plays_service.rebuild(session, ctx.organization, tournament, game)
+    session.commit()
+    return plays_service.play_stats_public(result)
+
+
+@router.post(
+    "/games/{game_id}/plays",
+    response_model=PlayPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_game_play(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: PlayCreate,
+    response: Response,
+) -> Any:
+    """Carga una jugada (append-only, ADR 0009). El id lo genera el dispositivo: si la
+    misma jugada llega de nuevo, devuelve la que ya estaba (200) sin duplicarla. La
+    cargan el planillero del partido y el administrador, con el partido en juego."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    play, created = plays_service.create_play(
+        session, ctx.organization, tournament, game, ctx.user, actor, data
+    )
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return plays_service.to_public(play)
 
 
 @router.get("/games/{game_id}/box-score", response_model=GameBoxScorePublic)
