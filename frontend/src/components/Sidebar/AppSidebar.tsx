@@ -6,6 +6,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  ListChecks,
   MapPin,
   Shield,
   Trophy,
@@ -37,6 +38,7 @@ const platformItems: Item[] = [
   { icon: Building2, title: "Organizaciones", path: "/plataforma" },
   { icon: UserRound, title: "Personas", path: "/plataforma/personas" },
   { icon: FilePen, title: "Correcciones", path: "/plataforma/correcciones" },
+  { icon: ListChecks, title: "Planes", path: "/plataforma/planes" },
   { icon: Users, title: "Usuarios", path: "/admin" },
 ]
 

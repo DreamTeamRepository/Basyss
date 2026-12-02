@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
+from app.api.deps import OrgAdminDep, OrgContextDep, PlayerStatsDep, SessionDep
 from app.models import (
     Message,
     TournamentCreate,
@@ -55,7 +55,7 @@ def read_tournament(
 
 @router.get("/{tournament_id}/stats", response_model=TournamentStatsPublic)
 def read_tournament_stats(
-    session: SessionDep, ctx: OrgContextDep, tournament_id: uuid.UUID
+    session: SessionDep, ctx: PlayerStatsDep, tournament_id: uuid.UUID
 ) -> Any:
     """Las estadísticas acumuladas del torneo por jugador y por equipo (E6.3), de las
     planillas de los partidos terminados."""
@@ -65,7 +65,7 @@ def read_tournament_stats(
 
 @router.get("/{tournament_id}/leaders", response_model=TournamentLeadersPublic)
 def read_tournament_leaders(
-    session: SessionDep, ctx: OrgContextDep, tournament_id: uuid.UUID
+    session: SessionDep, ctx: PlayerStatsDep, tournament_id: uuid.UUID
 ) -> Any:
     """Los líderes de cada estadística (promedio por partido) entre los jugadores que
     alcanzan el mínimo de partidos del reglamento (E6.5)."""

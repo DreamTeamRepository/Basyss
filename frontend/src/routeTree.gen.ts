@@ -25,6 +25,7 @@ import { Route as LayoutOrgSlugAdminRouteImport } from './routes/_layout/$orgSlu
 import { Route as LayoutPlataformaIndexRouteImport } from './routes/_layout/plataforma/index'
 import { Route as LayoutPlataformaCorreccionesRouteImport } from './routes/_layout/plataforma/correcciones'
 import { Route as LayoutPlataformaPersonasRouteImport } from './routes/_layout/plataforma/personas'
+import { Route as LayoutPlataformaPlanesRouteImport } from './routes/_layout/plataforma/planes'
 import { Route as LayoutOrgSlugAdminIndexRouteImport } from './routes/_layout/$orgSlug/admin/index'
 import { Route as LayoutOrgSlugAdminCategoriasRouteImport } from './routes/_layout/$orgSlug/admin/categorias'
 import { Route as LayoutOrgSlugAdminEquiposRouteImport } from './routes/_layout/$orgSlug/admin/equipos'
@@ -125,6 +126,11 @@ const LayoutPlataformaPersonasRoute =
     path: '/personas',
     getParentRoute: () => LayoutPlataformaRouteRoute,
   } as any)
+const LayoutPlataformaPlanesRoute = LayoutPlataformaPlanesRouteImport.update({
+  id: '/planes',
+  path: '/planes',
+  getParentRoute: () => LayoutPlataformaRouteRoute,
+} as any)
 const LayoutOrgSlugAdminIndexRoute = LayoutOrgSlugAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/admin': typeof LayoutOrgSlugAdminRouteWithChildren
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
+  '/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/plataforma/': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/admin/categorias': typeof LayoutOrgSlugAdminCategoriasRoute
   '/$orgSlug/admin/equipos': typeof LayoutOrgSlugAdminEquiposRoute
@@ -272,6 +279,7 @@ export interface FileRoutesByTo {
   '/$orgSlug/torneos/$tournamentId': typeof OrgSlugTorneosTournamentIdRoute
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
+  '/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/plataforma': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/admin/categorias': typeof LayoutOrgSlugAdminCategoriasRoute
   '/$orgSlug/admin/equipos': typeof LayoutOrgSlugAdminEquiposRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/_layout/$orgSlug/admin': typeof LayoutOrgSlugAdminRouteWithChildren
   '/_layout/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/_layout/plataforma/personas': typeof LayoutPlataformaPersonasRoute
+  '/_layout/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/_layout/plataforma/': typeof LayoutPlataformaIndexRoute
   '/_layout/$orgSlug/admin/categorias': typeof LayoutOrgSlugAdminCategoriasRoute
   '/_layout/$orgSlug/admin/equipos': typeof LayoutOrgSlugAdminEquiposRoute
@@ -343,6 +352,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/admin'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
+    | '/plataforma/planes'
     | '/plataforma/'
     | '/$orgSlug/admin/categorias'
     | '/$orgSlug/admin/equipos'
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/torneos/$tournamentId'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
+    | '/plataforma/planes'
     | '/plataforma'
     | '/$orgSlug/admin/categorias'
     | '/$orgSlug/admin/equipos'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/_layout/$orgSlug/admin'
     | '/_layout/plataforma/correcciones'
     | '/_layout/plataforma/personas'
+    | '/_layout/plataforma/planes'
     | '/_layout/plataforma/'
     | '/_layout/$orgSlug/admin/categorias'
     | '/_layout/$orgSlug/admin/equipos'
@@ -551,6 +563,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutPlataformaPersonasRouteImport
       parentRoute: typeof LayoutPlataformaRouteRoute
     }
+    '/_layout/plataforma/planes': {
+      id: '/_layout/plataforma/planes'
+      path: '/planes'
+      fullPath: '/plataforma/planes'
+      preLoaderRoute: typeof LayoutPlataformaPlanesRouteImport
+      parentRoute: typeof LayoutPlataformaRouteRoute
+    }
     '/_layout/$orgSlug/admin/': {
       id: '/_layout/$orgSlug/admin/'
       path: '/'
@@ -692,12 +711,14 @@ const OrgSlugRouteWithChildren =
 interface LayoutPlataformaRouteRouteChildren {
   LayoutPlataformaCorreccionesRoute: typeof LayoutPlataformaCorreccionesRoute
   LayoutPlataformaPersonasRoute: typeof LayoutPlataformaPersonasRoute
+  LayoutPlataformaPlanesRoute: typeof LayoutPlataformaPlanesRoute
   LayoutPlataformaIndexRoute: typeof LayoutPlataformaIndexRoute
 }
 
 const LayoutPlataformaRouteRouteChildren: LayoutPlataformaRouteRouteChildren = {
   LayoutPlataformaCorreccionesRoute: LayoutPlataformaCorreccionesRoute,
   LayoutPlataformaPersonasRoute: LayoutPlataformaPersonasRoute,
+  LayoutPlataformaPlanesRoute: LayoutPlataformaPlanesRoute,
   LayoutPlataformaIndexRoute: LayoutPlataformaIndexRoute,
 }
 

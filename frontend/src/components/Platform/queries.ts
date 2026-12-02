@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 
-import { PlatformService } from "@/client"
+import { type Feature, PlansService, PlatformService } from "@/client"
 
 export const platformPeopleKey = ["platformPeople"]
 
@@ -28,3 +28,19 @@ export const correctionsQueryOptions = (pendingOnly: boolean) =>
         })
       ).data,
   })
+
+export const plansKey = ["plans"]
+
+export const plansQueryOptions = () =>
+  queryOptions({
+    queryKey: plansKey,
+    queryFn: async () => (await PlansService.readPlans()).data,
+  })
+
+/** Cómo se llama cada función en la pantalla (E10.5). */
+export const FEATURE_LABELS: Record<Feature, string> = {
+  public_site: "Páginas públicas",
+  player_stats: "Estadísticas por jugador",
+  live: "Mesa en vivo",
+  advanced_stats: "Estadísticas avanzadas",
+}
