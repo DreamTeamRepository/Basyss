@@ -100,3 +100,12 @@ actualiza este archivo.
 - Los cuadros de eliminación no alimentan posiciones de otros cuadros (no hace falta para la Liga Empresarial).
 - Si se reabre o corrige un partido del cuadro de origen, los cupos vuelven a "posición N" hasta que termine de nuevo;
   si los partidos de la fase siguiente ya se jugaron, quedan con sus resultados. **A revisar** si conviene bloquear eso.
+
+## Semilla de desarrollo (E4.7)
+
+- `backend/app/seed_liga.py` (`FASTAPI_ENV=development uv run python -m app.seed_liga`): borra la organización
+  `liga-empresarial` (primero sus torneos, por los planteles) y la recrea por la API como administrador de la plataforma.
+  Sede SSD, los 7 equipos, reglamento con cuartos de 8 y 15 por alineación, 10 jugadores inventados por equipo
+  (documentos fijos desde 90.000.000, así se vuelven a vincular), fase regular programada los sábados desde el 7/3/2026
+  y jugada con márgenes al azar donde el mejor puesto real gana siempre, y la fase final armada sin jugar.
+- Sin `FASTAPI_ENV=development` sale con error: nunca corre en producción.
