@@ -6,6 +6,7 @@ Devuelve solo datos públicos (ver `app/models/public.py`).
 """
 
 import uuid
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -29,6 +30,7 @@ from app.models import (
     Plan,
     Registration,
     RosterEntry,
+    Season,
     Stage,
     StandingsPublic,
     Team,
@@ -90,9 +92,14 @@ def get_public_org(org_slug: str, session: SessionDep) -> PublicOrg:
 PublicOrgDep = Annotated[PublicOrg, Depends(get_public_org)]
 
 
-def _tournament(t: TournamentPublic) -> PublicTournament:
+def _tournament(t: TournamentPublic, starts_on: date | None = None) -> PublicTournament:
     return PublicTournament(
-        id=t.id, name=t.name, season_name=t.season.name, category_name=t.category.name
+        id=t.id,
+        name=t.name,
+        season_name=t.season.name,
+        category_name=t.category.name,
+        season_id=t.season.id,
+        season_starts_on=starts_on,
     )
 
 
@@ -120,6 +127,12 @@ def _game(g: TournamentGamePublic) -> PublicGame:
 def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     """El inicio de la organización: su nombre y sus torneos."""
     tournaments = tournaments_service.list_tournaments(session, org.organization)
+    seasons = {
+        season.id: season
+        for season in session.exec(
+            select(Season).where(Season.organization_id == org.organization.id)
+        )
+    }
     live_games = []
     for t in tournaments:
         for g in schedule.tournament_games(session, org.organization, t.id):
@@ -144,7 +157,12 @@ def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     return PublicOrganization(
         name=org.organization.name,
         slug=org.organization.slug,
-        tournaments=[_tournament(t) for t in tournaments],
+        tournaments=[
+            _tournament(
+                t, seasons[t.season.id].starts_on if t.season.id in seasons else None
+            )
+            for t in tournaments
+        ],
         player_stats=org.player_stats,
         live_games=live_games,
     )

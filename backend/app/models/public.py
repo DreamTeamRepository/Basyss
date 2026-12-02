@@ -6,7 +6,7 @@ planilla de papel.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlmodel import SQLModel
 
@@ -19,6 +19,9 @@ class PublicTournament(SQLModel):
     name: str
     season_name: str
     category_name: str
+    # Para agrupar por temporada en el inicio (E10.4): la más nueva primero.
+    season_id: uuid.UUID | None = None
+    season_starts_on: date | None = None
 
 
 class PublicLiveGame(SQLModel):
