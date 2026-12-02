@@ -488,7 +488,20 @@ def test_warnings(p: Programacion) -> None:
     p.liga.ok("patch", p.liga.t(), {"ruleset": {"period_minutes": 12}})
     data = p.liga.ok("get", p.liga.t(f"games/{b['id']}"))
     assert "venue_overlap" in kinds(data)
-    p.liga.ok("patch", p.liga.t(), {"ruleset": {"period_minutes": None}})
+    # Con cuartos de 8 y el margen del reglamento en 25 (57 minutos), un partido por
+    # hora no se pisa: 19:00 y 20:00 en la misma sede.
+    p.liga.ok(
+        "patch",
+        p.liga.t(),
+        {"ruleset": {"period_minutes": 8, "schedule_margin_minutes": 25}},
+    )
+    data = p.patch(b, {"scheduled_at": f"{DAY}T20:00:00"}).json()
+    assert data["warnings"] == []
+    p.liga.ok(
+        "patch",
+        p.liga.t(),
+        {"ruleset": {"period_minutes": None, "schedule_margin_minutes": None}},
+    )
 
     # Un equipo con dos partidos el mismo día (aunque no se pisen): Fecha 2 a la mañana.
     home = c["home"]["label"]

@@ -392,7 +392,9 @@ def _warnings(
         if tournament.id not in durations:
             rules = effective_ruleset(tournament.ruleset)
             durations[tournament.id] = estimated_duration(
-                rules.period_count, rules.period_minutes
+                rules.period_count,
+                rules.period_minutes,
+                rules.schedule_margin_minutes,
             )
         info[game.id] = (game, f"{round_name} de {group_name}", tournament)
         scheduled.append(
