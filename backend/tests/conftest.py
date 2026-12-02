@@ -13,6 +13,7 @@ import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from hypothesis import settings as hypothesis_settings  # noqa: E402
 from sqlalchemy import create_engine, make_url, text  # noqa: E402
 from sqlmodel import Session  # noqa: E402
 
@@ -23,6 +24,12 @@ from tests.utils.user import authentication_token_from_email  # noqa: E402
 from tests.utils.utils import get_superuser_token_headers  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+# Pruebas de propiedades (ADR 0011): en el CI, siempre los mismos ejemplos, para que un
+# rojo se pueda repetir y no aparezca de casualidad en otro PR.
+hypothesis_settings.register_profile("ci", derandomize=True, print_blob=True)
+if os.environ.get("CI"):
+    hypothesis_settings.load_profile("ci")
 
 
 def _recreate_test_database() -> None:

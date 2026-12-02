@@ -377,11 +377,13 @@ health check acepta los dos (antes `HEAD` daba 405 y el monitor marcaba caída c
 
 ### Automático
 
-Cada push a `main` dispara **Deploy** (`.github/workflows/deploy.yml`). Los PR solo se mergean con el CI en verde, así
-que lo que llega a `main` ya pasó tests, lint y Playwright. Corre uno a la vez (`concurrency: deploy`).
+Cada push a `main` dispara **Deploy** (`.github/workflows/deploy.yml`). GitHub no deja proteger `main` en este plan,
+así que el propio Deploy corre primero los tests del backend y Playwright, y no construye nada si fallan (ADR 0011).
+Corre uno a la vez (`concurrency: deploy`).
 
 | Job | Qué hace |
 |---|---|
+| `test-backend`, `test-playwright` | Llaman a `test-backend.yml` y `playwright.yml`. Si alguno falla, no hay deploy. |
 | `build` | `docker buildx build` de `backend/Dockerfile` (frontend + backend) y push a `ghcr.io/dreamteamrepository/basyss:sha-<7 caracteres del commit>`. Caché en el mismo registry (`:buildcache`), así los deploys sin cambios de dependencias tardan poco. |
 | `deploy` | Copia `deploy/` a `~/basyss`, hace `docker login ghcr.io` en el droplet con el `GITHUB_TOKEN` del job (vence cuando termina), corre `deploy.sh sha-...` y hace `docker logout`. |
 
