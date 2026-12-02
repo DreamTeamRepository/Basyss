@@ -1722,6 +1722,24 @@ export type PersonPublic = {
 export type PersonRole = 'player' | 'coach' | 'delegate' | 'referee';
 
 /**
+ * PlanCreate
+ */
+export type PlanCreate = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Features
+     */
+    features?: Array<Feature>;
+};
+
+/**
  * PlanPublic
  */
 export type PlanPublic = {
@@ -1737,6 +1755,30 @@ export type PlanPublic = {
      * Features
      */
     features: Array<Feature>;
+};
+
+/**
+ * PlanUpdate
+ */
+export type PlanUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Features
+     */
+    features?: Array<Feature> | null;
+};
+
+/**
+ * PlansPublic
+ */
+export type PlansPublic = {
+    /**
+     * Data
+     */
+    data: Array<PlanPublic>;
 };
 
 /**
@@ -4501,6 +4543,77 @@ export type organizationsUpdateOrganizationPlatformResponses = {
 };
 
 export type organizationsUpdateOrganizationPlatformResponse = organizationsUpdateOrganizationPlatformResponses[keyof organizationsUpdateOrganizationPlatformResponses];
+
+export type plansReadPlansData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans/';
+};
+
+export type plansReadPlansResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlansPublic;
+};
+
+export type plansReadPlansResponse = plansReadPlansResponses[keyof plansReadPlansResponses];
+
+export type plansCreatePlanData = {
+    body: PlanCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans/';
+};
+
+export type plansCreatePlanErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type plansCreatePlanError = plansCreatePlanErrors[keyof plansCreatePlanErrors];
+
+export type plansCreatePlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanPublic;
+};
+
+export type plansCreatePlanResponse = plansCreatePlanResponses[keyof plansCreatePlanResponses];
+
+export type plansUpdatePlanData = {
+    body: PlanUpdate;
+    path: {
+        /**
+         * Code
+         */
+        code: string;
+    };
+    query?: never;
+    url: '/api/v1/plans/{code}';
+};
+
+export type plansUpdatePlanErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type plansUpdatePlanError = plansUpdatePlanErrors[keyof plansUpdatePlanErrors];
+
+export type plansUpdatePlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanPublic;
+};
+
+export type plansUpdatePlanResponse = plansUpdatePlanResponses[keyof plansUpdatePlanResponses];
 
 export type orgsReadOrganizationData = {
     body?: never;

@@ -69,6 +69,21 @@ class PlanPublic(SQLModel):
     features: list[Feature]
 
 
+class PlanCreate(SQLModel):
+    code: str = Field(min_length=1, max_length=50, regex=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    name: str = Field(min_length=1, max_length=100)
+    features: list[Feature] = []
+
+
+class PlanUpdate(SQLModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    features: list[Feature] | None = None
+
+
+class PlansPublic(SQLModel):
+    data: list[PlanPublic]
+
+
 # --- Organización -------------------------------------------------------------
 
 

@@ -167,3 +167,5 @@ def require_feature(feature: Feature) -> Callable[[OrgContext], OrgContext]:
 
 
 OrgAdminDep = Annotated[OrgContext, Depends(require_org_roles(OrgRole.ORG_ADMIN))]
+# Las estadísticas por jugador (E6.3 a E6.5) dependen del plan (E10.5).
+PlayerStatsDep = Annotated[OrgContext, Depends(require_feature(Feature.PLAYER_STATS))]

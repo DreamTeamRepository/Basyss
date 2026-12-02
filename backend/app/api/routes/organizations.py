@@ -27,8 +27,13 @@ from app.models import (
     OrganizationPublic,
     OrganizationsPublic,
     OrganizationUpdate,
+    PlanCreate,
+    PlanPublic,
+    PlansPublic,
+    PlanUpdate,
 )
 from app.services import organizations as service
+from app.services import plans
 
 platform_router = APIRouter(
     prefix="/organizations",
@@ -65,6 +70,31 @@ def update_organization_platform(
         raise NotFoundError("Organización no encontrada")
     organization = service.update_organization(session, organization, data)
     return service.to_public(session, organization)
+
+
+plans_router = APIRouter(
+    prefix="/plans",
+    tags=["plans"],
+    dependencies=[Depends(get_current_active_superuser)],
+)
+
+
+@plans_router.get("/", response_model=PlansPublic)
+def read_plans(session: SessionDep) -> Any:
+    """Los planes y sus funciones (administrador de la plataforma)."""
+    return PlansPublic(data=[plans.to_public(p) for p in plans.list_plans(session)])
+
+
+@plans_router.post("/", response_model=PlanPublic)
+def create_plan(session: SessionDep, data: PlanCreate) -> Any:
+    return plans.to_public(plans.create_plan(session, data))
+
+
+@plans_router.patch("/{code}", response_model=PlanPublic)
+def update_plan(session: SessionDep, code: str, data: PlanUpdate) -> Any:
+    """Cambia el nombre o las funciones de un plan: vale para todas sus organizaciones."""
+    plan = plans.get_plan(session, code)
+    return plans.to_public(plans.update_plan(session, plan, data))
 
 
 me_router = APIRouter(prefix="/users/me", tags=["users"])
