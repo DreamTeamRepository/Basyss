@@ -1938,6 +1938,54 @@ export type PlansPublic = {
 };
 
 /**
+ * PlayBatch
+ *
+ * Lo que manda la cola de salida de la mesa: las jugadas en orden de carga.
+ */
+export type PlayBatch = {
+    /**
+     * Plays
+     */
+    plays: Array<PlayCreate>;
+};
+
+/**
+ * PlayBatchPublic
+ */
+export type PlayBatchPublic = {
+    /**
+     * Results
+     */
+    results: Array<PlayBatchResult>;
+};
+
+/**
+ * PlayBatchResult
+ */
+export type PlayBatchResult = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Seq
+     */
+    seq?: number | null;
+    /**
+     * Stale Lease
+     */
+    stale_lease?: boolean;
+    /**
+     * Detail
+     */
+    detail?: string | null;
+};
+
+/**
  * PlayCreate
  *
  * Una jugada como la manda la mesa. `id` lo genera el dispositivo: mandarla dos
@@ -8680,6 +8728,44 @@ export type gamesRebuildGamePlayStatsResponses = {
 };
 
 export type gamesRebuildGamePlayStatsResponse = gamesRebuildGamePlayStatsResponses[keyof gamesRebuildGamePlayStatsResponses];
+
+export type gamesCreateGamePlaysBatchData = {
+    body: PlayBatch;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/plays/batch';
+};
+
+export type gamesCreateGamePlaysBatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesCreateGamePlaysBatchError = gamesCreateGamePlaysBatchErrors[keyof gamesCreateGamePlaysBatchErrors];
+
+export type gamesCreateGamePlaysBatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlayBatchPublic;
+};
+
+export type gamesCreateGamePlaysBatchResponse = gamesCreateGamePlaysBatchResponses[keyof gamesCreateGamePlaysBatchResponses];
 
 export type gamesReadGameBoxScoreData = {
     body?: never;

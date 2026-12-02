@@ -19,7 +19,13 @@ from app.domain.plays import (
     check_play,
     points,
 )
-from app.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
+from app.errors import (
+    ConflictError,
+    DomainError,
+    ForbiddenError,
+    NotFoundError,
+    UnprocessableError,
+)
 from app.models import (
     BoxScoreLine,
     DetailLevel,
@@ -28,6 +34,9 @@ from app.models import (
     LineupPlayStats,
     Organization,
     Play,
+    PlayBatch,
+    PlayBatchPublic,
+    PlayBatchResult,
     PlayCreate,
     PlayerPlayStats,
     PlayPublic,
@@ -437,3 +446,41 @@ def rebuild_all(session: Session) -> int:
         rebuild(session, organization, tournament, game)
     session.commit()
     return len(games)
+
+
+# --- Lotes (E8.3) ---------------------------------------------------------------------
+
+
+def create_batch(
+    session: Session,
+    organization: Organization,
+    tournament: Tournament,
+    game: Game,
+    user: User,
+    actor: Actor,
+    batch: PlayBatch,
+) -> PlayBatchPublic:
+    """Carga un lote de la cola de salida, en orden, una jugada por vez y por el mismo
+    camino que la carga de a una: reenviar el lote entero deja la base igual. Una jugada
+    que no entra no corta el lote: vuelve con su motivo para que la revise el planillero."""
+    results = []
+    for data in batch.plays:
+        try:
+            play, created = create_play(
+                session, organization, tournament, game, user, actor, data
+            )
+        except DomainError as e:
+            session.rollback()
+            results.append(
+                PlayBatchResult(id=data.id, status="rejected", detail=str(e))
+            )
+            continue
+        results.append(
+            PlayBatchResult(
+                id=play.id,
+                status="created" if created else "duplicate",
+                seq=play.seq,
+                stale_lease=play.stale_lease,
+            )
+        )
+    return PlayBatchPublic(results=results)
