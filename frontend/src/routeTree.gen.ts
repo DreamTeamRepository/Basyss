@@ -21,6 +21,7 @@ import { Route as LayoutPlataformaRouteRouteImport } from './routes/_layout/plat
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutOrgSlugIndexRouteImport } from './routes/_layout/$orgSlug/index'
 import { Route as LayoutOrgSlugCategoriasRouteImport } from './routes/_layout/$orgSlug/categorias'
+import { Route as LayoutOrgSlugEquiposRouteImport } from './routes/_layout/$orgSlug/equipos'
 import { Route as LayoutOrgSlugMiembrosRouteImport } from './routes/_layout/$orgSlug/miembros'
 import { Route as LayoutOrgSlugSedesRouteImport } from './routes/_layout/$orgSlug/sedes'
 import { Route as LayoutOrgSlugTemporadasRouteImport } from './routes/_layout/$orgSlug/temporadas'
@@ -29,6 +30,14 @@ import { Route as LayoutPlataformaCorreccionesRouteImport } from './routes/_layo
 import { Route as LayoutPlataformaPersonasRouteImport } from './routes/_layout/plataforma/personas'
 import { Route as LayoutOrgSlugPersonasIndexRouteImport } from './routes/_layout/$orgSlug/personas/index'
 import { Route as LayoutOrgSlugPersonasPersonIdRouteImport } from './routes/_layout/$orgSlug/personas/$personId'
+import { Route as LayoutOrgSlugTorneosIndexRouteImport } from './routes/_layout/$orgSlug/torneos/index'
+import { Route as LayoutOrgSlugTorneosTournamentIdRouteImport } from './routes/_layout/$orgSlug/torneos/$tournamentId'
+import { Route as LayoutOrgSlugTorneosTournamentIdIndexRouteImport } from './routes/_layout/$orgSlug/torneos/$tournamentId/index'
+import { Route as LayoutOrgSlugTorneosTournamentIdEquiposRouteImport } from './routes/_layout/$orgSlug/torneos/$tournamentId/equipos'
+import { Route as LayoutOrgSlugTorneosTournamentIdFixtureRouteImport } from './routes/_layout/$orgSlug/torneos/$tournamentId/fixture'
+import { Route as LayoutOrgSlugTorneosTournamentIdFormatoRouteImport } from './routes/_layout/$orgSlug/torneos/$tournamentId/formato'
+import { Route as LayoutOrgSlugTorneosTournamentIdReglamentoRouteImport } from './routes/_layout/$orgSlug/torneos/$tournamentId/reglamento'
+import { Route as LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRouteImport } from './routes/_layout/$orgSlug/torneos/$tournamentId/equipos_.$registrationId'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -89,6 +98,11 @@ const LayoutOrgSlugCategoriasRoute = LayoutOrgSlugCategoriasRouteImport.update({
   path: '/categorias',
   getParentRoute: () => LayoutOrgSlugRoute,
 } as any)
+const LayoutOrgSlugEquiposRoute = LayoutOrgSlugEquiposRouteImport.update({
+  id: '/equipos',
+  path: '/equipos',
+  getParentRoute: () => LayoutOrgSlugRoute,
+} as any)
 const LayoutOrgSlugMiembrosRoute = LayoutOrgSlugMiembrosRouteImport.update({
   id: '/miembros',
   path: '/miembros',
@@ -133,6 +147,54 @@ const LayoutOrgSlugPersonasPersonIdRoute =
     path: '/personas/$personId',
     getParentRoute: () => LayoutOrgSlugRoute,
   } as any)
+const LayoutOrgSlugTorneosIndexRoute =
+  LayoutOrgSlugTorneosIndexRouteImport.update({
+    id: '/torneos/',
+    path: '/torneos/',
+    getParentRoute: () => LayoutOrgSlugRoute,
+  } as any)
+const LayoutOrgSlugTorneosTournamentIdRoute =
+  LayoutOrgSlugTorneosTournamentIdRouteImport.update({
+    id: '/torneos/$tournamentId',
+    path: '/torneos/$tournamentId',
+    getParentRoute: () => LayoutOrgSlugRoute,
+  } as any)
+const LayoutOrgSlugTorneosTournamentIdIndexRoute =
+  LayoutOrgSlugTorneosTournamentIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => LayoutOrgSlugTorneosTournamentIdRoute,
+  } as any)
+const LayoutOrgSlugTorneosTournamentIdEquiposRoute =
+  LayoutOrgSlugTorneosTournamentIdEquiposRouteImport.update({
+    id: '/equipos',
+    path: '/equipos',
+    getParentRoute: () => LayoutOrgSlugTorneosTournamentIdRoute,
+  } as any)
+const LayoutOrgSlugTorneosTournamentIdFixtureRoute =
+  LayoutOrgSlugTorneosTournamentIdFixtureRouteImport.update({
+    id: '/fixture',
+    path: '/fixture',
+    getParentRoute: () => LayoutOrgSlugTorneosTournamentIdRoute,
+  } as any)
+const LayoutOrgSlugTorneosTournamentIdFormatoRoute =
+  LayoutOrgSlugTorneosTournamentIdFormatoRouteImport.update({
+    id: '/formato',
+    path: '/formato',
+    getParentRoute: () => LayoutOrgSlugTorneosTournamentIdRoute,
+  } as any)
+const LayoutOrgSlugTorneosTournamentIdReglamentoRoute =
+  LayoutOrgSlugTorneosTournamentIdReglamentoRouteImport.update({
+    id: '/reglamento',
+    path: '/reglamento',
+    getParentRoute: () => LayoutOrgSlugTorneosTournamentIdRoute,
+  } as any)
+const LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute =
+  LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRouteImport.update({
+    id: '/equipos_/$registrationId',
+    path: '/equipos/$registrationId',
+    getParentRoute: () => LayoutOrgSlugTorneosTournamentIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
@@ -145,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof LayoutAdminRoute
   '/settings': typeof LayoutSettingsRoute
   '/$orgSlug/categorias': typeof LayoutOrgSlugCategoriasRoute
+  '/$orgSlug/equipos': typeof LayoutOrgSlugEquiposRoute
   '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
   '/$orgSlug/sedes': typeof LayoutOrgSlugSedesRoute
   '/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
@@ -153,7 +216,15 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/': typeof LayoutOrgSlugIndexRoute
   '/plataforma/': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
+  '/$orgSlug/torneos/$tournamentId': typeof LayoutOrgSlugTorneosTournamentIdRouteWithChildren
   '/$orgSlug/personas/': typeof LayoutOrgSlugPersonasIndexRoute
+  '/$orgSlug/torneos/': typeof LayoutOrgSlugTorneosIndexRoute
+  '/$orgSlug/torneos/$tournamentId/equipos': typeof LayoutOrgSlugTorneosTournamentIdEquiposRoute
+  '/$orgSlug/torneos/$tournamentId/fixture': typeof LayoutOrgSlugTorneosTournamentIdFixtureRoute
+  '/$orgSlug/torneos/$tournamentId/formato': typeof LayoutOrgSlugTorneosTournamentIdFormatoRoute
+  '/$orgSlug/torneos/$tournamentId/reglamento': typeof LayoutOrgSlugTorneosTournamentIdReglamentoRoute
+  '/$orgSlug/torneos/$tournamentId/': typeof LayoutOrgSlugTorneosTournamentIdIndexRoute
+  '/$orgSlug/torneos/$tournamentId/equipos/$registrationId': typeof LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute
 }
 export interface FileRoutesByTo {
   '/invitacion': typeof InvitacionRoute
@@ -164,6 +235,7 @@ export interface FileRoutesByTo {
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
   '/$orgSlug/categorias': typeof LayoutOrgSlugCategoriasRoute
+  '/$orgSlug/equipos': typeof LayoutOrgSlugEquiposRoute
   '/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
   '/$orgSlug/sedes': typeof LayoutOrgSlugSedesRoute
   '/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
@@ -173,6 +245,13 @@ export interface FileRoutesByTo {
   '/plataforma': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
   '/$orgSlug/personas': typeof LayoutOrgSlugPersonasIndexRoute
+  '/$orgSlug/torneos': typeof LayoutOrgSlugTorneosIndexRoute
+  '/$orgSlug/torneos/$tournamentId/equipos': typeof LayoutOrgSlugTorneosTournamentIdEquiposRoute
+  '/$orgSlug/torneos/$tournamentId/fixture': typeof LayoutOrgSlugTorneosTournamentIdFixtureRoute
+  '/$orgSlug/torneos/$tournamentId/formato': typeof LayoutOrgSlugTorneosTournamentIdFormatoRoute
+  '/$orgSlug/torneos/$tournamentId/reglamento': typeof LayoutOrgSlugTorneosTournamentIdReglamentoRoute
+  '/$orgSlug/torneos/$tournamentId': typeof LayoutOrgSlugTorneosTournamentIdIndexRoute
+  '/$orgSlug/torneos/$tournamentId/equipos/$registrationId': typeof LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -187,6 +266,7 @@ export interface FileRoutesById {
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/$orgSlug/categorias': typeof LayoutOrgSlugCategoriasRoute
+  '/_layout/$orgSlug/equipos': typeof LayoutOrgSlugEquiposRoute
   '/_layout/$orgSlug/miembros': typeof LayoutOrgSlugMiembrosRoute
   '/_layout/$orgSlug/sedes': typeof LayoutOrgSlugSedesRoute
   '/_layout/$orgSlug/temporadas': typeof LayoutOrgSlugTemporadasRoute
@@ -195,7 +275,15 @@ export interface FileRoutesById {
   '/_layout/$orgSlug/': typeof LayoutOrgSlugIndexRoute
   '/_layout/plataforma/': typeof LayoutPlataformaIndexRoute
   '/_layout/$orgSlug/personas/$personId': typeof LayoutOrgSlugPersonasPersonIdRoute
+  '/_layout/$orgSlug/torneos/$tournamentId': typeof LayoutOrgSlugTorneosTournamentIdRouteWithChildren
   '/_layout/$orgSlug/personas/': typeof LayoutOrgSlugPersonasIndexRoute
+  '/_layout/$orgSlug/torneos/': typeof LayoutOrgSlugTorneosIndexRoute
+  '/_layout/$orgSlug/torneos/$tournamentId/equipos': typeof LayoutOrgSlugTorneosTournamentIdEquiposRoute
+  '/_layout/$orgSlug/torneos/$tournamentId/fixture': typeof LayoutOrgSlugTorneosTournamentIdFixtureRoute
+  '/_layout/$orgSlug/torneos/$tournamentId/formato': typeof LayoutOrgSlugTorneosTournamentIdFormatoRoute
+  '/_layout/$orgSlug/torneos/$tournamentId/reglamento': typeof LayoutOrgSlugTorneosTournamentIdReglamentoRoute
+  '/_layout/$orgSlug/torneos/$tournamentId/': typeof LayoutOrgSlugTorneosTournamentIdIndexRoute
+  '/_layout/$orgSlug/torneos/$tournamentId/equipos_/$registrationId': typeof LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -210,6 +298,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/settings'
     | '/$orgSlug/categorias'
+    | '/$orgSlug/equipos'
     | '/$orgSlug/miembros'
     | '/$orgSlug/sedes'
     | '/$orgSlug/temporadas'
@@ -218,7 +307,15 @@ export interface FileRouteTypes {
     | '/$orgSlug/'
     | '/plataforma/'
     | '/$orgSlug/personas/$personId'
+    | '/$orgSlug/torneos/$tournamentId'
     | '/$orgSlug/personas/'
+    | '/$orgSlug/torneos/'
+    | '/$orgSlug/torneos/$tournamentId/equipos'
+    | '/$orgSlug/torneos/$tournamentId/fixture'
+    | '/$orgSlug/torneos/$tournamentId/formato'
+    | '/$orgSlug/torneos/$tournamentId/reglamento'
+    | '/$orgSlug/torneos/$tournamentId/'
+    | '/$orgSlug/torneos/$tournamentId/equipos/$registrationId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/invitacion'
@@ -229,6 +326,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/'
     | '/$orgSlug/categorias'
+    | '/$orgSlug/equipos'
     | '/$orgSlug/miembros'
     | '/$orgSlug/sedes'
     | '/$orgSlug/temporadas'
@@ -238,6 +336,13 @@ export interface FileRouteTypes {
     | '/plataforma'
     | '/$orgSlug/personas/$personId'
     | '/$orgSlug/personas'
+    | '/$orgSlug/torneos'
+    | '/$orgSlug/torneos/$tournamentId/equipos'
+    | '/$orgSlug/torneos/$tournamentId/fixture'
+    | '/$orgSlug/torneos/$tournamentId/formato'
+    | '/$orgSlug/torneos/$tournamentId/reglamento'
+    | '/$orgSlug/torneos/$tournamentId'
+    | '/$orgSlug/torneos/$tournamentId/equipos/$registrationId'
   id:
     | '__root__'
     | '/_layout'
@@ -251,6 +356,7 @@ export interface FileRouteTypes {
     | '/_layout/settings'
     | '/_layout/'
     | '/_layout/$orgSlug/categorias'
+    | '/_layout/$orgSlug/equipos'
     | '/_layout/$orgSlug/miembros'
     | '/_layout/$orgSlug/sedes'
     | '/_layout/$orgSlug/temporadas'
@@ -259,7 +365,15 @@ export interface FileRouteTypes {
     | '/_layout/$orgSlug/'
     | '/_layout/plataforma/'
     | '/_layout/$orgSlug/personas/$personId'
+    | '/_layout/$orgSlug/torneos/$tournamentId'
     | '/_layout/$orgSlug/personas/'
+    | '/_layout/$orgSlug/torneos/'
+    | '/_layout/$orgSlug/torneos/$tournamentId/equipos'
+    | '/_layout/$orgSlug/torneos/$tournamentId/fixture'
+    | '/_layout/$orgSlug/torneos/$tournamentId/formato'
+    | '/_layout/$orgSlug/torneos/$tournamentId/reglamento'
+    | '/_layout/$orgSlug/torneos/$tournamentId/'
+    | '/_layout/$orgSlug/torneos/$tournamentId/equipos_/$registrationId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -356,6 +470,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutOrgSlugCategoriasRouteImport
       parentRoute: typeof LayoutOrgSlugRoute
     }
+    '/_layout/$orgSlug/equipos': {
+      id: '/_layout/$orgSlug/equipos'
+      path: '/equipos'
+      fullPath: '/$orgSlug/equipos'
+      preLoaderRoute: typeof LayoutOrgSlugEquiposRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
     '/_layout/$orgSlug/miembros': {
       id: '/_layout/$orgSlug/miembros'
       path: '/miembros'
@@ -412,6 +533,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutOrgSlugPersonasPersonIdRouteImport
       parentRoute: typeof LayoutOrgSlugRoute
     }
+    '/_layout/$orgSlug/torneos/': {
+      id: '/_layout/$orgSlug/torneos/'
+      path: '/torneos'
+      fullPath: '/$orgSlug/torneos/'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosIndexRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
+    '/_layout/$orgSlug/torneos/$tournamentId': {
+      id: '/_layout/$orgSlug/torneos/$tournamentId'
+      path: '/torneos/$tournamentId'
+      fullPath: '/$orgSlug/torneos/$tournamentId'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosTournamentIdRouteImport
+      parentRoute: typeof LayoutOrgSlugRoute
+    }
+    '/_layout/$orgSlug/torneos/$tournamentId/': {
+      id: '/_layout/$orgSlug/torneos/$tournamentId/'
+      path: '/'
+      fullPath: '/$orgSlug/torneos/$tournamentId/'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosTournamentIdIndexRouteImport
+      parentRoute: typeof LayoutOrgSlugTorneosTournamentIdRoute
+    }
+    '/_layout/$orgSlug/torneos/$tournamentId/equipos': {
+      id: '/_layout/$orgSlug/torneos/$tournamentId/equipos'
+      path: '/equipos'
+      fullPath: '/$orgSlug/torneos/$tournamentId/equipos'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosTournamentIdEquiposRouteImport
+      parentRoute: typeof LayoutOrgSlugTorneosTournamentIdRoute
+    }
+    '/_layout/$orgSlug/torneos/$tournamentId/fixture': {
+      id: '/_layout/$orgSlug/torneos/$tournamentId/fixture'
+      path: '/fixture'
+      fullPath: '/$orgSlug/torneos/$tournamentId/fixture'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosTournamentIdFixtureRouteImport
+      parentRoute: typeof LayoutOrgSlugTorneosTournamentIdRoute
+    }
+    '/_layout/$orgSlug/torneos/$tournamentId/formato': {
+      id: '/_layout/$orgSlug/torneos/$tournamentId/formato'
+      path: '/formato'
+      fullPath: '/$orgSlug/torneos/$tournamentId/formato'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosTournamentIdFormatoRouteImport
+      parentRoute: typeof LayoutOrgSlugTorneosTournamentIdRoute
+    }
+    '/_layout/$orgSlug/torneos/$tournamentId/reglamento': {
+      id: '/_layout/$orgSlug/torneos/$tournamentId/reglamento'
+      path: '/reglamento'
+      fullPath: '/$orgSlug/torneos/$tournamentId/reglamento'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosTournamentIdReglamentoRouteImport
+      parentRoute: typeof LayoutOrgSlugTorneosTournamentIdRoute
+    }
+    '/_layout/$orgSlug/torneos/$tournamentId/equipos_/$registrationId': {
+      id: '/_layout/$orgSlug/torneos/$tournamentId/equipos_/$registrationId'
+      path: '/equipos/$registrationId'
+      fullPath: '/$orgSlug/torneos/$tournamentId/equipos/$registrationId'
+      preLoaderRoute: typeof LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRouteImport
+      parentRoute: typeof LayoutOrgSlugTorneosTournamentIdRoute
+    }
   }
 }
 
@@ -432,24 +609,61 @@ const LayoutPlataformaRouteRouteWithChildren =
     LayoutPlataformaRouteRouteChildren,
   )
 
+interface LayoutOrgSlugTorneosTournamentIdRouteChildren {
+  LayoutOrgSlugTorneosTournamentIdEquiposRoute: typeof LayoutOrgSlugTorneosTournamentIdEquiposRoute
+  LayoutOrgSlugTorneosTournamentIdFixtureRoute: typeof LayoutOrgSlugTorneosTournamentIdFixtureRoute
+  LayoutOrgSlugTorneosTournamentIdFormatoRoute: typeof LayoutOrgSlugTorneosTournamentIdFormatoRoute
+  LayoutOrgSlugTorneosTournamentIdReglamentoRoute: typeof LayoutOrgSlugTorneosTournamentIdReglamentoRoute
+  LayoutOrgSlugTorneosTournamentIdIndexRoute: typeof LayoutOrgSlugTorneosTournamentIdIndexRoute
+  LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute: typeof LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute
+}
+
+const LayoutOrgSlugTorneosTournamentIdRouteChildren: LayoutOrgSlugTorneosTournamentIdRouteChildren =
+  {
+    LayoutOrgSlugTorneosTournamentIdEquiposRoute:
+      LayoutOrgSlugTorneosTournamentIdEquiposRoute,
+    LayoutOrgSlugTorneosTournamentIdFixtureRoute:
+      LayoutOrgSlugTorneosTournamentIdFixtureRoute,
+    LayoutOrgSlugTorneosTournamentIdFormatoRoute:
+      LayoutOrgSlugTorneosTournamentIdFormatoRoute,
+    LayoutOrgSlugTorneosTournamentIdReglamentoRoute:
+      LayoutOrgSlugTorneosTournamentIdReglamentoRoute,
+    LayoutOrgSlugTorneosTournamentIdIndexRoute:
+      LayoutOrgSlugTorneosTournamentIdIndexRoute,
+    LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute:
+      LayoutOrgSlugTorneosTournamentIdEquiposRegistrationIdRoute,
+  }
+
+const LayoutOrgSlugTorneosTournamentIdRouteWithChildren =
+  LayoutOrgSlugTorneosTournamentIdRoute._addFileChildren(
+    LayoutOrgSlugTorneosTournamentIdRouteChildren,
+  )
+
 interface LayoutOrgSlugRouteChildren {
   LayoutOrgSlugCategoriasRoute: typeof LayoutOrgSlugCategoriasRoute
+  LayoutOrgSlugEquiposRoute: typeof LayoutOrgSlugEquiposRoute
   LayoutOrgSlugMiembrosRoute: typeof LayoutOrgSlugMiembrosRoute
   LayoutOrgSlugSedesRoute: typeof LayoutOrgSlugSedesRoute
   LayoutOrgSlugTemporadasRoute: typeof LayoutOrgSlugTemporadasRoute
   LayoutOrgSlugIndexRoute: typeof LayoutOrgSlugIndexRoute
   LayoutOrgSlugPersonasPersonIdRoute: typeof LayoutOrgSlugPersonasPersonIdRoute
+  LayoutOrgSlugTorneosTournamentIdRoute: typeof LayoutOrgSlugTorneosTournamentIdRouteWithChildren
   LayoutOrgSlugPersonasIndexRoute: typeof LayoutOrgSlugPersonasIndexRoute
+  LayoutOrgSlugTorneosIndexRoute: typeof LayoutOrgSlugTorneosIndexRoute
 }
 
 const LayoutOrgSlugRouteChildren: LayoutOrgSlugRouteChildren = {
   LayoutOrgSlugCategoriasRoute: LayoutOrgSlugCategoriasRoute,
+  LayoutOrgSlugEquiposRoute: LayoutOrgSlugEquiposRoute,
   LayoutOrgSlugMiembrosRoute: LayoutOrgSlugMiembrosRoute,
   LayoutOrgSlugSedesRoute: LayoutOrgSlugSedesRoute,
   LayoutOrgSlugTemporadasRoute: LayoutOrgSlugTemporadasRoute,
   LayoutOrgSlugIndexRoute: LayoutOrgSlugIndexRoute,
   LayoutOrgSlugPersonasPersonIdRoute: LayoutOrgSlugPersonasPersonIdRoute,
+  LayoutOrgSlugTorneosTournamentIdRoute:
+    LayoutOrgSlugTorneosTournamentIdRouteWithChildren,
   LayoutOrgSlugPersonasIndexRoute: LayoutOrgSlugPersonasIndexRoute,
+  LayoutOrgSlugTorneosIndexRoute: LayoutOrgSlugTorneosIndexRoute,
 }
 
 const LayoutOrgSlugRouteWithChildren = LayoutOrgSlugRoute._addFileChildren(

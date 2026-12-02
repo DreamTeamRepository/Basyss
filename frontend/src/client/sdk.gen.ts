@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { categoriesCreateCategoryData, categoriesCreateCategoryErrors, categoriesCreateCategoryResponses, categoriesDeleteCategoryData, categoriesDeleteCategoryErrors, categoriesDeleteCategoryResponses, categoriesReadCategoriesData, categoriesReadCategoriesErrors, categoriesReadCategoriesResponses, categoriesReadCategoryData, categoriesReadCategoryErrors, categoriesReadCategoryResponses, categoriesUpdateCategoryData, categoriesUpdateCategoryErrors, categoriesUpdateCategoryResponses, invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, seasonsCreateSeasonData, seasonsCreateSeasonErrors, seasonsCreateSeasonResponses, seasonsDeleteSeasonData, seasonsDeleteSeasonErrors, seasonsDeleteSeasonResponses, seasonsReadSeasonData, seasonsReadSeasonErrors, seasonsReadSeasonResponses, seasonsReadSeasonsData, seasonsReadSeasonsErrors, seasonsReadSeasonsResponses, seasonsUpdateSeasonData, seasonsUpdateSeasonErrors, seasonsUpdateSeasonResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsReadPublicSettingsData, utilsReadPublicSettingsResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, venuesCreateVenueData, venuesCreateVenueErrors, venuesCreateVenueResponses, venuesDeleteVenueData, venuesDeleteVenueErrors, venuesDeleteVenueResponses, venuesReadVenueData, venuesReadVenueErrors, venuesReadVenueResponses, venuesReadVenuesData, venuesReadVenuesErrors, venuesReadVenuesResponses, venuesUpdateVenueData, venuesUpdateVenueErrors, venuesUpdateVenueResponses } from './types.gen';
+import type { categoriesCreateCategoryData, categoriesCreateCategoryErrors, categoriesCreateCategoryResponses, categoriesDeleteCategoryData, categoriesDeleteCategoryErrors, categoriesDeleteCategoryResponses, categoriesReadCategoriesData, categoriesReadCategoriesErrors, categoriesReadCategoriesResponses, categoriesReadCategoryData, categoriesReadCategoryErrors, categoriesReadCategoryResponses, categoriesUpdateCategoryData, categoriesUpdateCategoryErrors, categoriesUpdateCategoryResponses, fixturesDeleteFixtureData, fixturesDeleteFixtureErrors, fixturesDeleteFixtureResponses, fixturesGenerateKnockoutFixtureData, fixturesGenerateKnockoutFixtureErrors, fixturesGenerateKnockoutFixtureResponses, fixturesGenerateRoundRobinFixtureData, fixturesGenerateRoundRobinFixtureErrors, fixturesGenerateRoundRobinFixtureResponses, fixturesReadFixtureData, fixturesReadFixtureErrors, fixturesReadFixtureResponses, gamesReadGameData, gamesReadGameErrors, gamesReadGameResponses, gamesReadMyGamesData, gamesReadMyGamesErrors, gamesReadMyGamesResponses, gamesReadTournamentGamesData, gamesReadTournamentGamesErrors, gamesReadTournamentGamesResponses, gamesScheduleRoundData, gamesScheduleRoundErrors, gamesScheduleRoundResponses, gamesUpdateGameScheduleData, gamesUpdateGameScheduleErrors, gamesUpdateGameScheduleResponses, groupsAddSlotsData, groupsAddSlotsErrors, groupsAddSlotsResponses, groupsDeleteGroupData, groupsDeleteGroupErrors, groupsDeleteGroupResponses, groupsDeleteSlotData, groupsDeleteSlotErrors, groupsDeleteSlotResponses, groupsReadGroupData, groupsReadGroupErrors, groupsReadGroupResponses, groupsReorderSlotsData, groupsReorderSlotsErrors, groupsReorderSlotsResponses, groupsUpdateGroupData, groupsUpdateGroupErrors, groupsUpdateGroupResponses, invitationsAcceptInvitationData, invitationsAcceptInvitationErrors, invitationsAcceptInvitationResponses, invitationsReadInvitationData, invitationsReadInvitationErrors, invitationsReadInvitationResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, organizationsCreateOrganizationData, organizationsCreateOrganizationErrors, organizationsCreateOrganizationResponses, organizationsReadOrganizationsData, organizationsReadOrganizationsErrors, organizationsReadOrganizationsResponses, organizationsUpdateOrganizationPlatformData, organizationsUpdateOrganizationPlatformErrors, organizationsUpdateOrganizationPlatformResponses, orgsCreateInvitationData, orgsCreateInvitationErrors, orgsCreateInvitationResponses, orgsDeleteInvitationData, orgsDeleteInvitationErrors, orgsDeleteInvitationResponses, orgsDeleteMemberData, orgsDeleteMemberErrors, orgsDeleteMemberResponses, orgsReadInvitationsData, orgsReadInvitationsErrors, orgsReadInvitationsResponses, orgsReadMembersData, orgsReadMembersErrors, orgsReadMembersResponses, orgsReadOrganizationData, orgsReadOrganizationErrors, orgsReadOrganizationResponses, orgsUpdateOrganizationData, orgsUpdateOrganizationErrors, orgsUpdateOrganizationResponses, peopleCreateClaimInvitationData, peopleCreateClaimInvitationErrors, peopleCreateClaimInvitationResponses, peopleCreateConsentData, peopleCreateConsentErrors, peopleCreateConsentResponses, peopleCreateCorrectionData, peopleCreateCorrectionErrors, peopleCreateCorrectionResponses, peopleCreatePersonData, peopleCreatePersonErrors, peopleCreatePersonResponses, peopleDeleteConsentData, peopleDeleteConsentErrors, peopleDeleteConsentResponses, peopleDeletePersonData, peopleDeletePersonErrors, peopleDeletePersonResponses, peopleDeletePhotoData, peopleDeletePhotoErrors, peopleDeletePhotoResponses, peopleReadPeopleData, peopleReadPeopleErrors, peopleReadPeopleResponses, peopleReadPersonData, peopleReadPersonErrors, peopleReadPersonResponses, peopleUpdatePersonData, peopleUpdatePersonErrors, peopleUpdatePersonResponses, peopleUploadPhotoData, peopleUploadPhotoErrors, peopleUploadPhotoResponses, platformMergePeopleData, platformMergePeopleErrors, platformMergePeopleResponses, platformReadCorrectionsData, platformReadCorrectionsErrors, platformReadCorrectionsResponses, platformResolveCorrectionData, platformResolveCorrectionErrors, platformResolveCorrectionResponses, platformSearchPeopleData, platformSearchPeopleErrors, platformSearchPeopleResponses, platformUpdateIdentityData, platformUpdateIdentityErrors, platformUpdateIdentityResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, registrationsCreateRegistrationsData, registrationsCreateRegistrationsErrors, registrationsCreateRegistrationsResponses, registrationsDeleteRegistrationData, registrationsDeleteRegistrationErrors, registrationsDeleteRegistrationResponses, registrationsReadRegistrationData, registrationsReadRegistrationErrors, registrationsReadRegistrationResponses, registrationsReadRegistrationsData, registrationsReadRegistrationsErrors, registrationsReadRegistrationsResponses, rosterCreateRosterEntriesData, rosterCreateRosterEntriesErrors, rosterCreateRosterEntriesResponses, rosterCreateRosterNewPlayerData, rosterCreateRosterNewPlayerErrors, rosterCreateRosterNewPlayerResponses, rosterDeleteRosterEntryData, rosterDeleteRosterEntryErrors, rosterDeleteRosterEntryResponses, rosterLeaveRosterData, rosterLeaveRosterErrors, rosterLeaveRosterResponses, rosterReadRosterData, rosterReadRosterErrors, rosterReadRosterResponses, rosterReadTeamRostersData, rosterReadTeamRostersErrors, rosterReadTeamRostersResponses, rosterUpdateRosterEntryData, rosterUpdateRosterEntryErrors, rosterUpdateRosterEntryResponses, seasonsCreateSeasonData, seasonsCreateSeasonErrors, seasonsCreateSeasonResponses, seasonsDeleteSeasonData, seasonsDeleteSeasonErrors, seasonsDeleteSeasonResponses, seasonsReadSeasonData, seasonsReadSeasonErrors, seasonsReadSeasonResponses, seasonsReadSeasonsData, seasonsReadSeasonsErrors, seasonsReadSeasonsResponses, seasonsUpdateSeasonData, seasonsUpdateSeasonErrors, seasonsUpdateSeasonResponses, stagesCreateGroupData, stagesCreateGroupErrors, stagesCreateGroupResponses, stagesCreateStageData, stagesCreateStageErrors, stagesCreateStageResponses, stagesDeleteStageData, stagesDeleteStageErrors, stagesDeleteStageResponses, stagesReadStageData, stagesReadStageErrors, stagesReadStageResponses, stagesReadStagesData, stagesReadStagesErrors, stagesReadStagesResponses, stagesReorderStagesData, stagesReorderStagesErrors, stagesReorderStagesResponses, stagesUpdateStageData, stagesUpdateStageErrors, stagesUpdateStageResponses, teamsAddTeamDelegateData, teamsAddTeamDelegateErrors, teamsAddTeamDelegateResponses, teamsCreateTeamData, teamsCreateTeamErrors, teamsCreateTeamResponses, teamsDeleteTeamData, teamsDeleteTeamErrors, teamsDeleteTeamResponses, teamsReadTeamData, teamsReadTeamErrors, teamsReadTeamResponses, teamsReadTeamsData, teamsReadTeamsErrors, teamsReadTeamsResponses, teamsRemoveTeamDelegateData, teamsRemoveTeamDelegateErrors, teamsRemoveTeamDelegateResponses, teamsUpdateTeamData, teamsUpdateTeamErrors, teamsUpdateTeamResponses, tournamentsCreateTournamentData, tournamentsCreateTournamentErrors, tournamentsCreateTournamentResponses, tournamentsDeleteTournamentData, tournamentsDeleteTournamentErrors, tournamentsDeleteTournamentResponses, tournamentsReadTournamentData, tournamentsReadTournamentErrors, tournamentsReadTournamentResponses, tournamentsReadTournamentsData, tournamentsReadTournamentsErrors, tournamentsReadTournamentsResponses, tournamentsUpdateTournamentData, tournamentsUpdateTournamentErrors, tournamentsUpdateTournamentResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadMyOrganizationsData, usersReadMyOrganizationsResponses, usersReadMyPersonData, usersReadMyPersonResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersUpdateMyPersonData, usersUpdateMyPersonErrors, usersUpdateMyPersonResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsReadPublicSettingsData, utilsReadPublicSettingsResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, venuesCreateVenueData, venuesCreateVenueErrors, venuesCreateVenueResponses, venuesDeleteVenueData, venuesDeleteVenueErrors, venuesDeleteVenueResponses, venuesReadVenueData, venuesReadVenueErrors, venuesReadVenueResponses, venuesReadVenuesData, venuesReadVenuesErrors, venuesReadVenuesResponses, venuesUpdateVenueData, venuesUpdateVenueErrors, venuesUpdateVenueResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -951,6 +951,711 @@ export class VenuesService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+}
+
+export class TournamentsService {
+    /**
+     * Read Tournaments
+     */
+    public static readTournaments<ThrowOnError extends boolean = true>(options: Options<tournamentsReadTournamentsData, ThrowOnError>) {
+        return (options.client ?? client).get<tournamentsReadTournamentsResponses, tournamentsReadTournamentsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Tournament
+     */
+    public static createTournament<ThrowOnError extends boolean = true>(options: Options<tournamentsCreateTournamentData, ThrowOnError>) {
+        return (options.client ?? client).post<tournamentsCreateTournamentResponses, tournamentsCreateTournamentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Tournament
+     */
+    public static deleteTournament<ThrowOnError extends boolean = true>(options: Options<tournamentsDeleteTournamentData, ThrowOnError>) {
+        return (options.client ?? client).delete<tournamentsDeleteTournamentResponses, tournamentsDeleteTournamentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Tournament
+     */
+    public static readTournament<ThrowOnError extends boolean = true>(options: Options<tournamentsReadTournamentData, ThrowOnError>) {
+        return (options.client ?? client).get<tournamentsReadTournamentResponses, tournamentsReadTournamentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Tournament
+     */
+    public static updateTournament<ThrowOnError extends boolean = true>(options: Options<tournamentsUpdateTournamentData, ThrowOnError>) {
+        return (options.client ?? client).patch<tournamentsUpdateTournamentResponses, tournamentsUpdateTournamentErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class TeamsService {
+    /**
+     * Read Teams
+     *
+     * Con `mine=true`, solo los equipos que delega el usuario actual.
+     */
+    public static readTeams<ThrowOnError extends boolean = true>(options: Options<teamsReadTeamsData, ThrowOnError>) {
+        return (options.client ?? client).get<teamsReadTeamsResponses, teamsReadTeamsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Team
+     */
+    public static createTeam<ThrowOnError extends boolean = true>(options: Options<teamsCreateTeamData, ThrowOnError>) {
+        return (options.client ?? client).post<teamsCreateTeamResponses, teamsCreateTeamErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Team
+     */
+    public static deleteTeam<ThrowOnError extends boolean = true>(options: Options<teamsDeleteTeamData, ThrowOnError>) {
+        return (options.client ?? client).delete<teamsDeleteTeamResponses, teamsDeleteTeamErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams/{team_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Team
+     */
+    public static readTeam<ThrowOnError extends boolean = true>(options: Options<teamsReadTeamData, ThrowOnError>) {
+        return (options.client ?? client).get<teamsReadTeamResponses, teamsReadTeamErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams/{team_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Team
+     */
+    public static updateTeam<ThrowOnError extends boolean = true>(options: Options<teamsUpdateTeamData, ThrowOnError>) {
+        return (options.client ?? client).patch<teamsUpdateTeamResponses, teamsUpdateTeamErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams/{team_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Add Team Delegate
+     */
+    public static addTeamDelegate<ThrowOnError extends boolean = true>(options: Options<teamsAddTeamDelegateData, ThrowOnError>) {
+        return (options.client ?? client).post<teamsAddTeamDelegateResponses, teamsAddTeamDelegateErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams/{team_id}/delegates',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Remove Team Delegate
+     */
+    public static removeTeamDelegate<ThrowOnError extends boolean = true>(options: Options<teamsRemoveTeamDelegateData, ThrowOnError>) {
+        return (options.client ?? client).delete<teamsRemoveTeamDelegateResponses, teamsRemoveTeamDelegateErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams/{team_id}/delegates/{user_id}',
+            ...options
+        });
+    }
+}
+
+export class RegistrationsService {
+    /**
+     * Read Registrations
+     */
+    public static readRegistrations<ThrowOnError extends boolean = true>(options: Options<registrationsReadRegistrationsData, ThrowOnError>) {
+        return (options.client ?? client).get<registrationsReadRegistrationsResponses, registrationsReadRegistrationsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Registrations
+     *
+     * Inscribe uno o varios equipos. Devuelve las inscripciones nuevas.
+     */
+    public static createRegistrations<ThrowOnError extends boolean = true>(options: Options<registrationsCreateRegistrationsData, ThrowOnError>) {
+        return (options.client ?? client).post<registrationsCreateRegistrationsResponses, registrationsCreateRegistrationsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Registration
+     */
+    public static deleteRegistration<ThrowOnError extends boolean = true>(options: Options<registrationsDeleteRegistrationData, ThrowOnError>) {
+        return (options.client ?? client).delete<registrationsDeleteRegistrationResponses, registrationsDeleteRegistrationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Registration
+     */
+    public static readRegistration<ThrowOnError extends boolean = true>(options: Options<registrationsReadRegistrationData, ThrowOnError>) {
+        return (options.client ?? client).get<registrationsReadRegistrationResponses, registrationsReadRegistrationErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}',
+            ...options
+        });
+    }
+}
+
+export class RosterService {
+    /**
+     * Read Roster
+     *
+     * Los jugadores activos del plantel. Con `include_inactive=true`, también los de
+     * baja (después de los activos).
+     */
+    public static readRoster<ThrowOnError extends boolean = true>(options: Options<rosterReadRosterData, ThrowOnError>) {
+        return (options.client ?? client).get<rosterReadRosterResponses, rosterReadRosterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Roster Entries
+     *
+     * Da de alta uno o varios jugadores de la organización. Devuelve las entradas
+     * nuevas.
+     */
+    public static createRosterEntries<ThrowOnError extends boolean = true>(options: Options<rosterCreateRosterEntriesData, ThrowOnError>) {
+        return (options.client ?? client).post<rosterCreateRosterEntriesResponses, rosterCreateRosterEntriesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Create Roster New Player
+     *
+     * Carga a una persona como jugador de la organización y la da de alta en el
+     * plantel. Si su documento ya está en la plataforma, se vincula a esa persona y se
+     * conserva su identidad.
+     */
+    public static createRosterNewPlayer<ThrowOnError extends boolean = true>(options: Options<rosterCreateRosterNewPlayerData, ThrowOnError>) {
+        return (options.client ?? client).post<rosterCreateRosterNewPlayerResponses, rosterCreateRosterNewPlayerErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/new-player',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Roster Entry
+     *
+     * Borra una entrada cargada por error. Para un jugador que se fue, dalo de baja.
+     */
+    public static deleteRosterEntry<ThrowOnError extends boolean = true>(options: Options<rosterDeleteRosterEntryData, ThrowOnError>) {
+        return (options.client ?? client).delete<rosterDeleteRosterEntryResponses, rosterDeleteRosterEntryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Roster Entry
+     */
+    public static updateRosterEntry<ThrowOnError extends boolean = true>(options: Options<rosterUpdateRosterEntryData, ThrowOnError>) {
+        return (options.client ?? client).patch<rosterUpdateRosterEntryResponses, rosterUpdateRosterEntryErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Leave Roster
+     *
+     * Da de baja al jugador (por defecto, hoy). Su paso por el plantel queda en el
+     * historial.
+     */
+    public static leaveRoster<ThrowOnError extends boolean = true>(options: Options<rosterLeaveRosterData, ThrowOnError>) {
+        return (options.client ?? client).post<rosterLeaveRosterResponses, rosterLeaveRosterErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster/{entry_id}/leave',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Team Rosters
+     *
+     * Los planteles del equipo: uno por torneo en el que está inscripto.
+     */
+    public static readTeamRosters<ThrowOnError extends boolean = true>(options: Options<rosterReadTeamRostersData, ThrowOnError>) {
+        return (options.client ?? client).get<rosterReadTeamRostersResponses, rosterReadTeamRostersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/teams/{team_id}/rosters',
+            ...options
+        });
+    }
+}
+
+export class StagesService {
+    /**
+     * Read Stages
+     *
+     * Las fases del torneo en orden, con sus cuadros y los cupos de cada uno.
+     */
+    public static readStages<ThrowOnError extends boolean = true>(options: Options<stagesReadStagesData, ThrowOnError>) {
+        return (options.client ?? client).get<stagesReadStagesResponses, stagesReadStagesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Stage
+     *
+     * Suma una fase al final del torneo.
+     */
+    public static createStage<ThrowOnError extends boolean = true>(options: Options<stagesCreateStageData, ThrowOnError>) {
+        return (options.client ?? client).post<stagesCreateStageResponses, stagesCreateStageErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Reorder Stages
+     *
+     * Reordena las fases: hay que mandarlas todas, en el orden nuevo.
+     */
+    public static reorderStages<ThrowOnError extends boolean = true>(options: Options<stagesReorderStagesData, ThrowOnError>) {
+        return (options.client ?? client).put<stagesReorderStagesResponses, stagesReorderStagesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages/order',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Stage
+     *
+     * Borra la fase con sus cuadros, sus cupos y lo generado de cada cuadro.
+     */
+    public static deleteStage<ThrowOnError extends boolean = true>(options: Options<stagesDeleteStageData, ThrowOnError>) {
+        return (options.client ?? client).delete<stagesDeleteStageResponses, stagesDeleteStageErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages/{stage_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Stage
+     */
+    public static readStage<ThrowOnError extends boolean = true>(options: Options<stagesReadStageData, ThrowOnError>) {
+        return (options.client ?? client).get<stagesReadStageResponses, stagesReadStageErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages/{stage_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Stage
+     */
+    public static updateStage<ThrowOnError extends boolean = true>(options: Options<stagesUpdateStageData, ThrowOnError>) {
+        return (options.client ?? client).patch<stagesUpdateStageResponses, stagesUpdateStageErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages/{stage_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Create Group
+     *
+     * Crea un cuadro en la fase. Con `slots`, nace con esos cupos: por ejemplo, todos
+     * los inscriptos (en el orden en que se mandan) o las posiciones 1 a 4 de otro cuadro.
+     */
+    public static createGroup<ThrowOnError extends boolean = true>(options: Options<stagesCreateGroupData, ThrowOnError>) {
+        return (options.client ?? client).post<stagesCreateGroupResponses, stagesCreateGroupErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stages/{stage_id}/groups',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class GroupsService {
+    /**
+     * Delete Group
+     *
+     * Borra el cuadro con sus cupos, sus rondas, sus cruces y sus partidos.
+     */
+    public static deleteGroup<ThrowOnError extends boolean = true>(options: Options<groupsDeleteGroupData, ThrowOnError>) {
+        return (options.client ?? client).delete<groupsDeleteGroupResponses, groupsDeleteGroupErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Group
+     */
+    public static readGroup<ThrowOnError extends boolean = true>(options: Options<groupsReadGroupData, ThrowOnError>) {
+        return (options.client ?? client).get<groupsReadGroupResponses, groupsReadGroupErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Group
+     *
+     * El nombre se cambia siempre; el formato y sus opciones, solo sin fixture.
+     */
+    public static updateGroup<ThrowOnError extends boolean = true>(options: Options<groupsUpdateGroupData, ThrowOnError>) {
+        return (options.client ?? client).patch<groupsUpdateGroupResponses, groupsUpdateGroupErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Add Slots
+     *
+     * Suma cupos al final del cuadro: equipos inscriptos o un rango de posiciones de un
+     * cuadro de una fase anterior.
+     */
+    public static addSlots<ThrowOnError extends boolean = true>(options: Options<groupsAddSlotsData, ThrowOnError>) {
+        return (options.client ?? client).post<groupsAddSlotsResponses, groupsAddSlotsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/slots',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Reorder Slots
+     *
+     * Reordena los cupos: hay que mandarlos todos; el primero pasa a ser el cupo 1.
+     */
+    public static reorderSlots<ThrowOnError extends boolean = true>(options: Options<groupsReorderSlotsData, ThrowOnError>) {
+        return (options.client ?? client).put<groupsReorderSlotsResponses, groupsReorderSlotsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/slots/order',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Slot
+     *
+     * Saca el cupo del cuadro; los que siguen suben un lugar.
+     */
+    public static deleteSlot<ThrowOnError extends boolean = true>(options: Options<groupsDeleteSlotData, ThrowOnError>) {
+        return (options.client ?? client).delete<groupsDeleteSlotResponses, groupsDeleteSlotErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/slots/{slot_id}',
+            ...options
+        });
+    }
+}
+
+export class FixturesService {
+    /**
+     * Delete Fixture
+     *
+     * Borra todo lo generado del cuadro, para poder cambiar su estructura o regenerarlo.
+     */
+    public static deleteFixture<ThrowOnError extends boolean = true>(options: Options<fixturesDeleteFixtureData, ThrowOnError>) {
+        return (options.client ?? client).delete<fixturesDeleteFixtureResponses, fixturesDeleteFixtureErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Fixture
+     *
+     * Las rondas del cuadro con sus cruces y partidos, la etiqueta de cada lado y la
+     * programación de cada partido, con sus avisos. Vacío si todavía no se generó.
+     */
+    public static readFixture<ThrowOnError extends boolean = true>(options: Options<fixturesReadFixtureData, ThrowOnError>) {
+        return (options.client ?? client).get<fixturesReadFixtureResponses, fixturesReadFixtureErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture',
+            ...options
+        });
+    }
+    
+    /**
+     * Generate Knockout Fixture
+     *
+     * Arma la llave del cuadro de eliminación con sus cupos en orden de siembra: una
+     * ronda por cada una de la llave, sus cruces y los partidos de cada serie.
+     *
+     * Si ya tiene fixture, hace falta `regenerate=true`; y si algún partido ya tiene fecha,
+     * sede, árbitros o planillero, además `discard_assignments=true` (se pierden).
+     */
+    public static generateKnockoutFixture<ThrowOnError extends boolean = true>(options: Options<fixturesGenerateKnockoutFixtureData, ThrowOnError>) {
+        return (options.client ?? client).post<fixturesGenerateKnockoutFixtureResponses, fixturesGenerateKnockoutFixtureErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/knockout',
+            ...options
+        });
+    }
+    
+    /**
+     * Generate Round Robin Fixture
+     *
+     * Arma las fechas y los partidos de un cuadro todos contra todos, con sus cupos en
+     * orden. Si ya tiene fixture, hace falta `regenerate=true`, y si algún partido ya tiene
+     * fecha, sede, árbitros o planillero, además `discard_assignments=true`.
+     */
+    public static generateRoundRobinFixture<ThrowOnError extends boolean = true>(options: Options<fixturesGenerateRoundRobinFixtureData, ThrowOnError>) {
+        return (options.client ?? client).post<fixturesGenerateRoundRobinFixtureResponses, fixturesGenerateRoundRobinFixtureErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/fixture/round-robin',
+            ...options
+        });
+    }
+}
+
+export class GamesService {
+    /**
+     * Read Tournament Games
+     *
+     * Los partidos de todos los cuadros del torneo por día y hora (los que no tienen,
+     * al final). Los días van en la hora de Argentina; con un rango, solo los partidos con
+     * día dentro del rango (ambos incluidos).
+     */
+    public static readTournamentGames<ThrowOnError extends boolean = true>(options: Options<gamesReadTournamentGamesData, ThrowOnError>) {
+        return (options.client ?? client).get<gamesReadTournamentGamesResponses, gamesReadTournamentGamesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Game
+     */
+    public static readGame<ThrowOnError extends boolean = true>(options: Options<gamesReadGameData, ThrowOnError>) {
+        return (options.client ?? client).get<gamesReadGameResponses, gamesReadGameErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Game Schedule
+     *
+     * Programa el partido: día y hora (sin zona, hora de Argentina), sede, planillero y
+     * árbitros. Solo cambia lo que se manda; null lo borra. Devuelve el partido con los
+     * avisos de superposición, que no bloquean.
+     */
+    public static updateGameSchedule<ThrowOnError extends boolean = true>(options: Options<gamesUpdateGameScheduleData, ThrowOnError>) {
+        return (options.client ?? client).patch<gamesUpdateGameScheduleResponses, gamesUpdateGameScheduleErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Schedule Round
+     *
+     * Programa una fecha o ronda entera: sus partidos el mismo día, en el orden en que
+     * se muestran, cada uno `interval_minutes` después del anterior (y en la misma sede,
+     * si se elige). Devuelve el fixture del cuadro con los avisos.
+     */
+    public static scheduleRound<ThrowOnError extends boolean = true>(options: Options<gamesScheduleRoundData, ThrowOnError>) {
+        return (options.client ?? client).post<gamesScheduleRoundResponses, gamesScheduleRoundErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/rounds/{round_id}/schedule',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read My Games
+     *
+     * Los partidos de la organización en los que el usuario actual es planillero o
+     * árbitro (por la persona que reclamó), por día y hora.
+     */
+    public static readMyGames<ThrowOnError extends boolean = true>(options: Options<gamesReadMyGamesData, ThrowOnError>) {
+        return (options.client ?? client).get<gamesReadMyGamesResponses, gamesReadMyGamesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/orgs/{org_slug}/games/mine',
+            ...options
         });
     }
 }

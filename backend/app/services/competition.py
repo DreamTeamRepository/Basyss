@@ -5,6 +5,7 @@ Reglas que sostiene este módulo:
   existe (404).
 - El nombre es único dentro de la organización, sin distinguir mayúsculas ni espacios de
   más ("2027" y " 2027 " son la misma temporada).
+- No se borra una temporada ni una categoría que tenga torneos (409).
 """
 
 import uuid
@@ -21,6 +22,7 @@ from app.models import (
     Season,
     SeasonCreate,
     SeasonUpdate,
+    Tournament,
 )
 from app.models.competition import check_ages, check_dates
 
@@ -66,6 +68,10 @@ def _changes(data: SeasonUpdate | CategoryUpdate) -> dict[str, Any]:
         if changes.get(required, ...) is None:
             del changes[required]
     return changes
+
+
+def _tournaments(count: int) -> str:
+    return "1 torneo" if count == 1 else f"{count} torneos"
 
 
 def _save[Named: (Season, Category)](session: Session, item: Named) -> Named:
@@ -140,9 +146,14 @@ def update_season(
 def delete_season(
     session: Session, organization: Organization, season_id: uuid.UUID
 ) -> None:
-    # TODO(E3.2): cuando exista el torneo, no se borra una temporada que tenga torneos
-    # (ConflictError, como pide #31).
     season = get_season(session, organization, season_id)
+    count = session.exec(
+        select(func.count()).where(Tournament.season_id == season.id)
+    ).one()
+    if count:
+        raise ConflictError(
+            f"No se puede borrar la temporada {season.name}: tiene {_tournaments(count)}"
+        )
     session.delete(season)
     session.commit()
 
@@ -213,8 +224,13 @@ def update_category(
 def delete_category(
     session: Session, organization: Organization, category_id: uuid.UUID
 ) -> None:
-    # TODO(E3.2): cuando exista el torneo, no se borra una categoría que tenga torneos
-    # (ConflictError, como pide #31).
     category = get_category(session, organization, category_id)
+    count = session.exec(
+        select(func.count()).where(Tournament.category_id == category.id)
+    ).one()
+    if count:
+        raise ConflictError(
+            f"No se puede borrar la categoría {category.name}: tiene {_tournaments(count)}"
+        )
     session.delete(category)
     session.commit()

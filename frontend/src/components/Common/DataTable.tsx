@@ -44,6 +44,8 @@ export type DataTableFeatures = typeof dataTableFeatures
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[]
   data: TData[]
+  /** Filas por página al empezar (10 si no se indica). */
+  pageSize?: number
 }
 
 type DataCell<TData extends RowData> = Cell<DataTableFeatures, TData, unknown>
@@ -124,12 +126,14 @@ function StackedRows<TData extends RowData>({
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  pageSize = 10,
 }: DataTableProps<TData>) {
   const isMobile = useIsMobile()
   const table = useTable({
     features: dataTableFeatures,
     data,
     columns,
+    initialState: { pagination: { pageIndex: 0, pageSize } },
   })
 
   return (

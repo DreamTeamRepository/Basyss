@@ -1,0 +1,171 @@
+# Etapa 3 · Contrato de diseño
+
+Acuerdo de nombres y relaciones para que las tareas de la etapa 3 (#30), hechas en paralelo, encajen. Complementa el
+ADR 0008 y `GLOSSARY.md`. Si una tarea necesita apartarse, lo dice en su PR y actualiza este archivo.
+
+## Integración
+
+- Rama de integración `etapa-3`. Cada tarea: rama `eN.M-nombre` desde `etapa-3` y PR **a `etapa-3`** (no a main).
+- La migración de cada tarea sale de la cabeza de `etapa-3` al momento de empezar. Si dos ramas paralelas chocan, se
+  re-encadena al integrar (una sola cabeza).
+- El cliente del frontend y `routeTree.gen.ts` se regeneran, nunca se resuelven a mano.
+
+## Modelos (código en inglés, ver la tabla de `AGENTS.md`)
+
+Todo cuelga de una organización y se busca siempre dentro de la del contexto (ADR 0003).
+
+| Modelo | Qué es | Campos clave |
+| --- | --- | --- |
+| `Tournament` | Torneo | `organization_id`, `season_id`, `category_id`, `name`; único por (organización, temporada, categoría, nombre). `ruleset`: JSON con **solo** lo que difiere de FIBA |
+| `Ruleset` | Reglamento efectivo (no es tabla) | Pydantic con los valores FIBA por defecto; `effective_ruleset(overrides)` en un módulo de dominio puro |
+| `Team` | Equipo de la organización | `name` (único por organización), `short_name` (sigla, hasta 6) |
+| `TeamDelegate` | Usuario delegado de un equipo | `team_id`, `user_id` (usuario con membresía `delegate` en la organización) |
+| `Registration` | Inscripción de un equipo en un torneo | `tournament_id`, `team_id`; único por (torneo, equipo) |
+| `RosterEntry` | Jugador en el plantel de una inscripción | `registration_id`, `org_person_id` (persona con rol jugador), `joined_on`, `left_on` (nullable), `jersey_number` (opcional) |
+| `Stage` | Fase de un torneo | `tournament_id`, `name`, `order` |
+| `Group` | Cuadro de una fase | `stage_id`, `name`, `format` (`round_robin` · `knockout`), `legs` (1 o 2, todos contra todos), `best_of` (1, 3, 5…, eliminación), `reseeding` (`fixed` · `best_vs_worst`), `third_place` (bool) |
+| `GroupSlot` | Cupo de un cuadro | `group_id`, `seed` (1..n), y **o bien** `registration_id` (equipo conocido) **o bien** `source_group_id` + `source_position` ("posición N del cuadro X", se resuelve en la etapa 4) |
+| `Round` | Fecha (todos contra todos) o ronda (eliminación) | `group_id`, `number`, `name` ("Fecha 3", "Semifinal", "Final", "Tercer puesto") |
+| `Matchup` | Cruce de eliminación | `group_id`, `round_id`, `number` (el de `MatchupSpec`), `best_of`, lados `home`/`away`: cada uno es un cupo (`*_slot_id`), el ganador/perdedor de otro cruce (`*_from_matchup_id` + `*_from_result`: `winner` · `loser`) o **ninguno** (rondas intermedias con reacomodo `best_vs_worst`: se completan al avanzar, en la etapa 4) |
+| `Game` | Partido | `organization_id`, `group_id`, `round_id`, `matchup_id` (nullable; en eliminación), `home_slot_id`/`away_slot_id` (todos contra todos; en eliminación salen del cruce), `game_number` (dentro de la serie), `status` (`scheduled` por ahora), `scheduled_at` (nullable), `venue_id` (nullable), `scorekeeper_user_id` (nullable) |
+| `GameReferee` | Árbitro de un partido | `game_id`, `org_person_id` (persona con rol árbitro) |
+
+- La **fecha libre** no es un partido: es el cupo que no juega en una fecha (se calcula y se muestra).
+- Los nombres que se muestran de un cupo sin equipo: "1° de Fase regular" (posición + nombre del cuadro de origen).
+- El **planillero** es un usuario con membresía `scorekeeper`; los **árbitros** son personas con rol árbitro.
+
+## Dominio puro (sin base ni HTTP)
+
+Paquete `app/domain/` con funciones puras y tests unitarios propios:
+
+- `ruleset.py`: valores FIBA y `effective_ruleset`. Reglas (nombre en el código, FIBA, rango): `period_count` 4 (1–8),
+  `period_minutes` 10 (1–20), `overtime_minutes` 5 (1–10), `personal_foul_limit` 5 (1–10), `team_foul_limit` 4 (1–10,
+  faltas de equipo por cuarto antes del bonus), `timeouts_first_half` 2, `timeouts_second_half` 3 (0–10),
+  `timeouts_per_overtime` 1 (0–5), `points_win` 2, `points_loss` 1, `points_forfeit` 0 (0–10; ganado > perdido ≥ W.O.),
+  `lineup_max_players` 12 (1–30; el tope del plantel se valida en la etapa 6) y `leaders_min_games_percent` 50 (0–100).
+  El mínimo para los líderes es un **porcentaje de los partidos de su equipo** y no una cantidad fija, para que sirva
+  igual en un torneo de 6 fechas que en uno de 20; FIBA no lo fija, el 50 % es el valor de BasquetApp.
+  `apply_overrides(actuales, cambios)` edita: una regla en null o con el valor FIBA deja de ser un cambio.
+- `round_robin.py` (hecho, #97): `round_robin(n, legs=1) -> list[RoundSpec]` con `number`, `leg`, `name` ("Fecha N"),
+  `games` (`Pairing(home, away)`, índices 0..n-1 = `seed - 1`) y `bye`. La segunda rueda invierte la localía.
+- `knockout.py` (hecho, #97): `build_knockout(n, reseeding, third_place, best_of) -> KnockoutBracket` con `rounds`
+  (`number`, `name`, `matchups`), `bye_seeds`; cada `MatchupSpec` tiene `number`, `home`/`away` (`SeedSide(seed)`,
+  `FromMatchup(matchup, WINNER|LOSER)` o `None`), `best_of`, `max_games`, `wins_needed`. `reseed_next_round` para la
+  etapa 4. `Reseeding` y `MatchupResult` son `StrEnum` reutilizables por los modelos. Parámetros inválidos: `DomainError`.
+
+## Permisos
+
+- Leer: cualquier miembro de la organización.
+- Escribir: el administrador de la organización (y el de la plataforma). Excepción: el delegado de un equipo gestiona el
+  plantel de las inscripciones de **sus** equipos.
+
+## Servicios para reutilizar (E3.4)
+
+- `app/services/teams.py`: `get_team(session, organization, team_id)` (404 si no es de la organización),
+  `is_team_delegate(session, team, user)` y `delegated_team_ids(session, organization, user)`. Al quitarle a un usuario la
+  membresía de delegado, deja de ser delegado de sus equipos. `GET /orgs/{org_slug}/teams?mine=true` lista los equipos
+  que delega el usuario actual.
+- `app/services/registrations.py`: `get_registration(session, organization, registration_id, tournament_id=None)` (404
+  si no es de un torneo de la organización o, con `tournament_id`, de ese torneo) y `list_registrations`. La baja de una
+  inscripción tiene un `TODO(E3.5/E3.6)` para cuando tenga plantel o cupos. Borrar un torneo borra sus inscripciones
+  (`ondelete="CASCADE"`); un equipo inscripto no se borra (409).
+- `app/errors.py` suma `UnprocessableError` (422) para un dato válido que no se puede usar.
+
+## Servicios para reutilizar (E3.5)
+
+- `app/services/rosters.py`: `list_roster(session, registration, include_inactive=False)`, `can_manage_roster`
+  (administrador, o delegado del equipo de la inscripción), `team_rosters` (los planteles de un equipo, uno por torneo).
+  Un jugador está activo mientras no tiene `left_on`; cada paso por un plantel va de `joined_on` a `left_on` (sin
+  incluir), y `app/domain/roster.py` valida que no se pisen dentro del torneo. La alineación (etapa 6) toma los activos.
+- API: `/orgs/{org_slug}/tournaments/{tournament_id}/registrations/{registration_id}/roster` (`include_inactive`,
+  `POST` uno o varios, `POST /new-player`, `PATCH /{entry_id}`, `POST /{entry_id}/leave`, `DELETE /{entry_id}` solo
+  administrador) y `/orgs/{org_slug}/teams/{team_id}/rosters`.
+- La baja de una inscripción borra su plantel (`ondelete="CASCADE"`). No se quita de la organización a una persona que
+  está en algún plantel (409), y la fusión de personas mueve sus planteles.
+
+## Pantallas (administración, estilo de `frontend/DESIGN.md`)
+
+- Riel: "Torneos" (después de Personas). Temporadas, Categorías y Sedes siguen como están. "Equipos" después de Torneos.
+- `/$orgSlug/torneos`: lista; `/$orgSlug/torneos/$tournamentId`: detalle con pestañas **Reglamento · Equipos · Formato ·
+  Fixture**. Cada pestaña es una ruta hija con su archivo (`routes/_layout/$orgSlug/torneos/$tournamentId/equipos.tsx`,
+  `formato.tsx`, `fixture.tsx`, hoy con un "Próximamente"): cada tarea reemplaza el suyo sin tocar los de las otras. El
+  encabezado y la barra de pestañas están en `$tournamentId.tsx` y `components/Tournaments/TournamentTabs.tsx`; el
+  detalle del torneo sale de `tournamentQueryOptions` (`components/Tournaments/queries.ts`), ya cargado por la ficha.
+- `/$orgSlug/equipos`: equipos de la organización y sus delegados.
+
+## Formato y fixture (E3.6)
+
+- Tablas: `stage`, `stage_group` (`group` es palabra reservada de SQL), `group_slot`, `round`, `matchup`, `game` y
+  `game_referee`. Las claves de cupos, cruces, inscripciones y cuadros de origen van en cascada para poder borrar un
+  cuadro, una fase o el torneo de una vez; los servicios frenan antes con un 409 lo que no se puede borrar suelto.
+- `app/services/stages.py`: `get_stage`, `get_group` (404 si no es del torneo), `load_format(session, tournament)`
+  (todo el formato en cuatro consultas, con `slot_label`, `slot_labels(group)` y `source_name`) y las validaciones de
+  cupos. Además de lo del contrato: un equipo juega un solo cuadro por fase (los cuadros de una fase van en paralelo).
+- `app/services/fixtures.py`: `has_fixture` / `ensure_no_fixture` (409: un cuadro con rondas o partidos no cambia su
+  estructura), `fixture_public(session, group, slot_labels)` y `delete_fixture`. El armado de cada formato va en su
+  propio módulo (E3.7 y E3.8), y sus rutas, junto a `GET`/`DELETE .../groups/{id}/fixture` (`api/routes/fixtures.py`).
+- API: `/orgs/{org_slug}/tournaments/{tournament_id}/stages` (`PUT /order` reordena), `.../stages/{id}/groups`
+  (crea un cuadro, con `slots` opcional: `registration_ids` en orden, o `source_group_id` + `from_position` +
+  `to_position`), `.../groups/{id}` y `.../groups/{id}/slots` (`POST` suma al final, `PUT /order`, `DELETE /{slot}`).
+- Pantallas: la pestaña Formato está en `components/Formats/`; la de Fixture, en `components/Fixtures/`, muestra un
+  cuadro por vez y monta `RoundRobinFixture.tsx` (E3.7) o `KnockoutFixture.tsx` (E3.8) con `FixtureViewProps`
+  (`types.ts`). Las consultas cuelgan de `stagesKey` (`components/Formats/queries.ts`): invalidarla refresca el
+  formato y los fixtures.
+
+## Llaves de eliminación (E3.8)
+
+- `app/services/knockout_fixture.py`: `generate` arma la llave con `build_knockout` y los cupos en orden de `seed`
+  (una `Round` por ronda, un `Matchup` por cruce y los `Game` 1..`best_of` de cada serie, programados y sin asignar) y
+  `fixture_public` completa la lectura de un cuadro de eliminación (el `GET .../fixture` la usa según el formato).
+- API: `POST .../groups/{id}/fixture/knockout` (administrador). 409 si el cuadro no es de eliminación, tiene menos de
+  2 cupos (4 con tercer puesto) o ya tiene fixture. `?regenerate=true` la vuelve a armar en la misma transacción; si
+  algún partido tiene fecha, sede, árbitros o planillero, además `discard_assignments=true`.
+- Lectura (campos con valor por defecto): `GamePublic.if_needed` (partidos de la serie posteriores a las victorias
+  necesarias) y `RoundPublic.byes` (cupos que no juegan esa ronda: en eliminación, los que pasan directo la primera).
+- Localía en una serie (`top_side_hosts`, provisoria): alternada, con el lado de arriba del cruce de local en los
+  partidos impares. En la lectura, los partidos pares invierten los lados del cruce.
+## Fixture todos contra todos (E3.7)
+
+- `app/services/round_robin_fixture.py` y `api/routes/round_robin_fixtures.py`:
+  `POST .../groups/{id}/fixture/round-robin` (administrador) arma las fechas ("Fecha N") y los partidos entre cupos
+  (en orden de `seed`) con `round_robin(n, legs)`. 409 si el cuadro no es todos contra todos, si tiene menos de 2 cupos
+  o si ya tiene fixture sin `?regenerate=true`. Regenerar exige que todos los partidos sigan programados, y si alguno
+  tiene fecha, sede, árbitros o planillero, además `&discard_assignments=true`.
+- `RoundPublic.byes`: los cupos con fecha libre de cada fecha (todos contra todos; en eliminación, vacío). Se calculan
+  al leer en `fixture_public`.
+
+## Programación de partidos (E3.9)
+
+- Dominio puro `app/domain/scheduling.py`: la hora de la organización es la de Argentina (UTC−3 fijo, sin horario de
+  verano; se guarda en UTC y se muestra en esa hora: `scheduled_at` sin zona se toma como hora de Argentina),
+  `staggered_times` (el atajo de una fecha) y `find_conflicts` (avisos). **Duración estimada de un partido**:
+  `cuartos × minutos de cada cuarto + 45` (`GAME_MARGIN_MINUTES`: entretiempo, minutos pedidos, reloj detenido y cambio
+  de cancha), con el reglamento efectivo de su torneo; con FIBA da 85 minutos, así entran partidos cada hora y media.
+  Dos partidos se pisan si uno empieza antes de que termine el otro.
+- Avisos (`GamePublic.warnings`, no bloquean): la misma sede, un árbitro o un planillero en dos partidos que se pisan, y
+  un equipo con dos partidos el mismo día (de Argentina). Se calculan al leer contra todos los partidos con día de la
+  organización (de todos sus torneos), y los dos partidos reciben el aviso.
+- `app/services/schedule.py` y `api/routes/games.py`:
+  - `PATCH .../tournaments/{id}/games/{game_id}` (administrador): `scheduled_at`, `venue_id` (sede de la organización),
+    `scorekeeper_user_id` (usuario con membresía `scorekeeper`) y `referee_ids` (`person_id` de personas con rol árbitro;
+    hasta `MAX_REFEREES` = 3, sin repetir). Solo cambia lo que se manda; null (o `[]`) lo borra. Lo que no es de la
+    organización: 422. Un partido de otra organización o de otro torneo: 404. Un partido finalizado o cerrado: 409.
+  - `POST .../groups/{id}/rounds/{round_id}/schedule` (administrador): la fecha o ronda entera el mismo `day`, desde
+    `start_time`, cada `interval_minutes` (0 a 720), en el orden en que se muestran, y en `venue_id` si se manda (sin
+    sede, cada partido conserva la suya). No toca árbitros ni planillero.
+  - `GET .../tournaments/{id}/games` (`date_from`, `date_to` en días de Argentina, ambos incluidos; `group_id`): los
+    partidos de todos los cuadros por día y hora, los que no tienen día al final (con un rango, solo los que tienen día).
+  - `GET /orgs/{slug}/games/mine`: los partidos donde el usuario es planillero o árbitro (por la persona que reclamó),
+    con `my_roles`.
+  - `GamePublic` suma `venue_name`, `scorekeeper_name`, `referees` (`person_id` + nombre) y `warnings`;
+    `referee_ids` son `person_id` (como en el resto de la API). El fixture (`GET` y los `POST` que lo arman) los trae.
+- Lo que no se borra con partidos asignados (409 con cuántos): una sede con partidos sin terminar; la membresía de
+  planillero de quien planillea partidos sin terminar; el rol árbitro de quien arbitra partidos sin terminar; y una
+  persona que arbitra (o arbitró) partidos no sale de la organización. Se eligió el 409 (y no quitar las asignaciones
+  en silencio) para que ningún partido próximo quede sin sede, árbitro o planillero sin que el administrador lo vea.
+  Los partidos terminados no frenan nada (al borrar la sede quedan sin sede). La fusión de personas mueve sus partidos.
+- Pantallas: la pestaña Fixture tiene "Por cuadro · Por día". Por cuadro, cada partido muestra su programación ("Sin
+  programar") y sus avisos, y el administrador la edita en un diálogo (`components/Games/GameScheduleDialog.tsx`);
+  cada fecha o ronda tiene "Programar fecha" (`RoundScheduleDialog.tsx`). Por día (`Fixtures/FixtureByDay.tsx`), los
+  partidos de todos los cuadros agrupados por día, con filtro de cuadro y de rango. En Inicio, "Tus partidos"
+  (`Games/MyGames.tsx`) para árbitros y planilleros, con sus propias superposiciones.
