@@ -235,7 +235,7 @@ test.describe("Como delegado", () => {
     // Ramiro Zubeldía ya juega en Tiro y Gimnasia.
     await post(
       `/orgs/${slug}/tournaments/${tournamentId}/registrations/${tygRegistrationId}/roster`,
-      { players: [{ person_id: people["Zubeldía"] }] },
+      { players: [{ person_id: people.Zubeldía }] },
     )
     await logInUser(page, delegateEmail, delegatePassword)
 
