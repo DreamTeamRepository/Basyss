@@ -1,5 +1,8 @@
 """Programación de partidos (E3.9): la ven todos los miembros y la gestiona el
-administrador. Cada árbitro o planillero ve sus partidos en `/games/mine`."""
+administrador. Cada árbitro o planillero ve sus partidos en `/games/mine`.
+
+Estados del partido (E4.1): el planillero asignado lo pone en juego y lo finaliza; el
+administrador además lo cierra y lo reabre, y ve las correcciones."""
 
 import uuid
 from datetime import date
@@ -10,11 +13,15 @@ from fastapi import APIRouter
 from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
 from app.models import (
     FixturePublic,
+    GameCorrectionsPublic,
     GamePublic,
     GameScheduleUpdate,
+    GameStatusUpdate,
+    OrgRole,
     RoundScheduleCreate,
     TournamentGamesPublic,
 )
+from app.services import game_status as status_service
 from app.services import schedule as service
 from app.services import stages as stages_service
 from app.services.tournaments import get_tournament
@@ -77,6 +84,41 @@ def update_game_schedule(
     )
     service.update_schedule(session, ctx.organization, game, data)
     return service.game_public(session, ctx.organization, tournament, game)
+
+
+@router.post("/games/{game_id}/status", response_model=GamePublic)
+def change_game_status(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: GameStatusUpdate,
+) -> Any:
+    """Cambia el estado del partido: programado → en juego → finalizado → cerrado. El
+    planillero asignado lo pone en juego y lo finaliza; el administrador también lo
+    finaliza directo, lo cierra y lo reabre (queda registrado). 409 si ese paso no
+    existe; 403 si no le toca a quien lo pide."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    status_service.change_status(session, game, ctx.user, actor, data.status)
+    return service.game_public(session, ctx.organization, tournament, game)
+
+
+@router.get("/games/{game_id}/corrections", response_model=GameCorrectionsPublic)
+def read_game_corrections(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Las correcciones hechas al partido cerrado, de la más nueva a la más vieja."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    corrections = status_service.list_corrections(session, game)
+    return GameCorrectionsPublic(data=corrections, count=len(corrections))
 
 
 @router.post(

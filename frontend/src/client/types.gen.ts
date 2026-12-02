@@ -309,6 +309,54 @@ export type FixturePublic = {
 };
 
 /**
+ * GameCorrectionPublic
+ */
+export type GameCorrectionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Before
+     */
+    before: unknown;
+    /**
+     * After
+     */
+    after: unknown;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * User Id
+     */
+    user_id: string | null;
+    /**
+     * User Name
+     */
+    user_name: string | null;
+};
+
+/**
+ * GameCorrectionsPublic
+ */
+export type GameCorrectionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<GameCorrectionPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * GamePublic
  */
 export type GamePublic = {
@@ -423,10 +471,15 @@ export type GameScheduleUpdate = {
 
 /**
  * GameStatus
- *
- * Los estados de un partido. Por ahora todos nacen programados (etapa 4: el resto).
  */
 export type GameStatus = 'scheduled' | 'live' | 'final' | 'closed';
+
+/**
+ * GameStatusUpdate
+ */
+export type GameStatusUpdate = {
+    status: GameStatus;
+};
 
 /**
  * GameWarning
@@ -6039,6 +6092,82 @@ export type gamesUpdateGameScheduleResponses = {
 };
 
 export type gamesUpdateGameScheduleResponse = gamesUpdateGameScheduleResponses[keyof gamesUpdateGameScheduleResponses];
+
+export type gamesChangeGameStatusData = {
+    body: GameStatusUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/status';
+};
+
+export type gamesChangeGameStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesChangeGameStatusError = gamesChangeGameStatusErrors[keyof gamesChangeGameStatusErrors];
+
+export type gamesChangeGameStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: GamePublic;
+};
+
+export type gamesChangeGameStatusResponse = gamesChangeGameStatusResponses[keyof gamesChangeGameStatusResponses];
+
+export type gamesReadGameCorrectionsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/corrections';
+};
+
+export type gamesReadGameCorrectionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReadGameCorrectionsError = gamesReadGameCorrectionsErrors[keyof gamesReadGameCorrectionsErrors];
+
+export type gamesReadGameCorrectionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameCorrectionsPublic;
+};
+
+export type gamesReadGameCorrectionsResponse = gamesReadGameCorrectionsResponses[keyof gamesReadGameCorrectionsResponses];
 
 export type gamesScheduleRoundData = {
     body: RoundScheduleCreate;

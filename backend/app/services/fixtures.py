@@ -14,7 +14,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Mapping
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from app.domain.knockout import MatchupResult
 from app.errors import ConflictError
@@ -23,6 +23,7 @@ from app.models import (
     Game,
     GamePublic,
     GameReferee,
+    GameStatus,
     Group,
     GroupFormat,
     Matchup,
@@ -198,10 +199,25 @@ def fixture_public(
     )
 
 
+def ensure_no_played_games(session: Session, group: Group, action: str) -> None:
+    """409 si algún partido del cuadro ya empezó o terminó: borrarlo o rearmarlo
+    perdería sus resultados. `action`: "borrar el fixture", "regenerar la llave"."""
+    played = session.exec(
+        select(func.count())
+        .select_from(Game)
+        .where(Game.group_id == group.id, Game.status != GameStatus.SCHEDULED)
+    ).one()
+    if played:
+        raise ConflictError(
+            f"No se puede {action} de {group.name}: tiene "
+            f"{'1 partido jugado' if played == 1 else f'{played} partidos jugados'}"
+        )
+
+
 def delete_fixture(session: Session, group: Group) -> None:
     """Borra todo lo generado del cuadro: rondas y, en cascada, cruces, partidos y
-    árbitros."""
-    # TODO(E4): no borrar el fixture de un cuadro con partidos jugados.
+    árbitros. No si tiene partidos jugados (409)."""
+    ensure_no_played_games(session, group, "borrar el fixture")
     # Las rondas se llevan en cascada (en la base) sus cruces y partidos.
     for round_ in session.exec(select(Round).where(Round.group_id == group.id)).all():
         session.delete(round_)
