@@ -3,7 +3,7 @@ segundo dispositivo sin la carga no carga; una jugada con un permiso viejo se ac
 se marca; la carga vence y se pasa."""
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -17,6 +17,20 @@ from tests.api.routes.test_lineups import Alineacion
 from tests.api.routes.test_plays import live, shot
 from tests.utils.liga import Liga
 from tests.utils.organization import Member, create_member
+
+
+def uuid7_at(at: datetime) -> uuid.UUID:
+    """Un UUIDv7 con la hora `at` (la del dispositivo al cargar la jugada)."""
+    ms = int(at.timestamp() * 1000)
+    rand = uuid.uuid4().int & ((1 << 74) - 1)
+    value = (
+        (ms << 80)
+        | (0x7 << 76)
+        | ((rand >> 62) << 64)
+        | (0b10 << 62)
+        | (rand & ((1 << 62) - 1))
+    )
+    return uuid.UUID(int=value)
 
 
 class Mesa:
@@ -45,9 +59,15 @@ class Mesa:
         )
 
     def play(
-        self, device: str | None, epoch: int | None, member: Member | None = None
+        self,
+        device: str | None,
+        epoch: int | None,
+        member: Member | None = None,
+        at: datetime | None = None,
     ) -> Any:
         body = {**shot(self.a, made=True), "device_id": device, "lease_epoch": epoch}
+        if at is not None:
+            body["id"] = str(uuid7_at(at))
         return self.a.liga.call(
             "post", self.url("plays"), body, member=member or self.scorekeeper
         )
@@ -77,9 +97,14 @@ def test_one_device_loads(m: Mesa) -> None:
     # El administrador le pasa la carga a la otra tablet.
     r = m.lease("tablet-b", member=m.a.liga.admin, take_over=True)
     assert r.status_code == 200 and r.json()["lease"]["epoch"] == 2
-    # La primera, sin enterarse, sigue cargando con su permiso viejo: entra y se marca.
-    r = m.play("tablet-a", 1)
+    # La primera, sin red, había cargado una jugada antes del traspaso: entra y se marca.
+    before = get_datetime_utc() - timedelta(minutes=1)
+    r = m.play("tablet-a", 1, at=before)
     assert r.status_code == 201 and r.json()["stale_lease"] is True
+    # Lo que carga después del traspaso (más allá del margen del reloj), con el permiso
+    # viejo, no entra (E8.5).
+    r = m.play("tablet-a", 1, at=get_datetime_utc() + timedelta(minutes=1))
+    assert r.status_code == 409 and "ya no tenía la carga" in r.json()["detail"]
     assert m.play("tablet-b", 2).json()["stale_lease"] is False
     # Con un número que nunca fue suyo, no.
     assert m.play("tablet-a", 2).status_code == 403

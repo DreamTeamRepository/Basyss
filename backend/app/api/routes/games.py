@@ -29,6 +29,8 @@ from app.models import (
     LeaseRequest,
     LineupUpdate,
     OrgRole,
+    PlayBatch,
+    PlayBatchPublic,
     PlayCreate,
     PlayPublic,
     PlaysPublic,
@@ -313,6 +315,24 @@ def rebuild_game_play_stats(
     result = plays_service.rebuild(session, ctx.organization, tournament, game)
     session.commit()
     return plays_service.play_stats_public(result)
+
+
+@router.post("/games/{game_id}/plays/batch", response_model=PlayBatchPublic)
+def create_game_plays_batch(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: PlayBatch,
+) -> Any:
+    """Un lote de jugadas de la cola de salida de la mesa (E8.3), idempotente: cada una
+    vuelve con su número de secuencia, si ya estaba o por qué no entró."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    return plays_service.create_batch(
+        session, ctx.organization, tournament, game, ctx.user, _actor(ctx, game), data
+    )
 
 
 @router.post(

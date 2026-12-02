@@ -1,0 +1,20 @@
+{
+  "name": "Basyss · Mesa",
+  "short_name": "Mesa",
+  "description": "La mesa del partido: cargar jugada por jugada, con o sin conexión.",
+  "start_url": "/mesa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#ffffff",
+  "theme_color": "#c2410c",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "/assets/images/basyss-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
