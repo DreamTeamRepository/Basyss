@@ -71,7 +71,7 @@ test("Cargar la alineación y la planilla de un equipo", async ({
   request,
 }) => {
   const { slug, tournamentId } = await createLeague(request)
-  await page.goto(`/${slug}/torneos/${tournamentId}/fixture`)
+  await page.goto(`/${slug}/admin/torneos/${tournamentId}/fixture`)
   const game = page
     .getByRole("list", { name: "Partidos de la Fecha 1" })
     .getByRole("listitem")
