@@ -1,5 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarClock, CalendarPlus, RefreshCw, Trash2 } from "lucide-react"
+import {
+  CalendarClock,
+  CalendarPlus,
+  RefreshCw,
+  Shuffle,
+  Trash2,
+} from "lucide-react"
 import { useState } from "react"
 
 import {
@@ -226,6 +232,7 @@ const RoundRobinFixture = ({
   canManage,
 }: FixtureViewProps) => {
   const [regenerating, setRegenerating] = useState(false)
+  const [drawing, setDrawing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -257,22 +264,35 @@ const RoundRobinFixture = ({
   const games = fixture.rounds.reduce((sum, r) => sum + r.games.length, 0)
 
   const generate = useMutation({
-    mutationFn: (regenerate: boolean) =>
+    mutationFn: ({
+      regenerate,
+      draw,
+    }: {
+      regenerate: boolean
+      draw: boolean
+    }) =>
       FixturesService.generateRoundRobinFixture({
         path,
         // Con partidos asignados, el diálogo ya avisó que se pierden.
-        query: regenerate
-          ? { regenerate: true, discard_assignments: assigned > 0 }
-          : undefined,
+        query: {
+          ...(regenerate && {
+            regenerate: true,
+            discard_assignments: assigned > 0,
+          }),
+          ...(draw && { draw: true }),
+        },
       }),
-    onSuccess: ({ data }, regenerate) => {
+    onSuccess: ({ data }, { regenerate, draw }) => {
       const total = data.rounds.reduce((sum, r) => sum + r.games.length, 0)
       showSuccessToast(
-        regenerate
-          ? `Regeneraste el fixture de ${group.name}`
-          : `Generaste el fixture de ${group.name}: ${roundsLabel(data.rounds.length)} y ${gamesLabel(total)}`,
+        draw
+          ? `Sorteaste el orden de ${group.name} y armaste su fixture`
+          : regenerate
+            ? `Regeneraste el fixture de ${group.name}`
+            : `Generaste el fixture de ${group.name}: ${roundsLabel(data.rounds.length)} y ${gamesLabel(total)}`,
       )
       setRegenerating(false)
+      setDrawing(false)
     },
     onError: handleError.bind(showErrorToast),
     onSettled: invalidate,
@@ -302,16 +322,30 @@ const RoundRobinFixture = ({
           pending
             ? " Los cupos que salen de otro cuadro se cruzan igual y se completan cuando ese cuadro termine."
             : ""
-        }`}
+        }${canManage ? " Sale del orden de los cupos en Formato, o de uno sorteado al azar." : ""}`}
       >
         {canManage && (
-          <LoadingButton
-            loading={generate.isPending}
-            onClick={() => generate.mutate(false)}
-          >
-            <CalendarPlus aria-hidden />
-            Generar fixture
-          </LoadingButton>
+          <div className="flex flex-wrap justify-center gap-2">
+            <LoadingButton
+              loading={generate.isPending && !generate.variables?.draw}
+              disabled={generate.isPending}
+              onClick={() =>
+                generate.mutate({ regenerate: false, draw: false })
+              }
+            >
+              <CalendarPlus aria-hidden />
+              Generar fixture
+            </LoadingButton>
+            <LoadingButton
+              variant="outline"
+              loading={generate.isPending && generate.variables?.draw}
+              disabled={generate.isPending}
+              onClick={() => generate.mutate({ regenerate: false, draw: true })}
+            >
+              <Shuffle aria-hidden />
+              Sortear el orden
+            </LoadingButton>
+          </div>
         )}
       </FixtureEmpty>
     )
@@ -343,6 +377,10 @@ const RoundRobinFixture = ({
             <Button variant="outline" onClick={() => setRegenerating(true)}>
               <RefreshCw aria-hidden />
               Regenerar
+            </Button>
+            <Button variant="outline" onClick={() => setDrawing(true)}>
+              <Shuffle aria-hidden />
+              Sortear el orden
             </Button>
             <Button variant="outline" onClick={() => setDeleting(true)}>
               <Trash2 aria-hidden />
@@ -389,14 +427,30 @@ const RoundRobinFixture = ({
             description={
               <>
                 Se borra {what} y se vuelve a armar con los mismos cupos, en el
-                mismo orden. Para cambiar los cruces, borrá el fixture y
-                reordená los cupos en Formato.
+                mismo orden. Para cambiar los cruces, sorteá el orden, o borrá
+                el fixture y reordená los cupos en Formato.
                 <AssignedWarning count={assigned} />
               </>
             }
             confirmLabel="Regenerar"
             loading={generate.isPending}
-            onConfirm={() => generate.mutate(true)}
+            onConfirm={() => generate.mutate({ regenerate: true, draw: false })}
+          />
+          <ConfirmDialog
+            open={drawing}
+            onOpenChange={setDrawing}
+            title="Sortear el orden"
+            description={
+              <>
+                Se sortea al azar el orden de los cupos de{" "}
+                <strong>{group.name}</strong>, sin tener en cuenta el actual, y
+                se reemplaza {what} por uno nuevo con ese orden.
+                <AssignedWarning count={assigned} />
+              </>
+            }
+            confirmLabel="Sortear"
+            loading={generate.isPending}
+            onConfirm={() => generate.mutate({ regenerate: true, draw: true })}
           />
           <ConfirmDialog
             open={deleting}

@@ -6,11 +6,28 @@ export const FORMAT_LABELS = {
   knockout: "Eliminación",
 } as const satisfies Record<GroupPublic["format"], string>
 
-/** Cada cruce de eliminación, al mejor de N partidos (impar). */
+/** Cada cruce de eliminación: a 1 partido o al mejor de 3, 5 o 7 (toda la llave igual). */
 export const BEST_OF_OPTIONS = [1, 3, 5, 7] as const
 
 export const bestOfLabel = (bestOf: number) =>
-  bestOf === 1 ? "A un partido" : `Al mejor de ${bestOf}`
+  bestOf === 1 ? "A 1 partido" : `Al mejor de ${bestOf}`
+
+/**
+ * Quién es local en cada partido del cruce, como lo calcula el backend (`top_side_hosts`):
+ * el mejor ubicado a 1 partido y, en las series, como en la NBA.
+ */
+export const homeCourtHint = (bestOf: number) => {
+  switch (bestOf) {
+    case 3:
+      return "Localía 1-1-1: el mejor ubicado es local en el 1 y el 3."
+    case 5:
+      return "Localía 2-2-1: el mejor ubicado es local en el 1, el 2 y el 5."
+    case 7:
+      return "Localía 2-2-1-1-1: el mejor ubicado es local en el 1, el 2, el 5 y el 7."
+    default:
+      return "El mejor ubicado juega de local."
+  }
+}
 
 /** El nombre corto de la ronda en la que caben `size` equipos (potencia de 2). */
 const roundName = (size: number) => {

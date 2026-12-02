@@ -79,17 +79,21 @@ def read_roster(
     include_inactive: bool = False,
 ) -> Any:
     """Los jugadores activos del plantel. Con `include_inactive=true`, también los de
-    baja (después de los activos)."""
+    baja (después de los activos). Dice también cuándo cierran las altas: el día en que
+    empiezan los playoffs."""
     registration = _registration(session, ctx, tournament_id, registration_id)
     entries = service.list_roster(
         session, registration, include_inactive=include_inactive
     )
+    closes_on, closed = service.roster_closing(session, registration.tournament_id)
     return RosterPublic(
         registration=registrations_service.registration_public(session, registration),
         can_manage=_can_manage(session, ctx, registration),
         data=entries,
         count=len(entries),
         active_count=service.active_count(session, registration.id),
+        roster_closes_on=closes_on,
+        roster_closed=closed,
     )
 
 
@@ -102,7 +106,8 @@ def create_roster_entries(
     data: RosterEntriesCreate,
 ) -> Any:
     """Da de alta uno o varios jugadores de la organización. Devuelve las entradas
-    nuevas."""
+    nuevas. Sin pases: quien estuvo en otro equipo del torneo no entra (409). Las altas
+    cierran cuando empiezan los playoffs (409)."""
     registration = _managed_registration(session, ctx, tournament_id, registration_id)
     entries = service.add_players(session, ctx.organization, registration, data)
     return RosterEntriesPublic(data=entries, count=len(entries))

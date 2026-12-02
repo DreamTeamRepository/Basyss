@@ -11,6 +11,7 @@ from fastapi import APIRouter
 from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
 from app.models import (
     GroupCreate,
+    GroupOrder,
     GroupPublic,
     GroupUpdate,
     Message,
@@ -109,6 +110,22 @@ def create_group(
         session, ctx.organization, tournament_id, stage_id, data
     )
     return service.group_public(session, group)
+
+
+@router.put("/{stage_id}/groups/order", response_model=StagePublic)
+def reorder_groups(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    tournament_id: uuid.UUID,
+    stage_id: uuid.UUID,
+    data: GroupOrder,
+) -> Any:
+    """Reordena los cuadros de la fase: hay que mandarlos todos, en el orden nuevo. Es
+    solo cómo se muestran (se juegan en paralelo): no cambia cupos ni fixture."""
+    stage = service.reorder_groups(
+        session, ctx.organization, tournament_id, stage_id, data.group_ids
+    )
+    return service.stage_public(session, stage)
 
 
 groups_router = APIRouter(

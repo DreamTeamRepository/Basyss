@@ -16,6 +16,7 @@ from collections.abc import Mapping
 
 from sqlmodel import Session, col, select
 
+from app.domain.draw import draw_order
 from app.domain.knockout import MatchupResult
 from app.errors import ConflictError
 from app.models import (
@@ -25,6 +26,7 @@ from app.models import (
     GameReferee,
     Group,
     GroupFormat,
+    GroupSlot,
     Matchup,
     MatchupPublic,
     MatchupSidePublic,
@@ -47,6 +49,18 @@ def groups_with_fixture(session: Session, group_ids: list[uuid.UUID]) -> set[uui
         select(Game.group_id).where(col(Game.group_id).in_(group_ids)).distinct()
     ).all()
     return set(with_rounds) | set(with_games)
+
+
+def draw_slots(session: Session, slots: list[GroupSlot]) -> list[GroupSlot]:
+    """Sortea el orden de los cupos (sin confirmar): los renumera desde 1 en un orden al
+    azar, independiente del anterior, y los devuelve en ese orden. Lo usan los armados
+    que sortean (`draw`) antes de generar el fixture con el orden nuevo."""
+    drawn = draw_order(slots)
+    for seed, slot in enumerate(drawn, start=1):
+        slot.seed = seed
+        session.add(slot)
+    session.flush()
+    return drawn
 
 
 def has_fixture(session: Session, group: Group) -> bool:

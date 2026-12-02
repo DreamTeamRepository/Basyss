@@ -138,6 +138,11 @@ class RosterPublic(SQLModel):
     data: list[RosterEntryPublic]
     count: int
     active_count: int
+    # El día en que cierran las altas del torneo: el del primer partido de la fase de
+    # playoffs (null si todavía no está programada). Las bajas siguen abiertas.
+    roster_closes_on: date | None
+    # Si las altas ya cerraron (hoy, en Argentina, es ese día o posterior).
+    roster_closed: bool
 
 
 class TeamRosterPublic(SQLModel):

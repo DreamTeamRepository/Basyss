@@ -9,10 +9,14 @@ Reglas que sostiene:
   cada uno con sus lados (un cupo, el ganador o perdedor de otro cruce, o a definir en las
   rondas intermedias del reacomodo mejor contra peor) y, por cada cruce, los partidos de su
   serie (1..`best_of`), programados y sin fecha, sede, árbitros ni planillero.
+- Con `draw`, antes de armarla se sortea el orden de los cupos (al azar, independiente del
+  anterior) y se guarda: la llave sale de ese orden nuevo. Solo con cupos de equipos: si
+  alguno es la posición de otro cuadro, la siembra la define la tabla (409).
 - Un cuadro con fixture no se vuelve a armar salvo que se pida regenerarlo. Si algún
   partido ya tiene fecha, sede, árbitros o planillero, regenerar pide además confirmar que
   se pierden esas asignaciones. Borrar y volver a armar va en una sola transacción.
-- En la lectura: la localía de cada partido de la serie (`top_side_hosts`), los partidos
+- En la lectura: la localía de cada partido de la serie (`top_side_hosts`, que depende de
+  cuántos partidos tiene la serie), los partidos
   que se juegan solo si hacen falta (`if_needed`) y los cupos que pasan directo la
   primera ronda.
 """
@@ -126,10 +130,19 @@ def generate(
     *,
     regenerate: bool = False,
     discard_assignments: bool = False,
+    draw: bool = False,
 ) -> None:
-    """Arma (o vuelve a armar) la llave del cuadro con sus cupos en orden de siembra."""
+    """Arma (o vuelve a armar) la llave del cuadro con sus cupos en orden de siembra; con
+    `draw`, después de sortear ese orden."""
     slots = _slots(session, group)
     _check_can_build(session, group, len(slots), regenerate, discard_assignments)
+    if draw:
+        if any(slot.registration_id is None for slot in slots):
+            raise ConflictError(
+                f"Los cupos de {group.name} salen de las posiciones de otro cuadro: "
+                "los cruces los define la tabla, no se sortean"
+            )
+        slots = fixtures.draw_slots(session, slots)
     # TODO(E4): no regenerar la llave de un cuadro con partidos jugados.
 
     # Lo anterior se borra en la misma transacción: las rondas se llevan en cascada (en
@@ -216,7 +229,7 @@ def fixture_public(
             if matchup is None:
                 continue
             game.if_needed = if_needed(game.game_number, matchup.best_of)
-            if not top_side_hosts(game.game_number):
+            if not top_side_hosts(game.game_number, matchup.best_of):
                 game.home, game.away = game.away, game.home
         round_.games.sort(key=series_order)
 

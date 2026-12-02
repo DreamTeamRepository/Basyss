@@ -112,11 +112,9 @@ def test_platform_admin_lists_and_deactivates(
     organization = create_organization(db)
     member = create_member(db, client, organization, OrgRole.SCOREKEEPER)
 
-    # Sin tope: la base de los tests junta cientos de organizaciones con el mismo nombre.
+    # Con un límite alto: los tests anteriores ya crearon más de 100 organizaciones.
     r = client.get(
-        f"{API}/organizations/",
-        headers=superuser_token_headers,
-        params={"limit": 100_000},
+        f"{API}/organizations/", headers=superuser_token_headers, params={"limit": 1000}
     )
     assert r.status_code == 200
     assert organization.slug in {o["slug"] for o in r.json()["data"]}

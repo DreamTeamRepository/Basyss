@@ -51,6 +51,7 @@ import {
   bestOfLabel,
   earlierGroups,
   freeRange,
+  homeCourtHint,
 } from "@/lib/formats"
 import { extractErrorMessage } from "@/utils"
 import { Choice, PositionsFields, TeamPicker } from "./fields"
@@ -150,6 +151,7 @@ const GroupDialog = ({
   })
   const format = form.watch("format")
   const mode = form.watch("mode")
+  const bestOf = form.watch("best_of")
 
   const setOpen = (value: boolean) => {
     if (value) form.reset(defaults())
@@ -358,13 +360,17 @@ const GroupDialog = ({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {BEST_OF_OPTIONS.map((bestOf) => (
-                              <SelectItem key={bestOf} value={String(bestOf)}>
-                                {bestOfLabel(bestOf)}
+                            {BEST_OF_OPTIONS.map((option) => (
+                              <SelectItem key={option} value={String(option)}>
+                                {bestOfLabel(option)}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
+                        <FormDescription>
+                          Todos los cruces de la llave igual.{" "}
+                          {homeCourtHint(Number(bestOf))}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}

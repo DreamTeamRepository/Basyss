@@ -8,10 +8,14 @@ from app.domain.roster import (
     LEFT_BEFORE_JOINED,
     LEFT_IN_THE_FUTURE,
     Stint,
+    check_joined_before,
+    check_roster_open,
     check_stint,
     first_overlap,
+    roster_closed,
+    short_date,
 )
-from app.errors import UnprocessableError
+from app.errors import ConflictError, UnprocessableError
 
 MAY_1 = date(2026, 5, 1)
 MAY_10 = date(2026, 5, 10)
@@ -68,3 +72,51 @@ def test_first_overlap() -> None:
     assert first_overlap(Stint(MAY_10), others) == "actual"
     assert first_overlap(Stint(MAY_1, MAY_20), others) == "viejo"
     assert first_overlap(Stint(MAY_1), []) is None
+
+
+# --- Altas hasta los playoffs -----------------------------------------------------------
+
+
+def test_short_date() -> None:
+    assert short_date(date(2026, 3, 7)) == "07/03"
+
+
+@pytest.mark.parametrize(
+    ("today", "closes_on", "closed"),
+    [
+        # Sin playoffs programados, las altas siguen abiertas.
+        (JUNE_1, None, False),
+        # Hasta el día anterior, abiertas.
+        (MAY_10, MAY_20, False),
+        (date(2026, 5, 19), MAY_20, False),
+        # El mismo día del primer partido de playoffs, y después, cerradas.
+        (MAY_20, MAY_20, True),
+        (JUNE_1, MAY_20, True),
+    ],
+)
+def test_roster_closed(today: date, closes_on: date | None, closed: bool) -> None:
+    assert roster_closed(today, closes_on) is closed
+
+
+def test_check_roster_open() -> None:
+    check_roster_open(MAY_1, today=JUNE_1, closes_on=None)
+    check_roster_open(MAY_1, today=MAY_10, closes_on=MAY_20)
+    with pytest.raises(
+        ConflictError, match="Las altas cerraron: la fase de playoffs empezó el 20/05"
+    ):
+        check_roster_open(MAY_1, today=MAY_20, closes_on=MAY_20)
+    with pytest.raises(ConflictError, match="Las altas cerraron"):
+        check_roster_open(MAY_1, today=JUNE_1, closes_on=MAY_20)
+    # Con las altas abiertas, la fecha de alta tampoco puede caer en los playoffs.
+    with pytest.raises(
+        ConflictError,
+        match="La fecha de alta tiene que ser anterior al 20/05, cuando empiezan",
+    ):
+        check_roster_open(MAY_20, today=MAY_10, closes_on=MAY_20)
+
+
+def test_check_joined_before() -> None:
+    check_joined_before(JUNE_1, None)
+    check_joined_before(MAY_10, MAY_20)
+    with pytest.raises(ConflictError):
+        check_joined_before(JUNE_1, MAY_20)

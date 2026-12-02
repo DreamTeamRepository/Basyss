@@ -107,6 +107,15 @@ async function createLeague(request: APIRequestContext) {
     tygRegistrationId: registrationOf(tyg.id),
     delegateEmail,
     delegatePassword,
+    post,
+    patch: async (path: string, data: unknown) => {
+      const response = await request.patch(`${apiUrl}${path}`, {
+        headers,
+        data,
+      })
+      expect(response.ok(), await response.text()).toBeTruthy()
+      return response.json()
+    },
   }
 }
 
@@ -271,4 +280,68 @@ test.describe("Como delegado", () => {
       page.getByRole("button", { name: "Dar de alta jugadores" }),
     ).toHaveCount(0)
   })
+})
+
+/** El día de Argentina (UTC−3) dentro de `days` días, como "aaaa-mm-dd". */
+const argentinaDay = (days: number) =>
+  new Date(Date.now() - 3 * 3_600_000 + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+
+/** "07/03". */
+const dayMonth = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
+
+test("Las altas cierran cuando empiezan los playoffs", async ({
+  page,
+  request,
+}) => {
+  const {
+    slug,
+    tournamentId,
+    mktRegistrationId,
+    tygRegistrationId,
+    post,
+    patch,
+  } = await createLeague(request)
+  const tournament = `/orgs/${slug}/tournaments/${tournamentId}`
+  const stage = await post(`${tournament}/stages`, { name: "Playoffs" })
+  const group = await post(`${tournament}/stages/${stage.id}/groups`, {
+    name: "Final",
+    format: "knockout",
+    slots: { registration_ids: [mktRegistrationId, tygRegistrationId] },
+  })
+  const fixture = await post(
+    `${tournament}/groups/${group.id}/fixture/knockout`,
+    undefined,
+  )
+  const game = fixture.rounds[0].games[0]
+  const schedule = (day: string) =>
+    patch(`${tournament}/games/${game.id}`, {
+      scheduled_at: `${day}T20:00:00`,
+    })
+  const addButton = page.getByRole("button", { name: "Dar de alta jugadores" })
+
+  // Con la final mañana, todavía se puede dar de alta.
+  const tomorrow = argentinaDay(1)
+  await schedule(tomorrow)
+  await page.goto(
+    `/${slug}/torneos/${tournamentId}/equipos/${mktRegistrationId}`,
+  )
+  await expect(
+    page.getByText(
+      `Las altas cierran el ${dayMonth(tomorrow)}, cuando empiezan los playoffs.`,
+    ),
+  ).toBeVisible()
+  await expect(addButton).toBeEnabled()
+
+  // Con la final hoy, las altas cerraron.
+  const today = argentinaDay(0)
+  await schedule(today)
+  await page.reload()
+  await expect(
+    page.getByText(
+      `Las altas cerraron el ${dayMonth(today)}, cuando empezaron los playoffs.`,
+    ),
+  ).toBeVisible()
+  await expect(addButton).toBeDisabled()
 })

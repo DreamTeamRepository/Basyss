@@ -1,5 +1,6 @@
 """Llave de un cuadro de eliminación (E3.8): armado, lectura, regeneración y permisos."""
 
+import random
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -8,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
+from app.domain import draw
 from app.models import Game, GameReferee, Group, Matchup, OrgRole, Round
 from tests.api.routes.test_fixtures import referee
 from tests.utils.liga import LIGA_EMPRESARIAL, Liga, positions, regular_season
@@ -170,7 +172,7 @@ def test_best_of_three_series(liga: Liga) -> None:
     assert [g["game_number"] for g in first_series] == [1, 2, 3]
     # El 3 se juega solo si hace falta.
     assert [g["if_needed"] for g in first_series] == [False, False, True]
-    # Localía alternada: el mejor sembrado es local en los impares.
+    # Al mejor de 3, 1-1-1: el mejor ubicado es local en el 1 y el 3.
     assert [(g["home"]["label"], g["away"]["label"]) for g in first_series] == [
         (t[0], t[3]),
         (t[3], t[0]),
@@ -406,3 +408,106 @@ def test_cross_organization_bracket(client: TestClient, db: Session) -> None:
     r = a.call("post", b.t(f"groups/{group_b['id']}/fixture/knockout"))
     assert r.status_code == 404
     assert fixture(b, group_b)["rounds"] == []
+
+
+# --- Localía de las series (formato NBA) ------------------------------------------------
+
+
+def test_series_home_court(liga: Liga) -> None:
+    """El mejor ubicado (el lado de arriba) es local a 1 partido y, en las series, como
+    en la NBA: 1-1-1, 2-2-1 y 2-2-1-1-1."""
+    t = [name for name, _ in OCHO]
+    for best_of, top_hosts in [
+        (1, [True]),
+        (3, [True, False, True]),
+        (5, [True, True, False, False, True]),
+        (7, [True, True, False, False, True, False, True]),
+    ]:
+        group = knockout(liga, 2, best_of=best_of)
+        [final] = build(liga, group).json()["rounds"]
+        assert [(g["home"]["label"], g["away"]["label"]) for g in final["games"]] == [
+            (t[0], t[1]) if top else (t[1], t[0]) for top in top_hosts
+        ], best_of
+
+
+# --- Sorteo ---------------------------------------------------------------------------
+
+
+def seeded(monkeypatch: pytest.MonkeyPatch, seed: int) -> list[int]:
+    """Cambia el azar del sorteo por uno con semilla; devuelve cómo queda [0..7]."""
+    monkeypatch.setattr(draw, "_system_random", random.Random(seed))
+    return draw.draw_order(list(range(8)), random.Random(seed))
+
+
+def test_draw_the_bracket(monkeypatch: pytest.MonkeyPatch, liga: Liga) -> None:
+    group = knockout(liga, 8)
+    before = [s["id"] for s in group["slots"]]
+    order = seeded(monkeypatch, 5)
+    assert order != list(range(8))
+
+    r = build(liga, group, "?draw=true")
+    assert r.status_code == 200, r.text
+    rounds = r.json()["rounds"]
+    # Los cupos quedan en el orden sorteado, numerados desde 1...
+    after = liga.ok("get", liga.t(f"groups/{group['id']}"))["slots"]
+    assert [s["id"] for s in after] == [before[i] for i in order]
+    assert [s["seed"] for s in after] == list(range(1, 9))
+    # ...y la llave sale de ese orden: el nuevo cupo 1 contra el nuevo 8.
+    labels = [s["label"] for s in after]
+    assert bracket(rounds)[0] == (
+        "Cuartos de final",
+        [
+            (labels[0], labels[7]),
+            (labels[3], labels[4]),
+            (labels[1], labels[6]),
+            (labels[2], labels[5]),
+        ],
+    )
+
+    # Con fixture, sortear de nuevo es regenerar; el orden no depende del anterior.
+    r = build(liga, group, "?draw=true")
+    assert r.status_code == 409
+    order = seeded(monkeypatch, 11)
+    r = build(liga, group, "?draw=true&regenerate=true")
+    assert r.status_code == 200, r.text
+    again = liga.ok("get", liga.t(f"groups/{group['id']}"))["slots"]
+    assert [s["id"] for s in again] == [after[i]["id"] for i in order]
+
+
+def test_position_slots_are_not_drawn(liga: Liga) -> None:
+    _, fase_regular = regular_season(liga)
+    final = liga.stage("Fase final")
+    oro = liga.group(
+        final,
+        name="Copa de Oro",
+        format="knockout",
+        slots=positions(fase_regular, 1, 4),
+    )
+    r = build(liga, oro, "?draw=true")
+    assert r.status_code == 409
+    assert r.json()["detail"] == (
+        "Los cupos de Copa de Oro salen de las posiciones de otro cuadro: los cruces "
+        "los define la tabla, no se sortean"
+    )
+    assert fixture(liga, oro)["rounds"] == []
+    assert liga.ok("get", liga.t(f"groups/{oro['id']}"))["slots"] == oro["slots"]
+
+
+def test_reordering_the_slots_changes_the_bracket(liga: Liga) -> None:
+    group = knockout(liga, 4)
+    t = [name for name, _ in OCHO]
+    assert bracket(build(liga, group).json()["rounds"])[0][1] == [
+        (t[0], t[3]),
+        (t[1], t[2]),
+    ]
+    # Con la llave armada, los cupos no se mueven: se borra, se reordena y se arma.
+    slots = [s["id"] for s in group["slots"]]
+    url = liga.t(f"groups/{group['id']}/slots/order")
+    new_order = [slots[0], slots[2], slots[1], slots[3]]
+    assert liga.call("put", url, {"slot_ids": new_order}).status_code == 409
+    liga.ok("delete", liga.t(f"groups/{group['id']}/fixture"))
+    liga.ok("put", url, {"slot_ids": new_order})
+    assert bracket(build(liga, group).json()["rounds"])[0][1] == [
+        (t[0], t[3]),
+        (t[2], t[1]),
+    ]
