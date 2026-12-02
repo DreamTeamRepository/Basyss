@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
-import { ArrowLeft, Users } from "lucide-react"
+import { ArrowLeft, CalendarClock, Users } from "lucide-react"
 import { useId, useMemo, useState } from "react"
 
 import type { RosterEntryPublic } from "@/client"
@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { isNotFound } from "@/hooks/useOrganizations"
-import { formatDateOnly } from "@/lib/dates"
+import { formatDateOnly, formatDayMonth } from "@/lib/dates"
 import { sortName } from "@/lib/people"
 import AddPlayers from "./AddPlayers"
 import { DeleteEntry, EditEntry, LeaveRoster } from "./EntryActions"
@@ -132,6 +132,7 @@ const BackToRegistrations = ({ roster }: { roster: RosterRef }) => (
 const RosterView = ({ roster, isAdmin, canOpenPeople }: RosterViewProps) => {
   const [showInactive, setShowInactive] = useState(false)
   const toggleId = useId()
+  const closingId = useId()
   const { data, error, isPending } = useQuery(
     rosterQueryOptions(
       roster.orgSlug,
@@ -184,6 +185,7 @@ const RosterView = ({ roster, isAdmin, canOpenPeople }: RosterViewProps) => {
   const needsConsent = entries.filter(
     (entry) => entry.active && entry.needs_consent,
   ).length
+  const closesOn = data.roster_closes_on ?? null
 
   return (
     <section aria-labelledby="roster-title" className="flex flex-col gap-4">
@@ -205,12 +207,29 @@ const RosterView = ({ roster, isAdmin, canOpenPeople }: RosterViewProps) => {
               : `${data.active_count} jugadores activos`}
             {showInactive && inactiveCount > 0 && ` · ${inactiveCount} de baja`}
           </p>
+          {closesOn && (
+            <p
+              id={closingId}
+              className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground"
+            >
+              <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                {data.roster_closed
+                  ? `Las altas cerraron el ${formatDayMonth(closesOn)}, cuando empezaron los playoffs.`
+                  : `Las altas cierran el ${formatDayMonth(closesOn)}, cuando empiezan los playoffs.`}
+                {data.roster_closed &&
+                  canManage &&
+                  " Las bajas siguen abiertas."}
+              </span>
+            </p>
+          )}
         </div>
         {canManage && (
           <AddPlayers
             roster={roster}
             teamName={team.name}
             activePersonIds={activePersonIds}
+            closedNoteId={data.roster_closed ? closingId : undefined}
           />
         )}
       </div>
@@ -252,7 +271,7 @@ const RosterView = ({ roster, isAdmin, canOpenPeople }: RosterViewProps) => {
               : "No hay jugadores activos"}
           </p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            {canManage
+            {canManage && !data.roster_closed
               ? "Dalos de alta eligiendo jugadores de la organización o cargando personas nuevas."
               : `Todavía no dieron de alta jugadores en ${team.name}.`}
           </p>
