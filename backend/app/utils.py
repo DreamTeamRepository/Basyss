@@ -8,6 +8,7 @@ import emails
 import jwt
 from jinja2 import Template
 from jwt.exceptions import InvalidTokenError
+from markupsafe import escape
 
 from app.core import security
 from app.core.config import settings
@@ -117,10 +118,17 @@ def invitation_link(token: str) -> str:
 
 
 def generate_invitation_email(
-    email_to: str, organization_name: str, role: str, token: str
+    email_to: str,
+    organization_name: str,
+    role: str,
+    token: str,
+    team_name: str | None = None,
 ) -> EmailData:
+    """Con team_name, la invitación es a ser delegado de ese equipo (E3.13)."""
     project_name = settings.PROJECT_NAME
     role_label = ROLE_LABELS.get(role, role)
+    if team_name:
+        role_label = f"{role_label} del equipo {escape(team_name)}"
     subject = f"{project_name} - Te invitaron a {organization_name}"
     link = invitation_link(token)
     html_content = render_email_template(

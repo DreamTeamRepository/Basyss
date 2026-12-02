@@ -113,6 +113,7 @@ function InvitationContent({ token, invitation }: InvitationContentProps) {
       <h1 className="text-2xl font-bold">
         Te invitaron a {invitation.organization_name} como{" "}
         {roleLabel(invitation.role)}
+        {invitation.team_name && ` de ${invitation.team_name}`}
       </h1>
       <p className="text-sm text-muted-foreground">
         Invitación para <strong>{invitation.email}</strong>
