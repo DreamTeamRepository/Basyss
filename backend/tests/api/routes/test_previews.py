@@ -4,9 +4,11 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session
 
 from app.core.config import settings
 from app.services import previews
+from tests.api.routes.test_standings import Tabla
 
 WHATSAPP = "WhatsApp/2.23.20.0 A"
 FACEBOOK = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
@@ -78,3 +80,23 @@ def test_bot_detection() -> None:
     assert previews.is_page("/liga/tabla")
     assert not previews.is_page("/api/v1/utils/health-check/")
     assert not previews.is_page("/assets/index.js")
+
+
+def test_public_pages_have_their_own_preview(client: TestClient, db: Session) -> None:
+    """E5.6: el torneo y el partido públicos muestran su nombre; una organización que no
+    existe muestra la vista previa general (no revela cuáles hay)."""
+    tabla = Tabla(client, db)
+    tabla.result(tabla.games[0], {"home_score": 70, "away_score": 61})
+    slug = tabla.liga.organization.slug
+    t = tabla.liga.tournament
+
+    def title(path: str) -> str:
+        r = client.get(path, headers={"user-agent": WHATSAPP, "accept": "*/*"})
+        assert r.status_code == 200
+        return r.text.split("<title>")[1].split("</title>")[0]
+
+    assert tabla.liga.organization.name in title(f"/{slug}")
+    assert "· " in title(f"/{slug}/torneos/{t}")
+    game = title(f"/{slug}/torneos/{t}/partidos/{tabla.games[0]['id']}")
+    assert "70 - 61" in game
+    assert "fixture, tabla y resultados" in title("/no-existe-esta-liga")
