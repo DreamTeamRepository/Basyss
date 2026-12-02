@@ -8,6 +8,7 @@ import { INVITATION_STATUS_LABELS } from "@/lib/invitations"
 import { roleLabel } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import RemoveMember from "./RemoveMember"
+import ResendInvitation from "./ResendInvitation"
 import RevokeInvitation from "./RevokeInvitation"
 
 export type MemberRow = MemberPublic & { isCurrentUser: boolean }
@@ -73,7 +74,7 @@ export const getInvitationColumns = (
     accessorKey: "email",
     header: "Email",
     cell: ({ row }) => (
-      <span className="font-medium">{row.original.email}</span>
+      <span className="font-medium break-words">{row.original.email}</span>
     ),
   },
   {
@@ -120,11 +121,18 @@ export const getInvitationColumns = (
   {
     id: "actions",
     header: () => <span className="sr-only">Acciones</span>,
-    cell: ({ row }) =>
-      row.original.status === "pending" ? (
-        <div className="flex justify-end">
-          <RevokeInvitation orgSlug={orgSlug} invitation={row.original} />
+    // Una vencida se puede reenviar (vuelve a quedar pendiente); solo una pendiente se anula.
+    // En el celular (lista apilada), los botones van uno abajo del otro.
+    cell: ({ row }) => {
+      const { status } = row.original
+      return status === "pending" || status === "expired" ? (
+        <div className="flex flex-col items-end md:flex-row md:justify-end md:gap-1">
+          <ResendInvitation orgSlug={orgSlug} invitation={row.original} />
+          {status === "pending" && (
+            <RevokeInvitation orgSlug={orgSlug} invitation={row.original} />
+          )}
         </div>
-      ) : null,
+      ) : null
+    },
   },
 ]

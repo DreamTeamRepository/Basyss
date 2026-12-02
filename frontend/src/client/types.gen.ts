@@ -3394,6 +3394,40 @@ export type orgsCreateInvitationResponses = {
 
 export type orgsCreateInvitationResponse = orgsCreateInvitationResponses[keyof orgsCreateInvitationResponses];
 
+export type orgsResendInvitationData = {
+    body?: never;
+    path: {
+        /**
+         * Invitation Id
+         */
+        invitation_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/invitations/{invitation_id}/resend';
+};
+
+export type orgsResendInvitationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type orgsResendInvitationError = orgsResendInvitationErrors[keyof orgsResendInvitationErrors];
+
+export type orgsResendInvitationResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvitationCreated;
+};
+
+export type orgsResendInvitationResponse = orgsResendInvitationResponses[keyof orgsResendInvitationResponses];
+
 export type orgsDeleteInvitationData = {
     body?: never;
     path: {
