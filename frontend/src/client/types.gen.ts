@@ -45,6 +45,188 @@ export type Body_people_upload_photo = {
 };
 
 /**
+ * BoxScoreLineIn
+ */
+export type BoxScoreLineIn = {
+    /**
+     * Two Made
+     */
+    two_made?: number;
+    /**
+     * Two Attempted
+     */
+    two_attempted?: number;
+    /**
+     * Three Made
+     */
+    three_made?: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted?: number;
+    /**
+     * Free Made
+     */
+    free_made?: number;
+    /**
+     * Free Attempted
+     */
+    free_attempted?: number;
+    /**
+     * Offensive Rebounds
+     */
+    offensive_rebounds?: number;
+    /**
+     * Defensive Rebounds
+     */
+    defensive_rebounds?: number;
+    /**
+     * Assists
+     */
+    assists?: number;
+    /**
+     * Steals
+     */
+    steals?: number;
+    /**
+     * Turnovers
+     */
+    turnovers?: number;
+    /**
+     * Blocks
+     */
+    blocks?: number;
+    /**
+     * Fouls
+     */
+    fouls?: number;
+    /**
+     * Fouls Drawn
+     */
+    fouls_drawn?: number;
+    /**
+     * Minutes
+     */
+    minutes?: number | null;
+    /**
+     * Roster Entry Id
+     */
+    roster_entry_id: string;
+};
+
+/**
+ * BoxScoreLinePublic
+ */
+export type BoxScoreLinePublic = {
+    /**
+     * Two Made
+     */
+    two_made?: number;
+    /**
+     * Two Attempted
+     */
+    two_attempted?: number;
+    /**
+     * Three Made
+     */
+    three_made?: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted?: number;
+    /**
+     * Free Made
+     */
+    free_made?: number;
+    /**
+     * Free Attempted
+     */
+    free_attempted?: number;
+    /**
+     * Offensive Rebounds
+     */
+    offensive_rebounds?: number;
+    /**
+     * Defensive Rebounds
+     */
+    defensive_rebounds?: number;
+    /**
+     * Assists
+     */
+    assists?: number;
+    /**
+     * Steals
+     */
+    steals?: number;
+    /**
+     * Turnovers
+     */
+    turnovers?: number;
+    /**
+     * Blocks
+     */
+    blocks?: number;
+    /**
+     * Fouls
+     */
+    fouls?: number;
+    /**
+     * Fouls Drawn
+     */
+    fouls_drawn?: number;
+    /**
+     * Minutes
+     */
+    minutes?: number | null;
+    /**
+     * Roster Entry Id
+     */
+    roster_entry_id: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Jersey Number
+     */
+    jersey_number: number | null;
+    /**
+     * Starter
+     */
+    starter: boolean;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Efficiency
+     */
+    efficiency?: number;
+};
+
+/**
+ * BoxScoreUpdate
+ */
+export type BoxScoreUpdate = {
+    /**
+     * Lines
+     */
+    lines: Array<BoxScoreLineIn>;
+};
+
+/**
  * CategoriesPublic
  */
 export type CategoriesPublic = {
@@ -281,6 +463,19 @@ export type CorrectionsPublic = {
 };
 
 /**
+ * Criterion
+ */
+export type Criterion = 'points' | 'head_to_head_points' | 'head_to_head_diff' | 'head_to_head_points_for' | 'diff' | 'points_for' | 'draw';
+
+/**
+ * DetailLevel
+ *
+ * Lo que se registró del partido (ADR 0002): solo el resultado, la planilla
+ * posterior (E6.2) o jugada a jugada (etapa 7).
+ */
+export type DetailLevel = 'result_only' | 'box_score' | 'play_by_play';
+
+/**
  * DocumentType
  */
 export type DocumentType = 'dni' | 'passport' | 'other';
@@ -306,6 +501,87 @@ export type FixturePublic = {
      * Rounds
      */
     rounds: Array<RoundPublic>;
+};
+
+/**
+ * GameBoxScorePublic
+ */
+export type GameBoxScorePublic = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Detail Level
+     */
+    detail_level: string;
+    home: TeamBoxScorePublic | null;
+    away: TeamBoxScorePublic | null;
+    mvp?: BoxScoreLinePublic | null;
+};
+
+/**
+ * GameCorrectionPublic
+ */
+export type GameCorrectionPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Field
+     */
+    field: string;
+    /**
+     * Before
+     */
+    before: unknown;
+    /**
+     * After
+     */
+    after: unknown;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * User Id
+     */
+    user_id: string | null;
+    /**
+     * User Name
+     */
+    user_name: string | null;
+};
+
+/**
+ * GameCorrectionsPublic
+ */
+export type GameCorrectionsPublic = {
+    /**
+     * Data
+     */
+    data: Array<GameCorrectionPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * GameLineupsPublic
+ */
+export type GameLineupsPublic = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Max Players
+     */
+    max_players: number;
+    home: LineupPublic | null;
+    away: LineupPublic | null;
 };
 
 /**
@@ -352,6 +628,21 @@ export type GamePublic = {
      */
     referee_ids: Array<string>;
     /**
+     * Home Score
+     */
+    home_score?: number | null;
+    /**
+     * Away Score
+     */
+    away_score?: number | null;
+    /**
+     * Periods
+     */
+    periods?: Array<Array<number>> | null;
+    outcome?: Outcome | null;
+    loser_side?: Side | null;
+    detail_level?: DetailLevel;
+    /**
      * If Needed
      */
     if_needed?: boolean;
@@ -385,6 +676,33 @@ export type GameRefereePublic = {
      * Name
      */
     name: string;
+};
+
+/**
+ * GameResultUpdate
+ *
+ * El resultado de un partido. Jugado: los tantos de cada equipo y, si se tienen, los
+ * parciales ([local, visitante] por cuarto y suplementario). W.O.: solo `loser_side`
+ * (queda 20 a 0). Derrota por default: los tantos de ese momento y `loser_side`.
+ */
+export type GameResultUpdate = {
+    outcome?: Outcome;
+    /**
+     * Home Score
+     */
+    home_score?: number | null;
+    /**
+     * Away Score
+     */
+    away_score?: number | null;
+    /**
+     * Periods
+     */
+    periods?: Array<[
+        number,
+        number
+    ]> | null;
+    loser_side?: Side | null;
 };
 
 /**
@@ -423,10 +741,15 @@ export type GameScheduleUpdate = {
 
 /**
  * GameStatus
- *
- * Los estados de un partido. Por ahora todos nacen programados (etapa 4: el resto).
  */
 export type GameStatus = 'scheduled' | 'live' | 'final' | 'closed';
+
+/**
+ * GameStatusUpdate
+ */
+export type GameStatusUpdate = {
+    status: GameStatus;
+};
 
 /**
  * GameWarning
@@ -779,6 +1102,136 @@ export type InvitationsPublic = {
 };
 
 /**
+ * LeaderPublic
+ */
+export type LeaderPublic = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Average
+     */
+    average: number;
+};
+
+/**
+ * LineupPlayerIn
+ */
+export type LineupPlayerIn = {
+    /**
+     * Roster Entry Id
+     */
+    roster_entry_id: string;
+    /**
+     * Jersey Number
+     */
+    jersey_number?: number | null;
+    /**
+     * Starter
+     */
+    starter?: boolean;
+    /**
+     * Captain
+     */
+    captain?: boolean;
+};
+
+/**
+ * LineupPlayerPublic
+ */
+export type LineupPlayerPublic = {
+    /**
+     * Roster Entry Id
+     */
+    roster_entry_id: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Jersey Number
+     */
+    jersey_number: number | null;
+    /**
+     * Starter
+     */
+    starter: boolean;
+    /**
+     * Captain
+     */
+    captain: boolean;
+};
+
+/**
+ * LineupPublic
+ */
+export type LineupPublic = {
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Players
+     */
+    players: Array<LineupPlayerPublic>;
+    /**
+     * Coach Person Id
+     */
+    coach_person_id: string | null;
+    /**
+     * Coach Name
+     */
+    coach_name: string | null;
+};
+
+/**
+ * LineupUpdate
+ */
+export type LineupUpdate = {
+    /**
+     * Players
+     */
+    players: Array<LineupPlayerIn>;
+    /**
+     * Coach Person Id
+     */
+    coach_person_id?: string | null;
+};
+
+/**
  * MatchupPublic
  */
 export type MatchupPublic = {
@@ -826,6 +1279,10 @@ export type MatchupSidePublic = {
      * Label
      */
     label: string;
+    /**
+     * Registration Id
+     */
+    registration_id?: string | null;
 };
 
 /**
@@ -1180,6 +1637,11 @@ export type OrganizationsPublic = {
 };
 
 /**
+ * Outcome
+ */
+export type Outcome = 'played' | 'forfeit' | 'default_loss';
+
+/**
  * PeoplePublic
  */
 export type PeoplePublic = {
@@ -1275,6 +1737,112 @@ export type PlanPublic = {
      * Features
      */
     features: Array<Feature>;
+};
+
+/**
+ * PlayerStatsPublic
+ */
+export type PlayerStatsPublic = {
+    /**
+     * Games
+     */
+    games?: number;
+    /**
+     * Two Made
+     */
+    two_made?: number;
+    /**
+     * Two Attempted
+     */
+    two_attempted?: number;
+    /**
+     * Three Made
+     */
+    three_made?: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted?: number;
+    /**
+     * Free Made
+     */
+    free_made?: number;
+    /**
+     * Free Attempted
+     */
+    free_attempted?: number;
+    /**
+     * Offensive Rebounds
+     */
+    offensive_rebounds?: number;
+    /**
+     * Defensive Rebounds
+     */
+    defensive_rebounds?: number;
+    /**
+     * Assists
+     */
+    assists?: number;
+    /**
+     * Steals
+     */
+    steals?: number;
+    /**
+     * Turnovers
+     */
+    turnovers?: number;
+    /**
+     * Blocks
+     */
+    blocks?: number;
+    /**
+     * Fouls
+     */
+    fouls?: number;
+    /**
+     * Fouls Drawn
+     */
+    fouls_drawn?: number;
+    /**
+     * Minutes
+     */
+    minutes?: number;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Efficiency
+     */
+    efficiency?: number;
+    /**
+     * Efficiency Average
+     */
+    efficiency_average?: number;
 };
 
 /**
@@ -1651,6 +2219,40 @@ export type RosterPublic = {
 export type RosterRole = 'player' | 'head_coach' | 'assistant_coach';
 
 /**
+ * RoundMvpPublic
+ */
+export type RoundMvpPublic = {
+    /**
+     * Round Id
+     */
+    round_id: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Group Name
+     */
+    group_name: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+};
+
+/**
  * RoundPublic
  */
 export type RoundPublic = {
@@ -1914,6 +2516,11 @@ export type SeasonsPublic = {
 };
 
 /**
+ * Side
+ */
+export type Side = 'home' | 'away';
+
+/**
  * SlotOrder
  *
  * Todos los cupos del cuadro, en el orden nuevo (el primero es el cupo 1).
@@ -2027,6 +2634,112 @@ export type StagesPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * StandingRowPublic
+ */
+export type StandingRowPublic = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Slot Id
+     */
+    slot_id: string;
+    /**
+     * Label
+     */
+    label: string;
+    team: RegistrationTeam | null;
+    /**
+     * Played
+     */
+    played: number;
+    /**
+     * Won
+     */
+    won: number;
+    /**
+     * Lost
+     */
+    lost: number;
+    /**
+     * Points For
+     */
+    points_for: number;
+    /**
+     * Points Against
+     */
+    points_against: number;
+    /**
+     * Diff
+     */
+    diff: number;
+    /**
+     * Points
+     */
+    points: number;
+    criterion: Criterion;
+    /**
+     * Criterion Name
+     */
+    criterion_name: string;
+};
+
+/**
+ * StandingsPublic
+ */
+export type StandingsPublic = {
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Rows
+     */
+    rows: Array<StandingRowPublic>;
+};
+
+/**
+ * StatLeadersPublic
+ */
+export type StatLeadersPublic = {
+    /**
+     * Stat
+     */
+    stat: string;
+    /**
+     * Leaders
+     */
+    leaders: Array<LeaderPublic>;
+};
+
+/**
+ * TeamBoxScorePublic
+ */
+export type TeamBoxScorePublic = {
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Lines
+     */
+    lines: Array<BoxScoreLinePublic>;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Warning
+     */
+    warning: string | null;
 };
 
 /**
@@ -2163,6 +2876,92 @@ export type TeamRostersPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * TeamStatsPublic
+ */
+export type TeamStatsPublic = {
+    /**
+     * Games
+     */
+    games?: number;
+    /**
+     * Two Made
+     */
+    two_made?: number;
+    /**
+     * Two Attempted
+     */
+    two_attempted?: number;
+    /**
+     * Three Made
+     */
+    three_made?: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted?: number;
+    /**
+     * Free Made
+     */
+    free_made?: number;
+    /**
+     * Free Attempted
+     */
+    free_attempted?: number;
+    /**
+     * Offensive Rebounds
+     */
+    offensive_rebounds?: number;
+    /**
+     * Defensive Rebounds
+     */
+    defensive_rebounds?: number;
+    /**
+     * Assists
+     */
+    assists?: number;
+    /**
+     * Steals
+     */
+    steals?: number;
+    /**
+     * Turnovers
+     */
+    turnovers?: number;
+    /**
+     * Blocks
+     */
+    blocks?: number;
+    /**
+     * Fouls
+     */
+    fouls?: number;
+    /**
+     * Fouls Drawn
+     */
+    fouls_drawn?: number;
+    /**
+     * Minutes
+     */
+    minutes?: number;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
 };
 
 /**
@@ -2316,6 +3115,21 @@ export type TournamentGamePublic = {
      */
     referee_ids: Array<string>;
     /**
+     * Home Score
+     */
+    home_score?: number | null;
+    /**
+     * Away Score
+     */
+    away_score?: number | null;
+    /**
+     * Periods
+     */
+    periods?: Array<Array<number>> | null;
+    outcome?: Outcome | null;
+    loser_side?: Side | null;
+    detail_level?: DetailLevel;
+    /**
      * If Needed
      */
     if_needed?: boolean;
@@ -2380,6 +3194,24 @@ export type TournamentGamesPublic = {
 };
 
 /**
+ * TournamentLeadersPublic
+ */
+export type TournamentLeadersPublic = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Min Games Percent
+     */
+    min_games_percent: number;
+    /**
+     * Stats
+     */
+    stats: Array<StatLeadersPublic>;
+};
+
+/**
  * TournamentPublic
  */
 export type TournamentPublic = {
@@ -2412,6 +3244,29 @@ export type TournamentSeason = {
      * Name
      */
     name: string;
+};
+
+/**
+ * TournamentStatsPublic
+ */
+export type TournamentStatsPublic = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Players
+     */
+    players: Array<PlayerStatsPublic>;
+    /**
+     * Teams
+     */
+    teams: Array<TeamStatsPublic>;
+    mvp?: PlayerStatsPublic | null;
+    /**
+     * Round Mvps
+     */
+    round_mvps?: Array<RoundMvpPublic>;
 };
 
 /**
@@ -4768,6 +5623,74 @@ export type tournamentsUpdateTournamentResponses = {
 
 export type tournamentsUpdateTournamentResponse = tournamentsUpdateTournamentResponses[keyof tournamentsUpdateTournamentResponses];
 
+export type tournamentsReadTournamentStatsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/stats';
+};
+
+export type tournamentsReadTournamentStatsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadTournamentStatsError = tournamentsReadTournamentStatsErrors[keyof tournamentsReadTournamentStatsErrors];
+
+export type tournamentsReadTournamentStatsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentStatsPublic;
+};
+
+export type tournamentsReadTournamentStatsResponse = tournamentsReadTournamentStatsResponses[keyof tournamentsReadTournamentStatsResponses];
+
+export type tournamentsReadTournamentLeadersData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/leaders';
+};
+
+export type tournamentsReadTournamentLeadersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadTournamentLeadersError = tournamentsReadTournamentLeadersErrors[keyof tournamentsReadTournamentLeadersErrors];
+
+export type tournamentsReadTournamentLeadersResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentLeadersPublic;
+};
+
+export type tournamentsReadTournamentLeadersResponse = tournamentsReadTournamentLeadersResponses[keyof tournamentsReadTournamentLeadersResponses];
+
 export type teamsReadTeamsData = {
     body?: never;
     path: {
@@ -6333,6 +7256,280 @@ export type gamesUpdateGameScheduleResponses = {
 
 export type gamesUpdateGameScheduleResponse = gamesUpdateGameScheduleResponses[keyof gamesUpdateGameScheduleResponses];
 
+export type gamesChangeGameStatusData = {
+    body: GameStatusUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/status';
+};
+
+export type gamesChangeGameStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesChangeGameStatusError = gamesChangeGameStatusErrors[keyof gamesChangeGameStatusErrors];
+
+export type gamesChangeGameStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: GamePublic;
+};
+
+export type gamesChangeGameStatusResponse = gamesChangeGameStatusResponses[keyof gamesChangeGameStatusResponses];
+
+export type gamesSaveGameResultData = {
+    body: GameResultUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/result';
+};
+
+export type gamesSaveGameResultErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesSaveGameResultError = gamesSaveGameResultErrors[keyof gamesSaveGameResultErrors];
+
+export type gamesSaveGameResultResponses = {
+    /**
+     * Successful Response
+     */
+    200: GamePublic;
+};
+
+export type gamesSaveGameResultResponse = gamesSaveGameResultResponses[keyof gamesSaveGameResultResponses];
+
+export type gamesReadGameLineupsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/lineups';
+};
+
+export type gamesReadGameLineupsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReadGameLineupsError = gamesReadGameLineupsErrors[keyof gamesReadGameLineupsErrors];
+
+export type gamesReadGameLineupsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameLineupsPublic;
+};
+
+export type gamesReadGameLineupsResponse = gamesReadGameLineupsResponses[keyof gamesReadGameLineupsResponses];
+
+export type gamesSaveGameLineupData = {
+    body: LineupUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/lineups/{registration_id}';
+};
+
+export type gamesSaveGameLineupErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesSaveGameLineupError = gamesSaveGameLineupErrors[keyof gamesSaveGameLineupErrors];
+
+export type gamesSaveGameLineupResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameLineupsPublic;
+};
+
+export type gamesSaveGameLineupResponse = gamesSaveGameLineupResponses[keyof gamesSaveGameLineupResponses];
+
+export type gamesReadGameBoxScoreData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/box-score';
+};
+
+export type gamesReadGameBoxScoreErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReadGameBoxScoreError = gamesReadGameBoxScoreErrors[keyof gamesReadGameBoxScoreErrors];
+
+export type gamesReadGameBoxScoreResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameBoxScorePublic;
+};
+
+export type gamesReadGameBoxScoreResponse = gamesReadGameBoxScoreResponses[keyof gamesReadGameBoxScoreResponses];
+
+export type gamesSaveGameBoxScoreData = {
+    body: BoxScoreUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Registration Id
+         */
+        registration_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/box-score/{registration_id}';
+};
+
+export type gamesSaveGameBoxScoreErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesSaveGameBoxScoreError = gamesSaveGameBoxScoreErrors[keyof gamesSaveGameBoxScoreErrors];
+
+export type gamesSaveGameBoxScoreResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameBoxScorePublic;
+};
+
+export type gamesSaveGameBoxScoreResponse = gamesSaveGameBoxScoreResponses[keyof gamesSaveGameBoxScoreResponses];
+
+export type gamesReadGameCorrectionsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/corrections';
+};
+
+export type gamesReadGameCorrectionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type gamesReadGameCorrectionsError = gamesReadGameCorrectionsErrors[keyof gamesReadGameCorrectionsErrors];
+
+export type gamesReadGameCorrectionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameCorrectionsPublic;
+};
+
+export type gamesReadGameCorrectionsResponse = gamesReadGameCorrectionsResponses[keyof gamesReadGameCorrectionsResponses];
+
 export type gamesScheduleRoundData = {
     body: RoundScheduleCreate;
     path: {
@@ -6404,6 +7601,82 @@ export type gamesReadMyGamesResponses = {
 };
 
 export type gamesReadMyGamesResponse = gamesReadMyGamesResponses[keyof gamesReadMyGamesResponses];
+
+export type standingsReadStandingsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/standings';
+};
+
+export type standingsReadStandingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type standingsReadStandingsError = standingsReadStandingsErrors[keyof standingsReadStandingsErrors];
+
+export type standingsReadStandingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StandingsPublic;
+};
+
+export type standingsReadStandingsResponse = standingsReadStandingsResponses[keyof standingsReadStandingsResponses];
+
+export type standingsRebuildStandingsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/groups/{group_id}/standings/rebuild';
+};
+
+export type standingsRebuildStandingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type standingsRebuildStandingsError = standingsRebuildStandingsErrors[keyof standingsRebuildStandingsErrors];
+
+export type standingsRebuildStandingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StandingsPublic;
+};
+
+export type standingsRebuildStandingsResponse = standingsRebuildStandingsResponses[keyof standingsRebuildStandingsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

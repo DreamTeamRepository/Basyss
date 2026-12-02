@@ -1,5 +1,8 @@
 """Programación de partidos (E3.9): la ven todos los miembros y la gestiona el
-administrador. Cada árbitro o planillero ve sus partidos en `/games/mine`."""
+administrador. Cada árbitro o planillero ve sus partidos en `/games/mine`.
+
+Estados del partido (E4.1): el planillero asignado lo pone en juego y lo finaliza; el
+administrador además lo cierra y lo reabre, y ve las correcciones."""
 
 import uuid
 from datetime import date
@@ -9,12 +12,25 @@ from fastapi import APIRouter
 
 from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
 from app.models import (
+    BoxScoreUpdate,
     FixturePublic,
+    GameBoxScorePublic,
+    GameCorrectionsPublic,
+    GameLineupsPublic,
     GamePublic,
+    GameResultUpdate,
     GameScheduleUpdate,
+    GameStatus,
+    GameStatusUpdate,
+    LineupUpdate,
+    OrgRole,
     RoundScheduleCreate,
     TournamentGamesPublic,
 )
+from app.services import box_scores as box_score_service
+from app.services import game_status as status_service
+from app.services import lineups as lineups_service
+from app.services import results as results_service
 from app.services import schedule as service
 from app.services import stages as stages_service
 from app.services.tournaments import get_tournament
@@ -77,6 +93,156 @@ def update_game_schedule(
     )
     service.update_schedule(session, ctx.organization, game, data)
     return service.game_public(session, ctx.organization, tournament, game)
+
+
+@router.post("/games/{game_id}/status", response_model=GamePublic)
+def change_game_status(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: GameStatusUpdate,
+) -> Any:
+    """Cambia el estado del partido: programado → en juego → finalizado → cerrado. El
+    planillero asignado lo pone en juego y lo finaliza; el administrador también lo
+    finaliza directo, lo cierra y lo reabre (queda registrado). 409 si ese paso no
+    existe; 403 si no le toca a quien lo pide."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    if data.status in (GameStatus.LIVE, GameStatus.FINAL) and game.status in (
+        GameStatus.SCHEDULED,
+        GameStatus.LIVE,
+    ):
+        service.ensure_teams_known(session, ctx.organization, tournament, game)
+    status_service.change_status(session, game, ctx.user, actor, data.status)
+    return service.game_public(session, ctx.organization, tournament, game)
+
+
+@router.put("/games/{game_id}/result", response_model=GamePublic)
+def save_game_result(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    data: GameResultUpdate,
+) -> Any:
+    """Carga (o corrige) el resultado: jugado, con parciales opcionales; W.O. (20 a 0); o
+    derrota por default. El planillero del partido, en juego o finalizado; el
+    administrador también en un partido programado (pasa a finalizado) o cerrado (queda
+    registrado)."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    service.ensure_teams_known(session, ctx.organization, tournament, game)
+    results_service.save_result(session, tournament, game, ctx.user, actor, data)
+    return service.game_public(session, ctx.organization, tournament, game)
+
+
+@router.get("/games/{game_id}/lineups", response_model=GameLineupsPublic)
+def read_game_lineups(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Las alineaciones de los dos equipos (vacías si no se cargaron) y el máximo del
+    reglamento."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    return lineups_service.read_lineups(session, ctx.organization, tournament, game)
+
+
+@router.put(
+    "/games/{game_id}/lineups/{registration_id}", response_model=GameLineupsPublic
+)
+def save_game_lineup(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    registration_id: uuid.UUID,
+    data: LineupUpdate,
+) -> Any:
+    """Guarda (reemplaza) la alineación de un equipo: jugadores de su plantel vigente el
+    día del partido, cinco titulares, a lo sumo un capitán, el entrenador y el máximo del
+    reglamento. La cargan el administrador, el planillero del partido y los delegados del
+    equipo."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    return lineups_service.save_lineup(
+        session,
+        ctx.organization,
+        tournament,
+        game,
+        registration_id,
+        ctx.user,
+        actor,
+        data,
+    )
+
+
+@router.get("/games/{game_id}/box-score", response_model=GameBoxScorePublic)
+def read_game_box_score(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """La planilla de los dos equipos, con sus totales y el aviso si no suman el
+    resultado."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    return box_score_service.read_box_score(session, ctx.organization, tournament, game)
+
+
+@router.put(
+    "/games/{game_id}/box-score/{registration_id}", response_model=GameBoxScorePublic
+)
+def save_game_box_score(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    registration_id: uuid.UUID,
+    data: BoxScoreUpdate,
+) -> Any:
+    """Guarda (reemplaza) la planilla de un equipo: los totales de cada jugador de su
+    alineación. Sube el partido a "planilla posterior" sin tocar el resultado."""
+    tournament, game = service.get_game(
+        session, ctx.organization, tournament_id, game_id
+    )
+    actor = status_service.actor_for(
+        game, ctx.user, ctx.roles, is_admin=ctx.has_role(OrgRole.ORG_ADMIN)
+    )
+    return box_score_service.save_box_score(
+        session, ctx.organization, tournament, game, registration_id, actor, data
+    )
+
+
+@router.get("/games/{game_id}/corrections", response_model=GameCorrectionsPublic)
+def read_game_corrections(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+) -> Any:
+    """Las correcciones hechas al partido cerrado, de la más nueva a la más vieja."""
+    _, game = service.get_game(session, ctx.organization, tournament_id, game_id)
+    corrections = status_service.list_corrections(session, game)
+    return GameCorrectionsPublic(data=corrections, count=len(corrections))
 
 
 @router.post(

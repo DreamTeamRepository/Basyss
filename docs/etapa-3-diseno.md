@@ -173,7 +173,8 @@ torneo al otro.
     planilla; el plantel admite dos para tener el reemplazo cargado.
   - **Sin camiseta**: 422 "El cuerpo técnico no lleva camiseta" (`ck_roster_entry_jersey_player`).
   - **Solo jugadores en los conteos**: `active_count` (del plantel y de `teams/{id}/rosters`) cuenta jugadores. La
-    alineación, los líderes y cualquier mínimo de jugadores toman `role = player` (el consentimiento de menores
+    alineación (E6.1: `save_lineup` solo acepta entradas con `role = player`; el DT puede ser el entrenador del
+    partido), y con ella la planilla, las estadísticas, los líderes y la valoración, toman solo jugadores (el consentimiento de menores
     también es solo para jugadores).
   - **Jugador y DT a la vez**: una persona puede estar activa como jugador y en el cuerpo técnico del mismo plantel (el
     jugador que dirige, común en las ligas de veteranos), pero no con dos roles del cuerpo técnico

@@ -8,27 +8,31 @@ suyo (cascada).
 import uuid
 from datetime import date, datetime, time
 from enum import StrEnum
+from typing import Any
 
 from pydantic import field_validator
-from sqlalchemy import CheckConstraint, Index, String, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, Index, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
+from app.domain.game_status import GameStatus as GameStatus
 from app.domain.knockout import MatchupResult
+from app.domain.results import Outcome, Side
 from app.domain.scheduling import MAX_INTERVAL_MINUTES, ConflictKind, to_utc
 from app.models.common import get_datetime_utc
 from app.models.stages import BEST_OF_CHECK
 
+
+class DetailLevel(StrEnum):
+    """Lo que se registró del partido (ADR 0002): solo el resultado, la planilla
+    posterior (E6.2) o jugada a jugada (etapa 7)."""
+
+    RESULT_ONLY = "result_only"
+    BOX_SCORE = "box_score"
+    PLAY_BY_PLAY = "play_by_play"
+
+
 # Árbitros de un partido: en el básquet amateur, uno a tres (FIBA usa dos o tres).
 MAX_REFEREES = 3
-
-
-class GameStatus(StrEnum):
-    """Los estados de un partido. Por ahora todos nacen programados (etapa 4: el resto)."""
-
-    SCHEDULED = "scheduled"
-    LIVE = "live"
-    FINAL = "final"
-    CLOSED = "closed"
 
 
 def _side_check(side: str) -> str:
@@ -144,6 +148,19 @@ class Game(SQLModel, table=True):
     scorekeeper_user_id: uuid.UUID | None = Field(
         default=None, foreign_key="user.id", ondelete="SET NULL", index=True
     )
+    # Resultado (E4.2, `app/domain/results.py`): vacío hasta que se carga. `periods`: un
+    # par [local, visitante] por cuarto y por suplementario, si se cargaron. `loser_side`
+    # solo en un W.O. o una derrota por default (en un partido jugado sale del marcador).
+    home_score: int | None = None
+    away_score: int | None = None
+    periods: list[list[int]] | None = Field(default=None, sa_type=JSON, nullable=True)
+    outcome: Outcome | None = Field(default=None, sa_type=String(20))
+    loser_side: Side | None = Field(default=None, sa_type=String(10))
+    detail_level: DetailLevel = Field(
+        default=DetailLevel.RESULT_ONLY,
+        sa_type=String(20),
+        sa_column_kwargs={"server_default": DetailLevel.RESULT_ONLY.value},
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
@@ -164,6 +181,27 @@ class GameReferee(SQLModel, table=True):
         foreign_key="org_person.id", nullable=False, ondelete="CASCADE", index=True
     )
     created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class GameCorrection(SQLModel, table=True):
+    """Un cambio a un partido cerrado (E4.1): quién, cuándo, qué dato y sus valores antes
+    y después. Nunca se edita ni se borra; se va con el partido."""
+
+    __tablename__ = "game_correction"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    game_id: uuid.UUID = Field(
+        foreign_key="game.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    # Si se borra el usuario, la corrección queda (sin autor).
+    user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
+    # El dato que cambió ("status", y en E4.2 el resultado).
+    field: str = Field(max_length=50)
+    before: Any = Field(default=None, sa_type=JSON, nullable=True)
+    after: Any = Field(default=None, sa_type=JSON, nullable=True)
+    created_at: datetime = Field(default_factory=get_datetime_utc, index=True)
 
 
 # --- Esquemas de la API (programación) -----------------------------------------------
@@ -221,6 +259,9 @@ class MatchupSidePublic(SQLModel):
     from_result: MatchupResult | None
     # "Maxikiosco Tato", "1° de Fase regular", "Ganador del cruce 1" o "A definir".
     label: str
+    # La inscripción del equipo, cuando ya se sabe (E4.5): cupo con equipo, posición de
+    # un cuadro que terminó o ganador/perdedor de un cruce definido.
+    registration_id: uuid.UUID | None = None
 
 
 class MatchupPublic(SQLModel):
@@ -261,6 +302,12 @@ class GamePublic(SQLModel):
     scorekeeper_user_id: uuid.UUID | None
     # Las personas (`person_id`) que lo arbitran, en el orden en que se asignaron.
     referee_ids: list[uuid.UUID]
+    home_score: int | None = None
+    away_score: int | None = None
+    periods: list[list[int]] | None = None
+    outcome: Outcome | None = None
+    loser_side: Side | None = None
+    detail_level: DetailLevel = DetailLevel.RESULT_ONLY
     # Eliminación: un partido de la serie que se juega solo si hace falta (al mejor de 3,
     # el 3).
     if_needed: bool = False
@@ -312,3 +359,38 @@ class TournamentGamePublic(GamePublic):
 class TournamentGamesPublic(SQLModel):
     data: list[TournamentGamePublic]
     count: int
+
+
+# --- Esquemas de la API (estados y correcciones, E4.1) -------------------------------
+
+
+class GameStatusUpdate(SQLModel):
+    status: GameStatus
+
+
+class GameCorrectionPublic(SQLModel):
+    id: uuid.UUID
+    field: str
+    before: Any
+    after: Any
+    created_at: datetime
+    user_id: uuid.UUID | None
+    # El nombre o el correo de quien corrigió (vacío si el usuario ya no existe).
+    user_name: str | None
+
+
+class GameCorrectionsPublic(SQLModel):
+    data: list[GameCorrectionPublic]
+    count: int
+
+
+class GameResultUpdate(SQLModel):
+    """El resultado de un partido. Jugado: los tantos de cada equipo y, si se tienen, los
+    parciales ([local, visitante] por cuarto y suplementario). W.O.: solo `loser_side`
+    (queda 20 a 0). Derrota por default: los tantos de ese momento y `loser_side`."""
+
+    outcome: Outcome = Outcome.PLAYED
+    home_score: int | None = Field(default=None, ge=0, le=999)
+    away_score: int | None = Field(default=None, ge=0, le=999)
+    periods: list[tuple[int, int]] | None = Field(default=None, max_length=20)
+    loser_side: Side | None = None

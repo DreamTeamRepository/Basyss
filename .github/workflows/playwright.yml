@@ -1,10 +1,9 @@
 name: Playwright Tests
 
 on:
-  push:
-    branches:
-    - main
   pull_request:
+  # Deploy lo llama antes de construir la imagen: un push a main no se deploya sin estos tests.
+  workflow_call:
   workflow_dispatch:
     inputs:
       debug_enabled:
@@ -46,7 +45,7 @@ jobs:
     needs:
       - changes
     if: ${{ needs.changes.outputs.changed == 'true' }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     strategy:
       matrix:

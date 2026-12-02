@@ -1,9 +1,13 @@
-import { CalendarClock, TriangleAlert } from "lucide-react"
+import { useParams } from "@tanstack/react-router"
+import { CalendarClock, ClipboardPen, TriangleAlert } from "lucide-react"
+import { useState } from "react"
 
 import type { ConflictKind, GamePublic } from "@/client"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatGameDate, isScheduled } from "@/lib/schedule"
 import { cn } from "@/lib/utils"
+import GameResultDialog, { STATUS_LABELS } from "./GameResultDialog"
 
 /** El texto de los avisos: el tono de `warning` mezclado con el texto, para que se lea
  * sobre blanco (como el badge de pendiente). */
@@ -79,6 +83,75 @@ export const GameScheduleText = ({ game }: { game: GamePublic }) => {
   )
 }
 
+/** El resultado y el estado de un partido: "78 a 71 · Finalizado", "W.O.". Nada si
+ * está programado y sin resultado. */
+export const GameResultText = ({ game }: { game: GamePublic }) => {
+  if (game.status === "scheduled" && game.home_score == null) return null
+  const detail =
+    game.outcome === "forfeit"
+      ? " (W.O.)"
+      : game.outcome === "default_loss"
+        ? " (por default)"
+        : ""
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {game.home_score != null && game.away_score != null && (
+        <span className="font-semibold text-foreground tabular">
+          {game.home_score} a {game.away_score}
+          {detail}
+        </span>
+      )}
+      <Badge variant={game.status === "live" ? "default" : "secondary"}>
+        {STATUS_LABELS[game.status]}
+      </Badge>
+    </span>
+  )
+}
+
+/** El botón "Resultado" con su diálogo, para un partido de un torneo. */
+export const GameResultButton = ({
+  game,
+  label,
+  orgSlug,
+  tournamentId,
+  isAdmin,
+  className,
+}: {
+  game: GamePublic
+  label: string
+  orgSlug: string
+  tournamentId: string
+  isAdmin: boolean
+  className?: string
+}) => {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={cn(
+          "-my-1.5 h-9 shrink-0 px-2.5 text-xs sm:-my-1 sm:h-8 sm:px-2",
+          className,
+        )}
+        aria-label={`Resultado de ${label}`}
+        onClick={() => setOpen(true)}
+      >
+        <ClipboardPen aria-hidden />
+        <span className="hidden sm:inline">Resultado</span>
+      </Button>
+      <GameResultDialog
+        orgSlug={orgSlug}
+        tournamentId={tournamentId}
+        game={open ? game : null}
+        title={label}
+        isAdmin={isAdmin}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  )
+}
+
 interface GameScheduleProps {
   game: GamePublic
   /** Para el lector de pantalla: "MKT vs. TyG". */
@@ -87,34 +160,51 @@ interface GameScheduleProps {
   className?: string
 }
 
-/** La programación de un partido, con el botón para editarla (administrador) y sus
- * avisos. */
+/** La programación de un partido, con su resultado y estado, los botones para cargar
+ * el resultado y editar la programación (administrador) y sus avisos. */
 const GameSchedule = ({
   game,
   label,
   onEdit,
   className,
-}: GameScheduleProps) => (
-  <div className={cn("flex flex-col gap-1.5 text-xs", className)}>
-    <div className="flex items-start justify-between gap-2">
-      <GameScheduleText game={game} />
-      {onEdit && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-my-1.5 -mr-2 h-9 shrink-0 px-2.5 text-xs sm:-my-1 sm:h-8 sm:px-2"
-          aria-label={`Programar ${label}`}
-          onClick={() => onEdit(game)}
-        >
-          <CalendarClock aria-hidden />
-          <span className="hidden sm:inline">
-            {isScheduled(game) ? "Editar" : "Programar"}
+}: GameScheduleProps) => {
+  const { orgSlug, tournamentId } = useParams({ strict: false })
+  return (
+    <div className={cn("flex flex-col gap-1.5 text-xs", className)}>
+      <GameResultText game={game} />
+      <div className="flex items-start justify-between gap-2">
+        <GameScheduleText game={game} />
+        {onEdit && (
+          <span className="-mr-2 flex shrink-0">
+            {orgSlug && tournamentId && (
+              <GameResultButton
+                game={game}
+                label={label}
+                orgSlug={orgSlug}
+                tournamentId={tournamentId}
+                isAdmin
+              />
+            )}
+            {game.status !== "final" && game.status !== "closed" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-my-1.5 h-9 shrink-0 px-2.5 text-xs sm:-my-1 sm:h-8 sm:px-2"
+                aria-label={`Programar ${label}`}
+                onClick={() => onEdit(game)}
+              >
+                <CalendarClock aria-hidden />
+                <span className="hidden sm:inline">
+                  {isScheduled(game) ? "Editar" : "Programar"}
+                </span>
+              </Button>
+            )}
           </span>
-        </Button>
-      )}
+        )}
+      </div>
+      <GameWarnings game={game} />
     </div>
-    <GameWarnings game={game} />
-  </div>
-)
+  )
+}
 
 export default GameSchedule

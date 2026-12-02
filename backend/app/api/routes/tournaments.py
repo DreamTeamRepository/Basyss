@@ -13,9 +13,12 @@ from app.models import (
     Message,
     TournamentCreate,
     TournamentDetail,
+    TournamentLeadersPublic,
     TournamentsPublic,
+    TournamentStatsPublic,
     TournamentUpdate,
 )
+from app.services import player_stats
 from app.services import tournaments as service
 
 router = APIRouter(prefix="/orgs/{org_slug}/tournaments", tags=["tournaments"])
@@ -48,6 +51,26 @@ def read_tournament(
 ) -> Any:
     tournament = service.get_tournament(session, ctx.organization, tournament_id)
     return service.tournament_detail(session, tournament)
+
+
+@router.get("/{tournament_id}/stats", response_model=TournamentStatsPublic)
+def read_tournament_stats(
+    session: SessionDep, ctx: OrgContextDep, tournament_id: uuid.UUID
+) -> Any:
+    """Las estadísticas acumuladas del torneo por jugador y por equipo (E6.3), de las
+    planillas de los partidos terminados."""
+    tournament = service.get_tournament(session, ctx.organization, tournament_id)
+    return player_stats.read_tournament_stats(session, tournament)
+
+
+@router.get("/{tournament_id}/leaders", response_model=TournamentLeadersPublic)
+def read_tournament_leaders(
+    session: SessionDep, ctx: OrgContextDep, tournament_id: uuid.UUID
+) -> Any:
+    """Los líderes de cada estadística (promedio por partido) entre los jugadores que
+    alcanzan el mínimo de partidos del reglamento (E6.5)."""
+    tournament = service.get_tournament(session, ctx.organization, tournament_id)
+    return player_stats.read_leaders(session, tournament)
 
 
 @router.patch("/{tournament_id}", response_model=TournamentDetail)

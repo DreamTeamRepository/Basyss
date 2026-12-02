@@ -1,7 +1,7 @@
 """cuerpo técnico en el plantel
 
 Revision ID: ee80b3b53531
-Revises: c3f1a7d2e913
+Revises: 27ead1fcfe67
 Create Date: 2026-12-02 15:00:00.000000
 
 - Cada entrada del plantel tiene su rol (E3.16): `player` (las que ya estaban),
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'ee80b3b53531'
-down_revision = 'c3f1a7d2e913'
+down_revision = '27ead1fcfe67'
 branch_labels = None
 depends_on = None
 
