@@ -5158,6 +5158,34 @@ export type publicLiveGameResponses = {
     200: unknown;
 };
 
+export type publicReadPublicSitemapData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/sitemap.xml';
+};
+
+export type publicReadPublicSitemapErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicSitemapError = publicReadPublicSitemapErrors[keyof publicReadPublicSitemapErrors];
+
+export type publicReadPublicSitemapResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type publicReadPublicCareerData = {
     body?: never;
     path: {

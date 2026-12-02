@@ -7,13 +7,15 @@ Devuelve solo datos públicos (ver `app/models/public.py`).
 
 import uuid
 from datetime import date
+from html import escape
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session, col, select
 
 from app.api.deps import ORG_NOT_FOUND, SessionDep
+from app.core.config import settings
 from app.core.db import engine
 from app.domain.game_status import GameStatus
 from app.domain.plays import Side
@@ -606,6 +608,45 @@ def live_game(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+# --- Sitemap (E10.3) ------------------------------------------------------------------
+
+
+@router.get("/sitemap.xml", response_class=Response)
+def read_public_sitemap(session: SessionDep, org: PublicOrgDep) -> Response:
+    """El sitemap de las páginas públicas de la organización (E10.3): inicio, torneos,
+    equipos, partidos y jugadores mayores (los menores no se indexan)."""
+    base = f"{settings.FRONTEND_HOST.rstrip('/')}/{org.organization.slug}"
+    urls = [base]
+    for t in tournaments_service.list_tournaments(session, org.organization):
+        tb = f"{base}/torneos/{t.id}"
+        urls.append(tb)
+        registrations = session.exec(
+            select(Registration).where(Registration.tournament_id == t.id)
+        ).all()
+        urls += [f"{tb}/equipos/{r.id}" for r in registrations]
+        urls += [
+            f"{tb}/partidos/{g.id}"
+            for g in schedule.tournament_games(session, org.organization, t.id)
+        ]
+        if org.player_stats:
+            tournament = tournaments_service.get_tournament(
+                session, org.organization, t.id
+            )
+            players = player_stats.read_tournament_stats(session, tournament).players
+            minors = _minors(session, [p.person_id for p in players])
+            urls += [
+                f"{tb}/jugadores/{p.person_id}"
+                for p in players
+                if p.person_id not in minors
+            ]
+    body = "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    )
+    return Response(content=xml, media_type="application/xml")
 
 
 # --- Perfil de carrera (E10.1) --------------------------------------------------------
