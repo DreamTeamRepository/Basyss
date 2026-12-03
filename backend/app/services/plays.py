@@ -512,3 +512,20 @@ def plays_after(
         every.home_score,
         every.away_score,
     )
+
+
+def result_from_plays(
+    session: Session, game: Game
+) -> tuple[int, int, list[tuple[int, int]]]:
+    """El marcador y los parciales que suman las jugadas que cuentan (E7.6): son el
+    resultado del partido cargado jugada a jugada."""
+    per_period: dict[int, list[int]] = {}
+    for p in _effective(session, game):
+        scored = per_period.setdefault(p.period, [0, 0])
+        if p.side:
+            scored[0 if p.side == Side.HOME else 1] += points(_facts(p))
+    periods = [
+        (per_period.get(n, [0, 0])[0], per_period.get(n, [0, 0])[1])
+        for n in range(1, max(per_period, default=0) + 1)
+    ]
+    return sum(h for h, _ in periods), sum(a for _, a in periods), periods
