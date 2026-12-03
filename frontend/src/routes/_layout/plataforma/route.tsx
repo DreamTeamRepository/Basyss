@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_layout/plataforma")({
     const { data: user } = await UsersService.readUserMe()
     if (!user.is_superuser) {
       throw redirect({
-        to: "/",
+        to: "/inicio",
       })
     }
   },

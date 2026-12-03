@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_layout")({
       throw redirect({
         to: "/login",
         // Para volver acá después de ingresar (por ejemplo, desde un link a una organización).
-        search: location.href === "/" ? {} : { redirect: location.href },
+        search: location.href === "/inicio" ? {} : { redirect: location.href },
       })
     }
   },

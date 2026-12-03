@@ -31,7 +31,7 @@ import { OrgSwitcher } from "./OrgSwitcher"
 import { User } from "./User"
 
 const baseItems: Item[] = [
-  { icon: LayoutGrid, title: "Tus organizaciones", path: "/" },
+  { icon: LayoutGrid, title: "Tus organizaciones", path: "/inicio" },
 ]
 
 const platformItems: Item[] = [

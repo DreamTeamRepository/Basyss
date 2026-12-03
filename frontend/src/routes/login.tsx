@@ -47,7 +47,7 @@ export const Route = createFileRoute("/login")({
   beforeLoad: async ({ search }) => {
     if (isLoggedIn()) {
       throw redirect({
-        href: safeRedirect(search.redirect) ?? "/",
+        href: safeRedirect(search.redirect) ?? "/inicio",
       })
     }
   },

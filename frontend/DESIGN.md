@@ -172,7 +172,8 @@ Tinta y naranja de marca sobre neutros fríos; los colores de estado aparecen so
 
 ### Named Rules
 **La regla de la tinta.** La tinta es una banda, no un fondo de página: encabezado público, cabecera del partido,
-panel de ingreso. Si una pantalla operativa se llena de tinta, se perdió la regla.
+panel de ingreso. Si una pantalla operativa se llena de tinta, se perdió la regla. La única excepción es la portada
+(`/`): su primera pantalla entera va en tinta, con el marcador gigante, y el resto de la página vuelve a lo claro.
 
 **La regla del dato con color.** Rojo, verde, ámbar y las zonas solo aparecen pegados a un dato que significan. Un
 badge naranja para "Pendiente" es un error: pendiente es `warning` tintado.
@@ -222,6 +223,19 @@ de Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
 - **Tablet (768–1023)**: dos columnas, el riel izquierdo pasa al selector del encabezado.
 - **Celular (< 768)**: una columna, paneles a lo ancho con 12 px de margen, filas de 56 px. Las tablas largas se
   desplazan en horizontal con la primera columna (equipo o jugador) fija.
+
+### Portada (`/`)
+- Para quien organiza una liga; la única acción es escribir por WhatsApp con el mensaje ya escrito (`whatsapp()` en
+  `components/Landing/demo.ts`). Con la sesión iniciada, `/` lleva directo a `/inicio`.
+- Primera pantalla en tinta: el titular, un partido de ejemplo que se juega solo con el marcador como lo más grande de
+  la pantalla, la acción, el botón para pausarlo y las últimas jugadas.
+- Después, sobre el gris cancha y separadas por 8 px: la demo con controles del nivel de detalle, cómo funciona
+  (acordeón de cinco pasos), lo que trae (seis celdas con recortes de la app), planes, preguntas, la fila de la acción y
+  el pie con el nombre construido en bloques.
+- Los recortes (`components/Landing/Fragmentos.tsx`) copian las pantallas reales con datos ficticios ("Liga del
+  Centro") y llevan `data-ui`. Nunca clientes, cifras ni testimonios inventados.
+- Fotos en `public/assets/landing/` (WebP de 1200 px, Wikimedia Commons), con su crédito en el pie. Nada de fotos de
+  menores.
 
 ### Administración (Linear)
 - Riel lateral de 240 px, colapsable a íconos; en el celular se abre como hoja.

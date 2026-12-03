@@ -42,7 +42,7 @@ const useAuth = () => {
     onSuccess: (_data, { redirectTo }) => {
       // Que no quede nada cargado de una sesión anterior.
       queryClient.removeQueries()
-      navigate({ href: redirectTo ?? "/" })
+      navigate({ href: redirectTo ?? "/inicio" })
     },
     onError: handleError.bind(showErrorToast),
   })
