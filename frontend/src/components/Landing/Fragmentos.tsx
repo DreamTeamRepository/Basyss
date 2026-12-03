@@ -120,8 +120,8 @@ function Escudo({ children, variante }: { children: string; variante?: "b" }) {
     <span
       aria-hidden
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold text-white",
-        variante === "b" ? "bg-zone-3" : "bg-zone-2",
+        "grid size-8 shrink-0 place-items-center rounded-full text-xs font-extrabold",
+        variante === "b" ? "bg-zone-3 text-ink" : "bg-zone-2 text-white",
       )}
     >
       {children}
