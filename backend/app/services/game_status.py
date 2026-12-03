@@ -16,6 +16,7 @@ from sqlmodel import Session, col, select
 from app.domain.game_status import Actor, check_transition, is_correction
 from app.errors import ConflictError
 from app.models import (
+    DetailLevel,
     Game,
     GameCorrection,
     GameCorrectionPublic,
@@ -56,11 +57,43 @@ def record_correction(
     return correction
 
 
+def _result_from_plays(session: Session, game: Game) -> None:
+    """Un partido cargado jugada a jugada termina con el resultado que suman sus
+    jugadas (E7.6), con las mismas reglas que uno cargado a mano (no hay empates)."""
+    from app.domain.results import Outcome, build_result
+    from app.domain.ruleset import effective_ruleset
+    from app.models import Tournament
+    from app.services import plays
+
+    home, away, periods = plays.result_from_plays(session, game)
+    tournament = session.get(Tournament, player_stats.tournament_of_game(session, game))
+    ruleset = effective_ruleset(tournament.ruleset if tournament else None)
+    result = build_result(
+        outcome=Outcome.PLAYED,
+        home_score=home,
+        away_score=away,
+        # Los parciales, si las jugadas cubren todos los períodos del reglamento.
+        periods=periods if len(periods) >= ruleset.period_count else None,
+        loser=None,
+        ruleset=ruleset,
+    )
+    game.outcome = result.outcome
+    game.home_score = result.home_score
+    game.away_score = result.away_score
+    game.periods = [list(p) for p in result.periods] if result.periods else None
+
+
 def change_status(
     session: Session, game: Game, user: User, actor: Actor, target: GameStatus
 ) -> Game:
     current = GameStatus(game.status)
     check_transition(current, target, actor)
+    if (
+        target == GameStatus.FINAL
+        and game.outcome is None
+        and game.detail_level == DetailLevel.PLAY_BY_PLAY
+    ):
+        _result_from_plays(session, game)
     if target == GameStatus.FINAL and game.outcome is None:
         raise ConflictError("Cargá el resultado antes de finalizar el partido")
     if is_correction(current):
