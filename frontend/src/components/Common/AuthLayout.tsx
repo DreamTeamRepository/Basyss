@@ -40,7 +40,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
     <div className="grid min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="relative hidden overflow-hidden bg-ink text-ink-foreground lg:flex lg:flex-col lg:justify-between lg:p-12">
         <HalfCourt className="pointer-events-none absolute -right-24 -bottom-10 w-[130%] max-w-none text-ink-line" />
-        <Logo variant="full" asLink={false} className="relative" />
+        <Logo variant="full" className="relative self-start" />
         <div className="relative max-w-md">
           <p className="type-display text-[clamp(3rem,5.2vw,5.25rem)] text-balance">
             Cada partido, <span className="text-flare">jugada por jugada</span>

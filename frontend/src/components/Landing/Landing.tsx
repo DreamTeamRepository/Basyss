@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
+import { Appearance } from "@/components/Common/Appearance"
 import { cn } from "@/lib/utils"
 import {
   arrancaEnJuego,
@@ -31,7 +32,7 @@ export function Landing() {
   return (
     <div className="bg-background text-foreground">
       <Portada enJuego={enJuego} setEnJuego={setEnJuego} />
-      <main className="grid gap-2 p-2 sm:p-3">
+      <main className="mx-auto grid max-w-[1760px] gap-2 p-2 sm:p-3">
         <Demo enJuego={enJuego} setEnJuego={setEnJuego} />
         <Pasos />
         <LoQueTrae onCarga={() => setEnJuego(false)} />
@@ -159,105 +160,108 @@ const secciones = [
 function Portada(juego: Juego) {
   const p = usePartido()
   return (
-    <header className="flex min-h-dvh flex-col bg-ink text-ink-foreground">
-      <div className="flex h-18 items-center gap-7 px-5 sm:px-8">
-        <span className="type-display text-[1.75rem] leading-none">
-          Ba<span className="text-flare">syss</span>
-        </span>
-        <nav
-          aria-label="Secciones"
-          className="ml-auto hidden gap-6 text-sm font-semibold lg:flex"
-        >
-          {secciones.map(([h, t]) => (
-            <a key={h} href={h} className="hover:text-flare">
-              {t}
-            </a>
-          ))}
-          <Link to="/login" className="text-ink-muted hover:text-flare">
+    <header className="bg-ink text-ink-foreground">
+      <div className="mx-auto flex min-h-dvh max-w-[1760px] flex-col">
+        <div className="flex h-18 items-center gap-7 px-5 sm:px-8">
+          <span className="type-display text-[1.75rem] leading-none">
+            Ba<span className="text-flare">syss</span>
+          </span>
+          <nav
+            aria-label="Secciones"
+            className="ml-auto hidden gap-6 text-sm font-semibold lg:flex"
+          >
+            {secciones.map(([h, t]) => (
+              <a key={h} href={h} className="hover:text-flare">
+                {t}
+              </a>
+            ))}
+            <Link to="/login" className="text-ink-muted hover:text-flare">
+              Ingresar
+            </Link>
+          </nav>
+          <Contanos className="hidden min-h-10 px-3.5 text-sm lg:inline-flex" />
+          <Link
+            to="/login"
+            className="ml-auto text-sm font-semibold text-ink-muted lg:hidden"
+          >
             Ingresar
           </Link>
-        </nav>
-        <Contanos className="hidden min-h-10 px-3.5 text-sm lg:inline-flex" />
-        <Link
-          to="/login"
-          className="ml-auto text-sm font-semibold text-ink-muted lg:hidden"
+          <Appearance className="border-white/15 bg-white/8 text-ink-foreground hover:bg-white/15 hover:text-ink-foreground dark:border-white/15 dark:bg-white/8 dark:hover:bg-white/15" />
+        </div>
+
+        <div className="grid gap-6 px-5 pt-4 sm:px-8 lg:grid-cols-[7fr_5fr] lg:items-end lg:pt-8">
+          <h1 className="type-display text-[clamp(2.6rem,4.6vw,4.75rem)] text-balance">
+            Tu liga de básquet, en vivo.
+          </h1>
+          <p className="max-w-[40ch] text-lg">
+            Cargá cada partido desde la mesa, aunque no haya señal, y publicá
+            resultados, tabla y líderes en un link para el grupo de WhatsApp.
+          </p>
+        </div>
+
+        <section
+          aria-label="Partido de ejemplo en vivo"
+          className="grid flex-1 grid-cols-2 items-center gap-x-[2vw] gap-y-4 px-5 pt-8 sm:px-8 lg:grid-cols-[1fr_auto_1fr]"
         >
-          Ingresar
-        </Link>
-      </div>
+          <Lado nombre={equipos.RSE} />
+          <p
+            aria-live="off"
+            className="col-span-2 row-start-1 flex items-baseline justify-center gap-[0.12em] text-[30vw] font-extrabold leading-[0.82] tabular lg:col-span-1 lg:row-start-auto lg:text-[clamp(7.5rem,21vw,22.5rem)]"
+            style={{ fontStretch: "62%" }}
+          >
+            <Numero valor={total(p, "RSE")} className="text-flare" />
+            <span className="text-[0.5em] text-ink-line">–</span>
+            <Numero valor={total(p, "BNO")} />
+          </p>
+          <Lado nombre={equipos.BNO} derecha />
+        </section>
 
-      <div className="grid gap-6 px-5 pt-4 sm:px-8 lg:grid-cols-[7fr_5fr] lg:items-end lg:pt-8">
-        <h1 className="type-display text-[clamp(2.6rem,4.6vw,4.75rem)] text-balance">
-          Tu liga de básquet, en vivo.
-        </h1>
-        <p className="max-w-[40ch] text-lg">
-          Cargá cada partido desde la mesa, aunque no haya señal, y publicá
-          resultados, tabla y líderes en un link para el grupo de WhatsApp.
-        </p>
-      </div>
+        <div className="flex flex-wrap items-center justify-center gap-3.5 px-5 pt-5 text-sm text-ink-muted">
+          <Vivo className="text-[13px]" />
+          <span>Copa de Oro · Semifinal · Liga del Centro (de ejemplo)</span>
+          <span className="tabular">
+            {p.cuarto}C {reloj(p.reloj)}
+          </span>
+          <span className="flex w-full flex-wrap justify-center gap-3 sm:ml-5 sm:w-auto">
+            <Contanos />
+            <Pausa
+              {...juego}
+              className="bg-white/8 text-ink-foreground hover:bg-white/14"
+            />
+          </span>
+        </div>
 
-      <section
-        aria-label="Partido de ejemplo en vivo"
-        className="grid flex-1 grid-cols-2 items-center gap-x-[2vw] gap-y-4 px-5 pt-8 sm:px-8 lg:grid-cols-[1fr_auto_1fr]"
-      >
-        <Lado nombre={equipos.RSE} />
-        <p
-          aria-live="off"
-          className="col-span-2 row-start-1 flex items-baseline justify-center gap-[0.12em] text-[30vw] font-extrabold leading-[0.82] tabular lg:col-span-1 lg:row-start-auto lg:text-[clamp(7.5rem,21vw,22.5rem)]"
-          style={{ fontStretch: "62%" }}
+        <ol
+          aria-label="Últimas jugadas"
+          className="flex flex-col gap-2 p-3 pt-8 sm:flex-row"
         >
-          <Numero valor={total(p, "RSE")} className="text-flare" />
-          <span className="text-[0.5em] text-ink-line">–</span>
-          <Numero valor={total(p, "BNO")} />
-        </p>
-        <Lado nombre={equipos.BNO} derecha />
-      </section>
-
-      <div className="flex flex-wrap items-center justify-center gap-3.5 px-5 pt-5 text-sm text-ink-muted">
-        <Vivo className="text-[13px]" />
-        <span>Copa de Oro · Semifinal · Liga del Centro (de ejemplo)</span>
-        <span className="tabular">
-          {p.cuarto}C {reloj(p.reloj)}
-        </span>
-        <span className="flex w-full flex-wrap justify-center gap-3 sm:ml-5 sm:w-auto">
-          <Contanos />
-          <Pausa
-            {...juego}
-            className="bg-white/8 text-ink-foreground hover:bg-white/14"
-          />
-        </span>
-      </div>
-
-      <ol
-        aria-label="Últimas jugadas"
-        className="flex flex-col gap-2 p-3 pt-8 sm:flex-row"
-      >
-        {p.jugadas.slice(0, 4).map((j, i) => {
-          const x = p.jugadores[j.e][j.j]
-          return (
-            <li
-              key={`${p.jugadas.length}-${i}`}
-              className={cn(
-                "grid min-w-0 flex-1 gap-0.5 rounded-lg px-4 py-3.5 text-sm",
-                i === 0 ? "bg-flare text-ink" : "bg-white/6",
-                i > 1 && "hidden sm:grid",
-              )}
-            >
-              <small
+          {p.jugadas.slice(0, 4).map((j, i) => {
+            const x = p.jugadores[j.e][j.j]
+            return (
+              <li
+                key={`${p.jugadas.length}-${i}`}
                 className={cn(
-                  "text-[13px]",
-                  i === 0 ? "text-ink" : "text-ink-muted",
+                  "grid min-w-0 flex-1 gap-0.5 rounded-lg px-4 py-3.5 text-sm",
+                  i === 0 ? "bg-flare text-ink" : "bg-white/6",
+                  i > 1 && "hidden sm:grid",
                 )}
               >
-                {j.c}C {reloj(j.t)} · {j.e}
-              </small>
-              <b className="truncate font-bold">
-                {x.nom} #{x.n}
-              </b>
-            </li>
-          )
-        })}
-      </ol>
+                <small
+                  className={cn(
+                    "text-[13px]",
+                    i === 0 ? "text-ink" : "text-ink-muted",
+                  )}
+                >
+                  {j.c}C {reloj(j.t)} · {j.e}
+                </small>
+                <b className="truncate font-bold">
+                  {x.nom} #{x.n}
+                </b>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
     </header>
   )
 }
@@ -458,26 +462,31 @@ const pasos = [
     "Armás la temporada",
     "Torneos, categorías y fases: todos contra todos, eliminación, copas de oro y plata. Reglamento FIBA y solo cambiás lo que cambia tu torneo.",
     "seleccion-1976",
+    "50% 25%",
   ],
   [
     "Inscribís los equipos",
     "Cada equipo con su plantel y su cuerpo técnico. El delegado puede cargar los jugadores, con alta y baja.",
     "ferro-1985",
+    "50% 45%",
   ],
   [
     "Programás la fecha",
     "Día, hora, sede, árbitros y planillero de cada partido. El fixture todos contra todos se arma solo.",
     "plaza-hungria",
+    "50% 60%",
   ],
   [
     "Cargás desde la mesa",
     "Tablet, celular o notebook, un toque por jugada. Si se corta la señal, sigue cargando y sube todo al volver.",
     "pedro-echague",
+    "55% 50%",
   ],
   [
     "Se publica solo",
     "Resultado, planilla FIBA, tabla, líderes y páginas de jugador, en un link para el grupo de WhatsApp.",
     "aro-gimnasio",
+    "50% 40%",
   ],
 ] as const
 
@@ -497,27 +506,27 @@ function Pasos() {
       aria-labelledby="t-pasos"
       className="rounded-lg bg-card px-3 py-20 sm:py-28"
     >
-      <div className="mb-14 grid gap-4 md:grid-cols-[5fr_1fr_5fr]">
+      <div className="mb-14 grid gap-4 lg:grid-cols-[5fr_1fr_5fr]">
         <h2
           id="t-pasos"
           className="type-display text-[clamp(2.25rem,4vw,3.75rem)]"
         >
           Cómo funciona
         </h2>
-        <p className="md:col-start-3">
+        <p className="lg:col-start-3">
           De la temporada al link del grupo, en cinco pasos. Lo armás una vez y
           cada fecha se carga en la mesa. Tocá cada paso.
         </p>
       </div>
-      <ul className="flex flex-col overflow-hidden rounded-lg md:h-[520px] md:flex-row">
-        {pasos.map(([titulo, texto, foto], i) => {
+      <ul className="flex flex-col overflow-hidden rounded-lg lg:h-[520px] lg:flex-row">
+        {pasos.map(([titulo, texto, foto, encuadre], i) => {
           const on = abierto === i
           return (
             <li
               key={titulo}
               className={cn(
-                "relative overflow-hidden transition-[flex-grow] duration-500 md:flex-1",
-                on && "md:grow-[7]",
+                "relative overflow-hidden transition-[flex-grow] duration-500 lg:flex-1",
+                on && "lg:grow-[7]",
                 tonos[i],
               )}
             >
@@ -525,22 +534,22 @@ function Pasos() {
                 type="button"
                 aria-expanded={on}
                 onClick={() => setAbierto(i)}
-                className="flex min-h-16 w-full items-center px-4 text-left text-lg font-extrabold md:absolute md:inset-0 md:items-end md:p-5"
+                className="flex min-h-16 w-full items-center px-4 text-left text-lg font-extrabold lg:absolute lg:inset-0 lg:items-end lg:p-5"
               >
                 <span
                   className={cn(
-                    on && "md:sr-only",
-                    "whitespace-nowrap md:[writing-mode:vertical-rl] md:rotate-180",
+                    on && "lg:sr-only",
+                    "whitespace-nowrap lg:[writing-mode:vertical-rl] lg:rotate-180",
                   )}
                 >
                   {titulo}
                 </span>
               </button>
               {on && (
-                <div className="grid gap-6 px-4 pb-5 md:absolute md:inset-0 md:grid-cols-2 md:p-7">
+                <div className="grid gap-6 px-4 pb-5 lg:absolute lg:inset-0 lg:grid-cols-2 lg:p-7">
                   <div className="flex flex-col justify-between gap-4">
                     <h3
-                      className="hidden text-[2.5rem] leading-none font-extrabold md:block"
+                      className="hidden text-[2.5rem] leading-none font-extrabold lg:block"
                       style={{ fontStretch: "72%" }}
                     >
                       {titulo}
@@ -549,9 +558,10 @@ function Pasos() {
                   </div>
                   <img
                     src={`/assets/landing/${foto}.webp`}
+                    style={{ objectPosition: encuadre }}
                     alt=""
                     loading="lazy"
-                    className="h-44 w-full rounded-md object-cover md:h-full"
+                    className="h-44 w-full rounded-md object-cover lg:h-full"
                   />
                 </div>
               )}
@@ -579,7 +589,7 @@ function Celda({
   return (
     <Revela
       className={cn(
-        "flex flex-col overflow-hidden rounded-lg bg-card md:h-[440px]",
+        "flex flex-col overflow-hidden rounded-lg bg-card md:min-h-[440px]",
         abajo && "md:flex-col-reverse",
       )}
     >
@@ -590,12 +600,9 @@ function Celda({
         </p>
       </div>
       <div
-        className={cn(
-          "max-h-80 flex-1 overflow-hidden px-6 md:max-h-none",
-          abajo && "md:pt-6",
-        )}
+        className={cn("flex-1 overflow-x-auto px-6 pb-6", abajo && "md:pt-6")}
       >
-        <div className="w-[420px] max-w-none">{children}</div>
+        <div className="w-full min-w-[360px]">{children}</div>
       </div>
     </Revela>
   )
@@ -842,7 +849,7 @@ function Accion() {
           Escribir por WhatsApp
         </Contanos>
       </div>
-      <div className="h-30 rounded-lg bg-ink md:h-90 md:rounded-r-none" />
+      <div className="h-30 rounded-lg bg-ink md:h-90 md:rounded-r-none dark:bg-card" />
     </section>
   )
 }
@@ -850,10 +857,10 @@ function Accion() {
 // ---- Pie: el nombre construido en bloques -----------------------------------------------------
 
 const bloques = [
-  ["B", "h-full bg-ink"],
+  ["B", "h-full bg-foreground"],
   ["a", "h-[78%] bg-primary"],
   ["s", "h-[90%] bg-flare"],
-  ["y", "h-[66%] bg-ink"],
+  ["y", "h-[66%] bg-foreground"],
   ["s", "h-[84%] bg-[color-mix(in_oklch,var(--primary)_75%,black)]"],
   ["s", "h-[72%] bg-primary"],
 ] as const
@@ -869,7 +876,7 @@ const creditos = [
 
 function Pie() {
   return (
-    <footer className="px-5 pt-24 pb-6 sm:px-8">
+    <footer className="mx-auto max-w-[1760px] px-5 pt-24 pb-6 sm:px-8">
       <div
         aria-hidden
         className="flex h-[22svh] min-h-36 items-end gap-1 md:h-[34svh] md:min-h-56"
