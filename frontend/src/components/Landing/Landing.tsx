@@ -516,8 +516,8 @@ function Pasos() {
             <li
               key={titulo}
               className={cn(
-                "relative overflow-hidden transition-[flex-basis] duration-500 md:basis-[9%]",
-                on && "md:basis-[58%]",
+                "relative overflow-hidden transition-[flex-grow] duration-500 md:flex-1",
+                on && "md:grow-[7]",
                 tonos[i],
               )}
             >
@@ -530,7 +530,7 @@ function Pasos() {
                 <span
                   className={cn(
                     on && "md:sr-only",
-                    "md:origin-bottom-left md:[writing-mode:vertical-rl] md:rotate-180",
+                    "whitespace-nowrap md:[writing-mode:vertical-rl] md:rotate-180",
                   )}
                 >
                   {titulo}
