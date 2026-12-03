@@ -166,7 +166,7 @@ function Portada(juego: Juego) {
         </span>
         <nav
           aria-label="Secciones"
-          className="ml-auto hidden gap-6 text-sm font-semibold md:flex"
+          className="ml-auto hidden gap-6 text-sm font-semibold lg:flex"
         >
           {secciones.map(([h, t]) => (
             <a key={h} href={h} className="hover:text-flare">
@@ -177,10 +177,10 @@ function Portada(juego: Juego) {
             Ingresar
           </Link>
         </nav>
-        <Contanos className="hidden min-h-10 px-3.5 text-sm md:inline-flex" />
+        <Contanos className="hidden min-h-10 px-3.5 text-sm lg:inline-flex" />
         <Link
           to="/login"
-          className="ml-auto text-sm font-semibold text-ink-muted md:hidden"
+          className="ml-auto text-sm font-semibold text-ink-muted lg:hidden"
         >
           Ingresar
         </Link>
