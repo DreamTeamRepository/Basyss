@@ -7,11 +7,11 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app import seed_demo
 from app.core.config import settings
-from app.models import Organization, Person, User
+from app.models import Membership, Organization, Person, User
 
 API = settings.API_V1_STR
 # Miércoles 2 de diciembre de 2026.
@@ -160,3 +160,51 @@ def test_main_creates_once_and_resets(
     seed_demo.main(["--reset"])
     [after] = current()
     assert after != before
+
+
+def test_production_with_chosen_users(
+    client: TestClient,
+    db: Session,
+    liga: Organization,  # noqa: ARG001
+) -> None:
+    """En producción (E5.7): con --produccion, solo los usuarios elegidos, con sus
+    emails y la contraseña de SEED_PASSWORD."""
+    delegate = f"prueba+delegado-{uuid.uuid4().hex[:6]}@example.com"
+    scorekeeper = f"prueba+planillero-{uuid.uuid4().hex[:6]}@example.com"
+    args = [
+        "--reset",
+        "--produccion",
+        f"--usuario=delegado.mkt={delegate}",
+        f"--usuario=planillero={scorekeeper}",
+        "--sin=delegado.tyg",
+        "--sin=arbitro",
+    ]
+    with (
+        patch.object(settings, "FASTAPI_ENV", None),
+        patch.dict("os.environ", {"SEED_PASSWORD": "Hola12345!"}),
+    ):
+        seed_demo.main(args)
+    for email in (delegate, scorekeeper):
+        r = client.post(
+            f"{API}/login/access-token",
+            data={"username": email, "password": "Hola12345!"},
+        )
+        assert r.status_code == 200, r.text
+    db.expire_all()
+    org = db.exec(select(Organization).where(Organization.slug == seed_demo.SLUG)).one()
+    emails = {
+        u.email
+        for u in db.exec(
+            select(User).where(col(User.email).in_([delegate, scorekeeper]))
+        )
+    }
+    assert emails == {delegate, scorekeeper}
+    members = db.exec(
+        select(User.email)
+        .join(Membership, col(Membership.user_id) == col(User.id))
+        .where(Membership.organization_id == org.id)
+    ).all()
+    assert set(members) == {settings.FIRST_SUPERUSER, delegate, scorekeeper}
+    with pytest.raises(SystemExit):
+        seed_demo.main(["--usuario=nadie=x@example.com"])
+    seed_demo.main(["--reset"])
