@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
+import { isLoggedIn } from "@/hooks/useAuth"
 import { cn } from "@/lib/utils"
 import icon from "/assets/images/basyss-icon.svg"
 
@@ -44,7 +45,7 @@ export function Logo({
   }
 
   return (
-    <Link to="/" className="rounded-sm">
+    <Link to={isLoggedIn() ? "/inicio" : "/"} className="rounded-sm">
       {content}
     </Link>
   )

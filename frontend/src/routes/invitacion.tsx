@@ -94,7 +94,7 @@ function Closed({ message }: { message: string }) {
       <h1 className="text-2xl font-bold">Invitación</h1>
       <p className="text-muted-foreground">{message}</p>
       <Button asChild>
-        <RouterLink to={isLoggedIn() ? "/" : "/login"}>
+        <RouterLink to={isLoggedIn() ? "/inicio" : "/login"}>
           {isLoggedIn() ? "Ir al inicio" : "Ingresar"}
         </RouterLink>
       </Button>

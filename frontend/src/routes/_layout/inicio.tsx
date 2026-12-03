@@ -16,7 +16,7 @@ import useAuth from "@/hooks/useAuth"
 import { myOrganizationsQueryOptions } from "@/hooks/useOrganizations"
 import { roleLabel } from "@/lib/roles"
 
-export const Route = createFileRoute("/_layout/")({
+export const Route = createFileRoute("/_layout/inicio")({
   component: Dashboard,
   head: () => ({
     meta: [

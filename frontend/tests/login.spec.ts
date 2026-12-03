@@ -43,7 +43,7 @@ test("Log in with valid email and password ", async ({ page }) => {
   await fillForm(page, firstSuperuser, firstSuperuserPassword)
   await page.getByRole("button", { name: "Ingresar" }).click()
 
-  await page.waitForURL("/")
+  await page.waitForURL("/inicio")
 
   await expect(page.getByText("¡Hola de nuevo!")).toBeVisible()
 })
@@ -73,7 +73,7 @@ test("Successful log out", async ({ page }) => {
   await fillForm(page, firstSuperuser, firstSuperuserPassword)
   await page.getByRole("button", { name: "Ingresar" }).click()
 
-  await page.waitForURL("/")
+  await page.waitForURL("/inicio")
 
   await expect(page.getByText("¡Hola de nuevo!")).toBeVisible()
 
@@ -88,7 +88,7 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
   await fillForm(page, firstSuperuser, firstSuperuserPassword)
   await page.getByRole("button", { name: "Ingresar" }).click()
 
-  await page.waitForURL("/")
+  await page.waitForURL("/inicio")
 
   await expect(page.getByText("¡Hola de nuevo!")).toBeVisible()
 
@@ -112,7 +112,7 @@ test("Ignores external redirects after logging in", async ({ page }) => {
   await page.goto("/login?redirect=%2F%2Fevil.example.com")
   await fillForm(page, firstSuperuser, firstSuperuserPassword)
   await page.getByRole("button", { name: "Ingresar" }).click()
-  await page.waitForURL("/")
+  await page.waitForURL("/inicio")
 })
 
 test("Redirects to /login when token is wrong", async ({ page }) => {
