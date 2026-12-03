@@ -30,6 +30,10 @@ export default defineConfig({
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
+
+    /* Como los usuarios: el servidor calcula "hoy" en la hora de Argentina. Con el navegador en
+       UTC (el del CI), de 21 a 24 hs el "hoy" de las pantallas ya es mañana para el servidor. */
+    timezoneId: 'America/Argentina/Buenos_Aires',
   },
 
   /* Configure projects for major browsers */
