@@ -892,7 +892,7 @@ function Pie() {
           <li className="font-bold">Basyss</li>
           {secciones.map(([h, t]) => (
             <li key={h}>
-              <a href={h} className="hover:text-primary">
+              <a href={h} className="hover:underline">
                 {t}
               </a>
             </li>
@@ -901,7 +901,7 @@ function Pie() {
         <ul className="grid content-start gap-2">
           <li className="font-bold">Tu cuenta</li>
           <li>
-            <Link to="/login" className="hover:text-primary">
+            <Link to="/login" className="hover:underline">
               Ingresar
             </Link>
           </li>
@@ -912,7 +912,7 @@ function Pie() {
             href={whatsapp()}
             target="_blank"
             rel="noopener"
-            className="hover:text-primary"
+            className="hover:underline"
           >
             +54 9 3533 44-3911
           </a>
@@ -920,7 +920,7 @@ function Pie() {
         <div className="col-span-2 md:col-span-1">
           <b className="block">Un producto de Phyros</b>
           Villa María, Córdoba ·{" "}
-          <a href="https://phyros.net" className="underline hover:text-primary">
+          <a href="https://phyros.net" className="underline">
             phyros.net
           </a>
         </div>
