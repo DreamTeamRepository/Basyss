@@ -58,14 +58,13 @@ test.describe("sin sesión", () => {
 test.describe("sin sesión: tema y login", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test("la portada cambia entre modo claro y oscuro", async ({ page }) => {
+  test("la portada cambia a modo oscuro y lo recuerda", async ({ page }) => {
     await page.goto("/")
     await page.getByRole("button", { name: "Cambiar tema" }).click()
     await page.getByRole("menuitem", { name: "Oscuro" }).click()
     await expect(page.locator("html")).toHaveClass(/dark/)
-    await page.getByRole("button", { name: "Cambiar tema" }).click()
-    await page.getByRole("menuitem", { name: "Claro" }).click()
-    await expect(page.locator("html")).toHaveClass(/light/)
+    await page.reload()
+    await expect(page.locator("html")).toHaveClass(/dark/)
   })
 
   test("el logo del login lleva a la portada", async ({ page }) => {
