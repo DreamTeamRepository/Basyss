@@ -4,9 +4,9 @@ Los bots de vista previa no ejecutan JavaScript y muchos no piden HTML (no manda
 `Accept: text/html`), así que FastAPI les respondía 404. A ellos el servidor les devuelve el
 `index.html` del frontend con los metadatos ya puestos. Los navegadores siguen igual.
 
-Por ahora todas las rutas tienen la vista previa general de Basyss. Las páginas públicas
-(#47) suman la suya (torneo, fixture, tabla, partido) en `preview_for`, sin revelar
-organizaciones que no son públicas (ADR 0003).
+La portada (`/`) tiene la suya, para quien organiza una liga; el resto, la general.
+Las páginas públicas (#47) suman la suya (torneo, fixture, tabla, partido) en
+`preview_for`, sin revelar organizaciones que no son públicas (ADR 0003).
 """
 
 import contextlib
@@ -35,6 +35,13 @@ PREVIEW_BOTS = (
 NOT_PAGES = ("/api/", "/media/", "/assets/", "/docs", "/redoc")
 
 IMAGE_PATH = "/assets/images/og-basyss.png"
+# La portada (/) es para quien organiza una liga: su propio titular e imagen.
+LANDING_IMAGE_PATH = "/assets/images/og-portada.png"
+LANDING_TITLE = "Tu liga de básquet, en vivo"
+LANDING_DESCRIPTION = (
+    "Resultados, planilla FIBA, tabla y líderes de tu liga, cargados desde la mesa "
+    "y en un link para WhatsApp."
+)
 IMAGE_WIDTH = 1200
 IMAGE_HEIGHT = 630
 
@@ -65,6 +72,13 @@ def preview_for(path: str) -> Preview:
     """La vista previa de la página: la de la organización, el torneo o el partido si son
     públicos (#47 y E5.6); si no, la general (sin revelar qué organizaciones existen)."""
     base = settings.FRONTEND_HOST.rstrip("/")
+    if path.strip("/") == "":
+        return Preview(
+            title=f"{settings.PROJECT_NAME} · {LANDING_TITLE}",
+            description=LANDING_DESCRIPTION,
+            url=f"{base}/",
+            image=f"{base}{LANDING_IMAGE_PATH}",
+        )
     title, description = (
         f"{settings.PROJECT_NAME}: fixture, tabla y resultados",
         "Torneos de básquet de tu liga, para seguir y compartir.",

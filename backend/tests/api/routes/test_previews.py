@@ -37,6 +37,20 @@ def test_bots_get_the_page_with_open_graph(client: TestClient, agent: str) -> No
     assert "<title>" in r.text
 
 
+def test_landing_has_its_own_preview(client: TestClient) -> None:
+    r = client.get("/", headers={"user-agent": WHATSAPP, "accept": "*/*"})
+    base = settings.FRONTEND_HOST.rstrip("/")
+    assert r.status_code == 200
+    assert (
+        f"<title>{settings.PROJECT_NAME} · {previews.LANDING_TITLE}</title>" in r.text
+    )
+    assert (
+        f'<meta property="og:image" content="{base}/assets/images/og-portada.png" />'
+        in r.text
+    )
+    assert f'<meta property="og:url" content="{base}/" />' in r.text
+
+
 def test_api_is_not_intercepted(client: TestClient) -> None:
     # La API no se intercepta aunque la pida un bot, y un navegador pasa derecho.
     # (Las páginas para navegadores las sirve app.frontend; en los tests no hay build.)
