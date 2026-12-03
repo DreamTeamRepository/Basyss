@@ -28,6 +28,12 @@ Usuarios (contraseña `basquet2026`, salvo el administrador de la plataforma):
 - `arbitro@example.com`: Juan Silbato, árbitro.
 - `planillero@example.com`: Ana Planillera, planillera.
 
+En producción, como una organización aparte de la liga real, con alias propios y sin
+los usuarios que no hacen falta (la contraseña sale de `SEED_PASSWORD`):
+
+    SEED_PASSWORD=... python -m app.seed_demo --produccion \
+        --usuario delegado.mkt=nombre+delegado@gmail.com --sin delegado.tyg --sin arbitro
+
 Uso (desde `backend/`, con la base de desarrollo):
 
     uv run python -m app.seed_demo            # la crea si no existe
@@ -38,6 +44,7 @@ Solo corre con `FASTAPI_ENV=development` (nunca en producción).
 
 import argparse
 import logging
+import os
 import random
 import uuid
 from dataclasses import dataclass
@@ -70,6 +77,15 @@ SLUG = "asociacion-ligas-comerciales"
 ORGANIZATION = "Asociación de Ligas Comerciales"
 TOURNAMENT = "Liga Empresarial DEMO"
 PASSWORD = "basquet2026"
+# Los usuarios de la demo: clave → (email, nombre). En producción se cambian los emails
+# por alias propios (`--usuario clave=email`) y se omiten los que no hacen falta
+# (`--sin clave`); la contraseña sale de `SEED_PASSWORD`.
+DEMO_USERS: dict[str, tuple[str, str]] = {
+    "delegado.mkt": ("delegado.mkt@example.com", "Marcos Delegado"),
+    "delegado.tyg": ("delegado.tyg@example.com", "Guido Mainardi"),
+    "arbitro": ("arbitro@example.com", "Juan Silbato"),
+    "planillero": ("planillero@example.com", "Ana Planillera"),
+}
 VENUE = {
     "name": "Sociedad Sportiva Devoto (SSD)",
     "address": "Bv. Sarmiento 50",
@@ -220,10 +236,11 @@ def fecha_7_tuesday(today: date) -> date:
     return last_thursday - timedelta(days=2) + timedelta(weeks=1)
 
 
-def check_environment() -> None:
-    if settings.FASTAPI_ENV != "development":
+def check_environment(production: bool = False) -> None:
+    if settings.FASTAPI_ENV != "development" and not production:
         raise SystemExit(
-            "La semilla de demo solo corre en desarrollo (FASTAPI_ENV=development)."
+            "La semilla de demo solo corre en desarrollo (FASTAPI_ENV=development). "
+            "En producción, con --produccion."
         )
 
 
@@ -279,13 +296,15 @@ def remove(session: Session) -> bool:
     return True
 
 
-def ensure_user(session: Session, email: str, full_name: str) -> User:
+def ensure_user(
+    session: Session, email: str, full_name: str, password: str = PASSWORD
+) -> User:
     user = session.exec(select(User).where(User.email == email)).first()
     if user is None:
         user = User(
             email=email,
             full_name=full_name,
-            hashed_password=get_password_hash(PASSWORD),
+            hashed_password=get_password_hash(password),
             is_active=True,
         )
     else:
@@ -336,8 +355,11 @@ def seed(
     slug: str = SLUG,
     name: str = ORGANIZATION,
     tournament_name: str = TOURNAMENT,
+    users: dict[str, tuple[str, str]] | None = None,
+    password: str = PASSWORD,
 ) -> Organization:
-    """Arma la organización. Con `demo=False` (la liga piloto en producción, E5.7) carga
+    """Arma la organización. `users` elige los usuarios de la demo (por defecto,
+    `DEMO_USERS`) y `password` su contraseña. Con `demo=False` (la liga piloto en producción, E5.7) carga
     solo lo real: equipos, sede, cruces, días, resultados y la fase final; sin usuarios,
     planteles, árbitros ni planillas inventados."""
     superuser = session.exec(
@@ -361,19 +383,22 @@ def seed(
     joined_on = tuesdays[0] - timedelta(weeks=2)
 
     # --- Usuarios ----------------------------------------------------------------------
+    chosen = DEMO_USERS if users is None else users
+    accounts: dict[str, User] = {}
     if demo:
-        delegate_mkt = ensure_user(
-            session, "delegado.mkt@example.com", "Marcos Delegado"
-        )
-        delegate_tyg = ensure_user(
-            session, "delegado.tyg@example.com", "Guido Mainardi"
-        )
-        referee_user = ensure_user(session, "arbitro@example.com", "Juan Silbato")
-        scorekeeper = ensure_user(session, "planillero@example.com", "Ana Planillera")
-        add_member(session, organization.id, delegate_mkt, OrgRole.DELEGATE)
-        add_member(session, organization.id, delegate_tyg, OrgRole.DELEGATE)
-        add_member(session, organization.id, referee_user, OrgRole.REFEREE)
-        add_member(session, organization.id, scorekeeper, OrgRole.SCOREKEEPER)
+        roles = {
+            "delegado.mkt": OrgRole.DELEGATE,
+            "delegado.tyg": OrgRole.DELEGATE,
+            "arbitro": OrgRole.REFEREE,
+            "planillero": OrgRole.SCOREKEEPER,
+        }
+        for key, (email, full_name) in chosen.items():
+            accounts[key] = ensure_user(session, email, full_name, password)
+            add_member(session, organization.id, accounts[key], roles[key])
+    delegate_mkt = accounts.get("delegado.mkt")
+    delegate_tyg = accounts.get("delegado.tyg")
+    referee_user = accounts.get("arbitro")
+    scorekeeper = accounts.get("planillero")
 
     # --- Temporada, categoría, sede y torneo -------------------------------------------
     season = api(
@@ -415,16 +440,13 @@ def seed(
     roster: dict[str, list[str]] = {short: [] for _, short in TEAMS}
     referee_ids: list[str] = []
     if demo:
-        api(
-            "post",
-            f"teams/{teams['MKT']['id']}/delegates",
-            {"user_id": str(delegate_mkt.id)},
-        )
-        api(
-            "post",
-            f"teams/{teams['TyG']['id']}/delegates",
-            {"user_id": str(delegate_tyg.id)},
-        )
+        for short, delegate in (("MKT", delegate_mkt), ("TyG", delegate_tyg)):
+            if delegate:
+                api(
+                    "post",
+                    f"teams/{teams[short]['id']}/delegates",
+                    {"user_id": str(delegate.id)},
+                )
 
         # --- Planteles ---------------------------------------------------------------------
         for t_index, (_, short) in enumerate(TEAMS, start=1):
@@ -451,7 +473,7 @@ def seed(
                     },
                 )
                 roster[short].append(entry["id"])
-                if (first, last) == TYG_DELEGATE:
+                if (first, last) == TYG_DELEGATE and delegate_tyg:
                     claim(session, entry["person_id"], delegate_tyg)
         # La DT de Tiro y Gimnasia, en el cuerpo técnico de su plantel (suma el rol
         # entrenador en la organización).
@@ -485,7 +507,8 @@ def seed(
                 },
             )
             referee_ids.append(person["person_id"])
-        claim(session, referee_ids[0], referee_user)
+        if referee_user:
+            claim(session, referee_ids[0], referee_user)
 
     # --- Fase regular con los cruces reales --------------------------------------------
     regular = api("post", f"{t}/stages", {"name": "Fase regular"})
@@ -545,7 +568,9 @@ def seed(
                     **(
                         {
                             "referee_ids": referee_ids,
-                            "scorekeeper_user_id": str(scorekeeper.id),
+                            "scorekeeper_user_id": (
+                                str(scorekeeper.id) if scorekeeper else None
+                            ),
                         }
                         if demo
                         else {}
@@ -654,8 +679,36 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--reset", action="store_true", help="Borra la organización y la vuelve a crear"
     )
+    parser.add_argument(
+        "--produccion",
+        action="store_true",
+        help="Permite correrla fuera de desarrollo (una demo aparte de la liga real)",
+    )
+    parser.add_argument(
+        "--usuario",
+        action="append",
+        default=[],
+        metavar="CLAVE=EMAIL",
+        help=f"Cambia el email de un usuario ({', '.join(DEMO_USERS)})",
+    )
+    parser.add_argument(
+        "--sin",
+        action="append",
+        default=[],
+        choices=list(DEMO_USERS),
+        help="No crea ese usuario",
+    )
     args = parser.parse_args(argv)
-    check_environment()
+    check_environment(args.produccion)
+    users = dict(DEMO_USERS)
+    for item in args.usuario:
+        key, _, email = item.partition("=")
+        if key not in users or not email:
+            parser.error(f"--usuario {item}: usá una de {', '.join(DEMO_USERS)}=email")
+        users[key] = (email, users[key][1])
+    for key in args.sin:
+        users.pop(key, None)
+    password = os.environ.get("SEED_PASSWORD") or PASSWORD
     from fastapi.testclient import TestClient
 
     from app.main import app
@@ -672,12 +725,17 @@ def main(argv: list[str] | None = None) -> None:
         if args.reset:
             remove(session)
         with TestClient(app) as client:
-            seed(session, client, local_day(get_datetime_utc()))
+            seed(
+                session,
+                client,
+                local_day(get_datetime_utc()),
+                users=users,
+                password=password,
+            )
     logger.info("Listo: %s en /%s, con el torneo %s", ORGANIZATION, SLUG, TOURNAMENT)
     logger.info(
-        "Usuarios (contraseña %s): delegado.mkt@, delegado.tyg@, arbitro@ y "
-        "planillero@example.com; y %s como administrador",
-        PASSWORD,
+        "Usuarios: %s; y %s como administrador",
+        ", ".join(email for email, _ in users.values()) or "ninguno",
         settings.FIRST_SUPERUSER,
     )
 
