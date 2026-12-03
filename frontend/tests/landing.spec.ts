@@ -55,6 +55,31 @@ test.describe("sin sesión", () => {
   })
 })
 
+test.describe("sin sesión: tema y login", () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  test("la portada cambia a modo oscuro y lo recuerda", async ({ page }) => {
+    await page.goto("/")
+    await page.getByRole("button", { name: "Cambiar tema" }).click()
+    await page.getByRole("menuitem", { name: "Oscuro" }).click()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+    await page.reload()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+  })
+
+  test("el logo del login lleva a la portada", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/login")
+    await page.getByRole("complementary").getByRole("link").click()
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Tu liga de básquet, en vivo.",
+      }),
+    ).toBeVisible()
+  })
+})
+
 test("con la sesión iniciada, la portada lleva al panel", async ({ page }) => {
   await page.goto("/")
   await page.waitForURL("/inicio")

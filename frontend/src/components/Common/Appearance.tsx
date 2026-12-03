@@ -66,14 +66,19 @@ export const SidebarAppearance = () => {
   )
 }
 
-export const Appearance = () => {
+export const Appearance = ({ className }: { className?: string }) => {
   const { setTheme } = useTheme()
 
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button data-testid="theme-button" variant="outline" size="icon">
+          <Button
+            data-testid="theme-button"
+            variant="outline"
+            size="icon"
+            className={className}
+          >
             <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
             <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
             <span className="sr-only">Cambiar tema</span>

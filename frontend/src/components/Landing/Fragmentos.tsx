@@ -178,7 +178,7 @@ export function Planilla({ equipo = "RSE" }: { equipo?: Sigla }) {
 
 export function Tabla({ filas = 8 }: { filas?: number }) {
   return (
-    <div data-ui className={panel}>
+    <div data-ui className={cn(panel, "@container")}>
       <div className={cabecera}>
         <b>Tabla · Fase regular</b>
         <span className="text-xs text-muted-foreground">Desempate FIBA</span>
@@ -188,7 +188,13 @@ export function Tabla({ filas = 8 }: { filas?: number }) {
           <tr>
             {["", "Equipo", "PJ", "PG", "PP", "Dif", "Pts", "Últimos 5"].map(
               (h) => (
-                <th key={h} className={encabezado}>
+                <th
+                  key={h}
+                  className={cn(
+                    encabezado,
+                    h === "Últimos 5" && "@max-[30rem]:hidden",
+                  )}
+                >
                   {h}
                 </th>
               ),
@@ -219,7 +225,7 @@ export function Tabla({ filas = 8 }: { filas?: number }) {
                 {t.dif}
               </td>
               <td className={cn(celda, "font-bold")}>{t.pts}</td>
-              <td className={celda}>
+              <td className={cn(celda, "@max-[30rem]:hidden")}>
                 <span className="flex gap-0.5">
                   {[...t.u5].map((r, k) => (
                     <span
