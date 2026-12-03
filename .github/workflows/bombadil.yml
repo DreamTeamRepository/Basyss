@@ -28,15 +28,17 @@ jobs:
           persist-credentials: false
       - name: Bajar Bombadil
         run: |
-          curl -fsSL -o bombadil "https://github.com/antithesishq/bombadil/releases/download/${BOMBADIL_VERSION}/bombadil-x86_64-linux"
-          echo "${BOMBADIL_SHA256}  bombadil" | sha256sum -c -
-          chmod +x bombadil
+          # Fuera del checkout: en el repo ya hay una carpeta bombadil/ con la especificación.
+          bin="${RUNNER_TEMP}/bombadil"
+          curl -fsSL -o "$bin" "https://github.com/antithesishq/bombadil/releases/download/${BOMBADIL_VERSION}/bombadil-x86_64-linux"
+          echo "${BOMBADIL_SHA256}  $bin" | sha256sum -c -
+          chmod +x "$bin"
       - run: docker compose build backend
       - run: docker compose down -v --remove-orphans
       - run: docker compose run --rm backend bash scripts/prestart.sh
       - run: docker compose up -d --wait backend
       - name: Explorar la app
-        run: ./bombadil browser test --headless --time-limit 10m --exit-on-violation --output-path bombadil-trace http://localhost:8000 bombadil/specification.ts
+        run: $RUNNER_TEMP/bombadil browser test --headless --time-limit 10m --exit-on-violation --output-path bombadil-trace http://localhost:8000 bombadil/specification.ts
       - run: docker compose down -v --remove-orphans
         if: always()
       - name: Guardar la traza
