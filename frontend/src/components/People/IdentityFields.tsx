@@ -1,5 +1,5 @@
 import { useFormContext } from "react-hook-form"
-
+import { DateInput } from "@/components/ui/date-input"
 import {
   FormControl,
   FormDescription,
@@ -90,12 +90,7 @@ export const IdentityFields = ({
               Fecha de nacimiento {required && <Required />}
             </FormLabel>
             <FormControl>
-              <Input
-                type="date"
-                max={todayIso()}
-                className="w-fit"
-                {...field}
-              />
+              <DateInput max={todayIso()} dropdowns {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>

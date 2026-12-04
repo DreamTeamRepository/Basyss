@@ -8,7 +8,7 @@ import { tournamentGamesQueryOptions } from "@/components/Games/queries"
 import useScheduleDialogs from "@/components/Games/useScheduleDialogs"
 import { PendingRows } from "@/components/People/PageStates"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { DateInput } from "@/components/ui/date-input"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -195,23 +195,15 @@ const FixtureByDay = ({
         <div className="grid w-full grid-cols-2 gap-3 sm:w-auto">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="by-day-from">Desde</Label>
-            <Input
+            <DateInput
               id="by-day-from"
-              type="date"
               value={dateFrom}
-              onChange={(event) => setDateFrom(event.target.value)}
-              className="sm:w-40"
+              onChange={setDateFrom}
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="by-day-to">Hasta</Label>
-            <Input
-              id="by-day-to"
-              type="date"
-              value={dateTo}
-              onChange={(event) => setDateTo(event.target.value)}
-              className="sm:w-40"
-            />
+            <DateInput id="by-day-to" value={dateTo} onChange={setDateTo} />
           </div>
         </div>
       </div>
