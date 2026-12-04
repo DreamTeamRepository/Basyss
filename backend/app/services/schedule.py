@@ -198,6 +198,34 @@ def tournament_games(
     return games
 
 
+def games_by_ids(
+    session: Session, organization: Organization, game_ids: Iterable[uuid.UUID]
+) -> list[TournamentGamePublic]:
+    """Esos partidos de la organización, con dónde está cada uno (torneo, fase, cuadro y
+    fecha), por día y hora y sin los nombres ni los avisos (`annotate`)."""
+    rows = session.exec(
+        select(Game.id, Game.group_id, Stage.tournament_id)
+        .join(Group, col(Group.id) == col(Game.group_id))
+        .join(Stage, col(Stage.id) == col(Group.stage_id))
+        .where(
+            Game.organization_id == organization.id, col(Game.id).in_(list(game_ids))
+        )
+    ).all()
+    keep = {game_id for game_id, _, _ in rows}
+    groups_by_tournament: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    for _, group_id, tournament_id in rows:
+        groups_by_tournament[tournament_id].add(group_id)
+
+    games: list[TournamentGamePublic] = []
+    for tournament_id, group_ids in groups_by_tournament.items():
+        tournament = session.get(Tournament, tournament_id)
+        assert tournament  # El partido es de un cuadro de este torneo.
+        fmt = load_format(session, tournament)
+        groups = [g for g in fmt.groups if g.id in group_ids]
+        games.extend(_tournament_games(session, tournament, fmt, groups, keep))
+    return _sorted_by_date(games)
+
+
 def my_games(
     session: Session, organization: Organization, user: User
 ) -> list[TournamentGamePublic]:
@@ -216,11 +244,8 @@ def my_games(
                 )
             ).all()
         )
-    rows = session.exec(
-        select(Game.id, Game.group_id, Stage.tournament_id)
-        .join(Group, col(Group.id) == col(Game.group_id))
-        .join(Stage, col(Stage.id) == col(Group.stage_id))
-        .where(
+    game_ids = session.exec(
+        select(Game.id).where(
             Game.organization_id == organization.id,
             or_(
                 Game.scorekeeper_user_id == user.id,
@@ -228,24 +253,12 @@ def my_games(
             ),
         )
     ).all()
-    keep = {game_id for game_id, _, _ in rows}
-    groups_by_tournament: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-    for _, group_id, tournament_id in rows:
-        groups_by_tournament[tournament_id].add(group_id)
-
-    games: list[TournamentGamePublic] = []
-    for tournament_id, group_ids in groups_by_tournament.items():
-        tournament = session.get(Tournament, tournament_id)
-        assert tournament  # El partido es de un cuadro de este torneo.
-        fmt = load_format(session, tournament)
-        groups = [g for g in fmt.groups if g.id in group_ids]
-        games.extend(_tournament_games(session, tournament, fmt, groups, keep))
+    games = games_by_ids(session, organization, game_ids)
     for game in games:
         if game.scorekeeper_user_id == user.id:
             game.my_roles.append(GameRole.SCOREKEEPER)
         if game.id in refereed:
             game.my_roles.append(GameRole.REFEREE)
-    games = _sorted_by_date(games)
     annotate(session, organization, games)
     return games
 
