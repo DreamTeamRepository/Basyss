@@ -51,6 +51,19 @@ from app.models.games import (
     TournamentGamePublic,
     TournamentGamesPublic,
 )
+from app.models.home import (
+    HomePending,
+    HomeRoundToSchedule,
+    HomeSetup,
+    HomeTournament,
+    OrgHome,
+    OrgSearch,
+    SearchPerson,
+    SearchRegistration,
+    SearchTeam,
+    SearchTournament,
+    SearchVenue,
+)
 from app.models.lineups import (
     GameLineupsPublic,
     Lineup,
@@ -228,6 +241,17 @@ from app.models.users import (
 from app.models.venues import Venue, VenueCreate, VenuePublic, VenuesPublic, VenueUpdate
 
 __all__ = [
+    "HomePending",
+    "HomeRoundToSchedule",
+    "HomeSetup",
+    "HomeTournament",
+    "OrgHome",
+    "OrgSearch",
+    "SearchPerson",
+    "SearchRegistration",
+    "SearchTeam",
+    "SearchTournament",
+    "SearchVenue",
     "CategoriesPublic",
     "Category",
     "CategoryCreate",

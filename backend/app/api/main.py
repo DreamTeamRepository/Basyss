@@ -4,6 +4,7 @@ from app.api.routes import (
     competition,
     fixtures,
     games,
+    home,
     invitations,
     knockout_fixtures,
     login,
@@ -52,6 +53,7 @@ api_router.include_router(knockout_fixtures.router)
 api_router.include_router(round_robin_fixtures.router)
 api_router.include_router(games.router)
 api_router.include_router(games.mine_router)
+api_router.include_router(home.router)
 api_router.include_router(standings.router)
 
 
