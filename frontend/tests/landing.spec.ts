@@ -44,6 +44,18 @@ test.describe("sin sesión", () => {
     await expect(demo.getByText("Tabla · Fase regular")).toBeVisible()
   })
 
+  test("el encabezado se esconde al bajar y vuelve al subir", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    const ingresar = page.getByRole("link", { name: "Ingresar" }).first()
+    await expect(ingresar).toBeInViewport()
+    await page.mouse.wheel(0, 900)
+    await expect(ingresar).not.toBeInViewport()
+    await page.mouse.wheel(0, -150)
+    await expect(ingresar).toBeInViewport()
+  })
+
   test("la mesa de ejemplo carga una jugada", async ({ page }) => {
     await page.goto("/")
     await page.getByRole("button", { name: "Pausar el partido" }).click()

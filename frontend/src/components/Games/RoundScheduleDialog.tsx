@@ -7,6 +7,7 @@ import { z } from "zod"
 import { GamesService, type RoundPublic } from "@/client"
 import { stagesKey } from "@/components/Formats/queries"
 import { Button } from "@/components/ui/button"
+import { DateInput } from "@/components/ui/date-input"
 import {
   Dialog,
   DialogClose,
@@ -182,7 +183,7 @@ const RoundScheduleDialog = ({
                   <FormItem>
                     <FormLabel>Día</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <DateInput {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

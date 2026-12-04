@@ -30,7 +30,7 @@ export function Landing() {
   const [enJuego, setEnJuego] = useState(arrancaEnJuego)
   useAutoJuego(enJuego)
   return (
-    <div className="bg-background text-foreground">
+    <div className="bg-background text-foreground [&_[id]]:scroll-mt-20">
       <Portada enJuego={enJuego} setEnJuego={setEnJuego} />
       <main className="mx-auto grid max-w-[1760px] gap-2 p-2 sm:p-3">
         <Demo enJuego={enJuego} setEnJuego={setEnJuego} />
@@ -157,36 +157,76 @@ const secciones = [
 
 // ---- Portada: el marcador gigante -----------------------------------------------------------
 
+// Encabezado que se esconde al bajar y vuelve apenas se sube un poco: no le quita
+// pantalla al contenido y el menú queda a un gesto.
+function useBarraVisible() {
+  const [estado, setEstado] = useState({ oculta: false, despegada: false })
+  useEffect(() => {
+    let anterior = window.scrollY
+    let pendiente = 0
+    const medir = () => {
+      pendiente = 0
+      const y = window.scrollY
+      const delta = y - anterior
+      if (Math.abs(delta) < 6 && y > 72) return
+      anterior = y
+      setEstado({ oculta: delta > 0 && y > 72, despegada: y > 8 })
+    }
+    const alScrollear = () => {
+      if (!pendiente) pendiente = requestAnimationFrame(medir)
+    }
+    window.addEventListener("scroll", alScrollear, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", alScrollear)
+      cancelAnimationFrame(pendiente)
+    }
+  }, [])
+  return estado
+}
+
 function Portada(juego: Juego) {
   const p = usePartido()
+  const barra = useBarraVisible()
   return (
     <header className="bg-ink text-ink-foreground">
       <div className="mx-auto flex min-h-dvh max-w-[1760px] flex-col">
-        <div className="flex h-18 items-center gap-7 px-5 sm:px-8">
-          <span className="type-display text-[1.75rem] leading-none">
-            Ba<span className="text-flare">syss</span>
-          </span>
-          <nav
-            aria-label="Secciones"
-            className="ml-auto hidden gap-6 text-sm font-semibold lg:flex"
+        <div className="h-18">
+          <div
+            data-oculta={barra.oculta}
+            className={cn(
+              "fixed inset-x-0 top-0 z-40 bg-ink transition-[translate,box-shadow,background-color] duration-300 ease-out focus-within:translate-y-0 motion-reduce:transition-none",
+              barra.oculta && "-translate-y-full",
+              barra.despegada &&
+                "bg-ink/95 shadow-lg shadow-black/25 backdrop-blur",
+            )}
           >
-            {secciones.map(([h, t]) => (
-              <a key={h} href={h} className="hover:text-flare">
-                {t}
-              </a>
-            ))}
-            <Link to="/login" className="text-ink-muted hover:text-flare">
-              Ingresar
-            </Link>
-          </nav>
-          <Contanos className="hidden min-h-10 px-3.5 text-sm lg:inline-flex" />
-          <Link
-            to="/login"
-            className="ml-auto text-sm font-semibold text-ink-muted lg:hidden"
-          >
-            Ingresar
-          </Link>
-          <Appearance className="border-white/15 bg-white/8 text-ink-foreground hover:bg-white/15 hover:text-ink-foreground dark:border-white/15 dark:bg-white/8 dark:hover:bg-white/15" />
+            <div className="mx-auto flex h-18 max-w-[1760px] items-center gap-7 px-5 sm:px-8">
+              <span className="type-display text-[1.75rem] leading-none">
+                Ba<span className="text-flare">syss</span>
+              </span>
+              <nav
+                aria-label="Secciones"
+                className="ml-auto hidden gap-6 text-sm font-semibold lg:flex"
+              >
+                {secciones.map(([h, t]) => (
+                  <a key={h} href={h} className="hover:text-flare">
+                    {t}
+                  </a>
+                ))}
+                <Link to="/login" className="text-ink-muted hover:text-flare">
+                  Ingresar
+                </Link>
+              </nav>
+              <Contanos className="hidden min-h-10 px-3.5 text-sm lg:inline-flex" />
+              <Link
+                to="/login"
+                className="ml-auto text-sm font-semibold text-ink-muted lg:hidden"
+              >
+                Ingresar
+              </Link>
+              <Appearance className="border-white/15 bg-white/8 text-ink-foreground hover:bg-white/15 hover:text-ink-foreground dark:border-white/15 dark:bg-white/8 dark:hover:bg-white/15" />
+            </div>
+          </div>
         </div>
 
         <div className="grid gap-6 px-5 pt-4 sm:px-8 lg:grid-cols-[7fr_5fr] lg:items-end lg:pt-8">

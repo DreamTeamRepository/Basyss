@@ -11,6 +11,7 @@ import { membersQueryOptions } from "@/components/Organization/queries"
 import { peopleQueryOptions } from "@/components/People/queries"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { DateInput } from "@/components/ui/date-input"
 import {
   Dialog,
   DialogClose,
@@ -213,7 +214,7 @@ const GameScheduleDialog = ({
                   <FormItem>
                     <FormLabel>Día</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <DateInput {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

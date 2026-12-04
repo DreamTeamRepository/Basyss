@@ -109,3 +109,32 @@ test("Cerrar la mesa con jugadas pendientes y abrirla: siguen ahí (E8.2)", asyn
     plays.data.filter((p: { kind: string }) => p.kind === "turnover"),
   ).toHaveLength(2)
 })
+
+test("Salir de la mesa: con jugadas sin subir pregunta antes; sin pendientes vuelve al fixture", async ({
+  page,
+  request,
+}) => {
+  const { slug, tournamentId, game } = await createGame(request)
+  const home = game.home.label === "Locales" ? "LOC" : "VIS"
+  await open(page, slug, tournamentId, game.id)
+  await page.getByRole("button", { name: "Tomar la carga" }).click()
+  await starters(page, home, game.home.label)
+  await page.route("**/plays/batch", (route) => route.abort())
+  await page.getByRole("button", { name: `Pérdida 1 ${home}1` }).click()
+  const sync = page.getByRole("status", { name: "Sincronización" })
+  await expect(sync).toContainText("1 jugadas sin sincronizar")
+
+  await page.getByRole("link", { name: "Salir", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Queda 1 jugada sin subir" })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole("button", { name: "Quedarme en la mesa" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(new RegExp(`/mesa/${slug}/`))
+
+  await page.unroute("**/plays/batch")
+  await expect(sync).toContainText("todo sincronizado", { timeout: 15000 })
+  await page.getByRole("link", { name: "Salir", exact: true }).click()
+  await expect(page).toHaveURL(
+    new RegExp(`/${slug}/admin/torneos/${tournamentId}/fixture`),
+  )
+})

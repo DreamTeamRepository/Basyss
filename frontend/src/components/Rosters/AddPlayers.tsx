@@ -20,6 +20,7 @@ import IdentityFields from "@/components/People/IdentityFields"
 import { peopleKey } from "@/components/People/queries"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { DateInput } from "@/components/ui/date-input"
 import {
   Dialog,
   DialogClose,
@@ -95,13 +96,7 @@ const JoinedOnField = ({
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>Fecha de alta</Label>
-      <Input
-        id={id}
-        type="date"
-        className="w-fit"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <DateInput id={id} value={value} onChange={onChange} />
     </div>
   )
 }
@@ -671,7 +666,7 @@ export const NewPerson = ({
                 <FormItem className="content-start">
                   <FormLabel>Fecha de alta</FormLabel>
                   <FormControl>
-                    <Input type="date" className="w-fit" {...field} />
+                    <DateInput {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, Link, redirect } from "@tanstack/react-router"
+import { ArrowLeft } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import {
@@ -17,6 +18,15 @@ import {
   type Side,
 } from "@/components/Mesa/state"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import {
@@ -401,18 +411,25 @@ function Mesa() {
   return (
     <div className="flex min-h-dvh flex-col gap-3 p-3 select-none">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <section
-          aria-label="Marcador"
-          className="flex items-baseline gap-4 text-2xl font-bold tabular"
-        >
-          <span>
-            {label("home")} {score.home}
-          </span>
-          <span className="text-muted-foreground">·</span>
-          <span>
-            {score.away} {label("away")}
-          </span>
-        </section>
+        <div className="flex items-center gap-2">
+          <ExitMesa
+            orgSlug={orgSlug}
+            tournamentId={tournamentId}
+            waiting={waiting.length}
+          />
+          <section
+            aria-label="Marcador"
+            className="flex items-baseline gap-4 text-2xl font-bold tabular"
+          >
+            <span>
+              {label("home")} {score.home}
+            </span>
+            <span className="text-muted-foreground">·</span>
+            <span>
+              {score.away} {label("away")}
+            </span>
+          </section>
+        </div>
         <div className="flex items-center gap-2">
           <span
             role="timer"
@@ -794,5 +811,69 @@ function Mesa() {
         </ol>
       </section>
     </div>
+  )
+}
+
+/** Vuelve al fixture del torneo. Si quedan jugadas en la cola, avisa antes: no se
+ * pierden (quedan en el dispositivo), pero solo se suben con la mesa abierta. */
+function ExitMesa({
+  orgSlug,
+  tournamentId,
+  waiting,
+}: {
+  orgSlug: string
+  tournamentId: string
+  waiting: number
+}) {
+  const [confirm, setConfirm] = useState(false)
+  const link = (text: string) => (
+    <Link
+      to="/$orgSlug/admin/torneos/$tournamentId/fixture"
+      params={{ orgSlug, tournamentId }}
+    >
+      <ArrowLeft aria-hidden />
+      {text}
+    </Link>
+  )
+  return (
+    <>
+      <Button
+        asChild
+        variant="ghost"
+        size="lg"
+        className="-ml-2 px-3"
+        onClickCapture={(event) => {
+          if (waiting === 0) return
+          event.preventDefault()
+          setConfirm(true)
+        }}
+      >
+        {link("Salir")}
+      </Button>
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {waiting === 1
+                ? "Queda 1 jugada sin subir"
+                : `Quedan ${waiting} jugadas sin subir`}
+            </DialogTitle>
+            <DialogDescription>
+              Quedan guardadas en este dispositivo y se suben la próxima vez que
+              abras la mesa con conexión. Si salís ahora, la tribuna no las ve
+              hasta entonces.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Quedarme en la mesa</Button>
+            </DialogClose>
+            <Button asChild variant="destructive">
+              {link("Salir igual")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

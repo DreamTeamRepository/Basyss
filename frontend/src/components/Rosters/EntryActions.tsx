@@ -7,6 +7,7 @@ import { z } from "zod"
 
 import { type RosterEntryPublic, RosterService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { DateInput } from "@/components/ui/date-input"
 import {
   Dialog,
   DialogClose,
@@ -201,7 +202,7 @@ export const EditEntry = ({ roster, entry }: EntryProps) => {
                     <FormItem className="content-start">
                       <FormLabel>Fecha de alta</FormLabel>
                       <FormControl>
-                        <Input type="date" className="w-fit" {...field} />
+                        <DateInput {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -215,12 +216,7 @@ export const EditEntry = ({ roster, entry }: EntryProps) => {
                       <FormItem className="content-start">
                         <FormLabel>Fecha de baja</FormLabel>
                         <FormControl>
-                          <Input
-                            type="date"
-                            className="w-fit"
-                            max={todayIso()}
-                            {...field}
-                          />
+                          <DateInput max={todayIso()} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -322,18 +318,16 @@ export const LeaveRoster = ({ roster, entry }: EntryProps) => {
           <label htmlFor={inputId} className="text-sm font-medium">
             Fecha de baja
           </label>
-          <Input
+          <DateInput
             id={inputId}
-            type="date"
-            className="w-fit"
             min={entry.joined_on}
             max={todayIso()}
             value={leftOn}
             aria-invalid={Boolean(problem)}
             aria-describedby={problem ? `${inputId}-problem` : undefined}
-            onChange={(event) => {
+            onChange={(value) => {
               setProblem(null)
-              setLeftOn(event.target.value)
+              setLeftOn(value)
             }}
           />
           {problem && (

@@ -9,6 +9,7 @@ import { type SeasonCreate, type SeasonPublic, SeasonsService } from "@/client"
 import { httpStatus, validationField } from "@/components/People/errors"
 import { Required } from "@/components/People/IdentityFields"
 import { Button } from "@/components/ui/button"
+import { DateInput } from "@/components/ui/date-input"
 import {
   Dialog,
   DialogClose,
@@ -198,7 +199,7 @@ const SeasonDialog = ({ orgSlug, season }: SeasonDialogProps) => {
                     <FormItem className="content-start">
                       <FormLabel>Inicio</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} />
+                        <DateInput {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -211,7 +212,7 @@ const SeasonDialog = ({ orgSlug, season }: SeasonDialogProps) => {
                     <FormItem className="content-start">
                       <FormLabel>Fin</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} />
+                        <DateInput {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
