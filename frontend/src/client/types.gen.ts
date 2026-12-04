@@ -1060,6 +1060,131 @@ export type HTTPValidationError = {
 };
 
 /**
+ * HomePending
+ *
+ * Lo que el administrador tiene para hacer.
+ */
+export type HomePending = {
+    /**
+     * Results Missing
+     */
+    results_missing: Array<TournamentGamePublic>;
+    /**
+     * Rounds To Schedule
+     */
+    rounds_to_schedule: Array<HomeRoundToSchedule>;
+    /**
+     * Without Scorekeeper
+     */
+    without_scorekeeper: Array<TournamentGamePublic>;
+    /**
+     * Without Venue
+     */
+    without_venue: Array<TournamentGamePublic>;
+    /**
+     * Invitations Pending
+     */
+    invitations_pending: number;
+};
+
+/**
+ * HomeRoundToSchedule
+ *
+ * La próxima fecha de un cuadro con partidos sin día.
+ */
+export type HomeRoundToSchedule = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Group Name
+     */
+    group_name: string;
+    /**
+     * Stage Name
+     */
+    stage_name: string;
+    /**
+     * Round Id
+     */
+    round_id: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Games
+     */
+    games: number;
+};
+
+/**
+ * HomeSetup
+ *
+ * Los pasos para poner en marcha la organización.
+ */
+export type HomeSetup = {
+    /**
+     * Has Season
+     */
+    has_season: boolean;
+    /**
+     * Has Venues
+     */
+    has_venues: boolean;
+    /**
+     * Has Teams
+     */
+    has_teams: boolean;
+    /**
+     * Has Tournament
+     */
+    has_tournament: boolean;
+    /**
+     * Has Fixture
+     */
+    has_fixture: boolean;
+    /**
+     * Has Members
+     */
+    has_members: boolean;
+};
+
+/**
+ * HomeTournament
+ *
+ * Un torneo en marcha: cuántas fechas se jugaron de cuántas (las del cuadro con
+ * más fechas).
+ */
+export type HomeTournament = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rounds Played
+     */
+    rounds_played: number;
+    /**
+     * Rounds Total
+     */
+    rounds_total: number;
+};
+
+/**
  * IdentityUpdate
  */
 export type IdentityUpdate = {
@@ -1574,6 +1699,30 @@ export type NewPassword = {
 };
 
 /**
+ * OrgHome
+ */
+export type OrgHome = {
+    /**
+     * Live
+     */
+    live: Array<TournamentGamePublic>;
+    /**
+     * Upcoming
+     */
+    upcoming: Array<TournamentGamePublic>;
+    /**
+     * Recent
+     */
+    recent: Array<TournamentGamePublic>;
+    /**
+     * Tournaments
+     */
+    tournaments: Array<HomeTournament>;
+    pending?: HomePending | null;
+    setup?: HomeSetup | null;
+};
+
+/**
  * OrgPeoplePublic
  */
 export type OrgPeoplePublic = {
@@ -1734,6 +1883,28 @@ export type OrgPersonUpdate = {
  * OrgRole
  */
 export type OrgRole = 'org_admin' | 'scorekeeper' | 'delegate' | 'coach' | 'referee' | 'player';
+
+/**
+ * OrgSearch
+ */
+export type OrgSearch = {
+    /**
+     * Tournaments
+     */
+    tournaments: Array<SearchTournament>;
+    /**
+     * Teams
+     */
+    teams: Array<SearchTeam>;
+    /**
+     * People
+     */
+    people: Array<SearchPerson>;
+    /**
+     * Venues
+     */
+    venues: Array<SearchVenue>;
+};
 
 /**
  * OrganizationCreate
@@ -3400,6 +3571,100 @@ export type RulesetOverrides = {
      * Schedule Margin Minutes
      */
     schedule_margin_minutes?: number | null;
+};
+
+/**
+ * SearchPerson
+ */
+export type SearchPerson = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Roles
+     */
+    roles: Array<PersonRole>;
+};
+
+/**
+ * SearchRegistration
+ */
+export type SearchRegistration = {
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+};
+
+/**
+ * SearchTeam
+ */
+export type SearchTeam = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Short Name
+     */
+    short_name: string;
+    /**
+     * Registrations
+     */
+    registrations: Array<SearchRegistration>;
+};
+
+/**
+ * SearchTournament
+ */
+export type SearchTournament = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+};
+
+/**
+ * SearchVenue
+ */
+export type SearchVenue = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * City
+     */
+    city: string;
 };
 
 /**
@@ -9592,6 +9857,71 @@ export type gamesReadMyGamesResponses = {
 };
 
 export type gamesReadMyGamesResponse = gamesReadMyGamesResponses[keyof gamesReadMyGamesResponses];
+
+export type homeReadHomeData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/home';
+};
+
+export type homeReadHomeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type homeReadHomeError = homeReadHomeErrors[keyof homeReadHomeErrors];
+
+export type homeReadHomeResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgHome;
+};
+
+export type homeReadHomeResponse = homeReadHomeResponses[keyof homeReadHomeResponses];
+
+export type homeSearchData = {
+    body?: never;
+    path: {
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query: {
+        /**
+         * Q
+         */
+        q: string;
+    };
+    url: '/api/v1/orgs/{org_slug}/search';
+};
+
+export type homeSearchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type homeSearchError = homeSearchErrors[keyof homeSearchErrors];
+
+export type homeSearchResponses = {
+    /**
+     * Successful Response
+     */
+    200: OrgSearch;
+};
+
+export type homeSearchResponse = homeSearchResponses[keyof homeSearchResponses];
 
 export type standingsReadStandingsData = {
     body?: never;

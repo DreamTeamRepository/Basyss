@@ -7,6 +7,7 @@ import { z } from "zod"
 
 import { type GamePublic, GamesService } from "@/client"
 import { stagesKey } from "@/components/Formats/queries"
+import { homeKey } from "@/components/Home/queries"
 import { membersQueryOptions } from "@/components/Organization/queries"
 import { peopleQueryOptions } from "@/components/People/queries"
 import { Button } from "@/components/ui/button"
@@ -186,10 +187,12 @@ const GameScheduleDialog = ({
       onClose()
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () =>
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: stagesKey(orgSlug, tournamentId),
-      }),
+      })
+      queryClient.invalidateQueries({ queryKey: homeKey(orgSlug) })
+    },
   })
 
   return (

@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import { GamesService, type RoundPublic } from "@/client"
 import { stagesKey } from "@/components/Formats/queries"
+import { homeKey } from "@/components/Home/queries"
 import { Button } from "@/components/ui/button"
 import { DateInput } from "@/components/ui/date-input"
 import {
@@ -142,10 +143,12 @@ const RoundScheduleDialog = ({
       onClose()
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () =>
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: stagesKey(orgSlug, tournamentId),
-      }),
+      })
+      queryClient.invalidateQueries({ queryKey: homeKey(orgSlug) })
+    },
   })
 
   const games = round?.games ?? []

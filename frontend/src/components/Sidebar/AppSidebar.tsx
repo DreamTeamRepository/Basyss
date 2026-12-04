@@ -1,15 +1,8 @@
 import {
   Building2,
-  CalendarRange,
-  Contact,
   FilePen,
-  Layers,
-  LayoutDashboard,
   LayoutGrid,
   ListChecks,
-  MapPin,
-  Shield,
-  Trophy,
   UserRound,
   Users,
 } from "lucide-react"
@@ -24,8 +17,7 @@ import {
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
 import { useCurrentOrganization } from "@/hooks/useOrganizations"
-import { canReadPeople } from "@/lib/people"
-import { canManageOrganization } from "@/lib/roles"
+import { organizationItems } from "./items"
 import { type Item, Main } from "./Main"
 import { OrgSwitcher } from "./OrgSwitcher"
 import { User } from "./User"
@@ -46,62 +38,8 @@ export function AppSidebar() {
   const { user: currentUser } = useAuth()
   const { organization } = useCurrentOrganization()
 
-  const organizationItems: Item[] = organization
-    ? [
-        {
-          icon: LayoutDashboard,
-          title: "Inicio",
-          path: `/${organization.slug}/admin`,
-        },
-        ...(canReadPeople(organization.roles, currentUser)
-          ? [
-              {
-                icon: Contact,
-                title: "Personas",
-                path: `/${organization.slug}/admin/personas`,
-                matchNested: true,
-              },
-            ]
-          : []),
-        // Lo ve cualquier miembro; solo el administrador lo gestiona.
-        {
-          icon: Trophy,
-          title: "Torneos",
-          path: `/${organization.slug}/admin/torneos`,
-          matchNested: true,
-        },
-        // Los ve cualquier miembro; solo el administrador los gestiona.
-        {
-          icon: Shield,
-          title: "Equipos",
-          path: `/${organization.slug}/admin/equipos`,
-        },
-        // Las ve cualquier miembro; solo el administrador las gestiona.
-        {
-          icon: CalendarRange,
-          title: "Temporadas",
-          path: `/${organization.slug}/admin/temporadas`,
-        },
-        {
-          icon: Layers,
-          title: "Categorías",
-          path: `/${organization.slug}/admin/categorias`,
-        },
-        {
-          icon: MapPin,
-          title: "Sedes",
-          path: `/${organization.slug}/admin/sedes`,
-        },
-        ...(canManageOrganization(organization.roles, currentUser)
-          ? [
-              {
-                icon: Users,
-                title: "Miembros",
-                path: `/${organization.slug}/admin/miembros`,
-              },
-            ]
-          : []),
-      ]
+  const orgItems = organization
+    ? organizationItems(organization, currentUser)
     : []
 
   return (
@@ -113,9 +51,7 @@ export function AppSidebar() {
         <div className="px-2">
           <OrgSwitcher current={organization} />
         </div>
-        {organization && (
-          <Main label="Organización" items={organizationItems} />
-        )}
+        {organization && <Main label="Organización" items={orgItems} />}
         <Main label="General" items={baseItems} />
         {currentUser?.is_superuser && (
           <Main label="Plataforma" items={platformItems} />

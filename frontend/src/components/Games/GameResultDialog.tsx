@@ -13,6 +13,7 @@ import {
   type Side,
 } from "@/client"
 import { stagesKey } from "@/components/Formats/queries"
+import { homeKey } from "@/components/Home/queries"
 import { tournamentQueryOptions } from "@/components/Tournaments/queries"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -185,6 +186,7 @@ const GameResultDialog = ({
     queryClient.invalidateQueries({
       queryKey: myGamesQueryOptions(orgSlug).queryKey,
     })
+    queryClient.invalidateQueries({ queryKey: homeKey(orgSlug) })
   }
 
   const save = useMutation({
