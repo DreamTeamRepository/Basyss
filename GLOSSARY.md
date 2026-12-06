@@ -90,6 +90,10 @@ Una persona en su rol de jugador dentro de una organización. Si juega en dos or
 una, pero sigue siendo la misma persona.
 _Evitar_: atleta, deportista, ficha
 
+**Escudo**:
+La imagen que identifica a un equipo, con sus dos colores.
+_Evitar_: logo, insignia
+
 **Inscripción**:
 El alta de un equipo en un torneo, o de un jugador en el plantel de un equipo para un torneo, con fecha de alta y de baja.
 _Evitar_: registro, alta, fichaje
@@ -227,6 +231,16 @@ _Evitar_: standings, clasificación
 Los jugadores con mejores números de un torneo en cada estadística, entre los que alcanzan el mínimo de partidos del
 reglamento.
 _Evitar_: rankings, top
+
+## Difusión
+
+**Placa**:
+La imagen para redes que Basyss arma con los datos de un partido, un torneo o un jugador.
+_Evitar_: flyer, gráfico, story, card
+
+**Sponsor**:
+La marca que acompaña un torneo y aparece en sus placas.
+_Evitar_: auspiciante, patrocinador, publicidad
 
 ## Personas
 
