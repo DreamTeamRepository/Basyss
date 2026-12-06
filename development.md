@@ -34,7 +34,8 @@ Datos para probar: `cd backend && uv run python -m app.seed_demo` crea la organi
 cruces reales (fechas 1 a 6 ya jugadas y la 7 en la semana en curso) y la Fase final programada. Entran
 `admin@example.com` (administrador) y, con la contraseña `basquet2026`, `delegado.mkt@`, `delegado.tyg@`, `arbitro@` y
 `planillero@example.com`. Si ya existe no la toca; `--reset` la borra y la vuelve a crear. Necesita
-`FASTAPI_ENV=development` (está en el `.env`): no corre en producción. Detalle en `backend/app/seed_demo.py`.
+`FASTAPI_ENV=development` (está en el `.env`): no corre en producción. Queda marcada como organización de demo
+(las páginas públicas muestran "Datos de ejemplo"). Detalle en `backend/app/seed_demo.py`.
 
 Si algo no cierra en una tabla de posiciones o en las estadísticas: `uv run python -m app.rebuild_standings` las
 reconstruye desde cero.
