@@ -34,6 +34,7 @@ def test_public_pages_without_login(client: TestClient, tabla: Tabla) -> None:
     status, org = public(client, slug)
     assert status == 200 and isinstance(org, dict)
     assert org["name"] == liga.organization.name and org["player_stats"] is True
+    assert org["is_demo"] is False
     assert [t["id"] for t in org["tournaments"]] == [liga.tournament]
 
     status, detail = public(client, slug, f"/tournaments/{liga.tournament}")
@@ -115,3 +116,25 @@ def test_cross_organization(client: TestClient, db: Session, tabla: Tabla) -> No
     assert public(client, slug, f"{t}/games/{game}")[0] == 404
     assert public(client, slug, f"{t}/games/{game}/box-score")[0] == 404
     assert public(client, slug, f"{t}/leaders")[0] == 404
+
+
+def test_demo_organization(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    tabla: Tabla,
+) -> None:
+    """Organización de demo (E11.1): la respuesta pública lo dice, para que las páginas
+    muestren "Datos de ejemplo"; marcar una no cambia a las demás."""
+    other = Tabla(client, db)
+    demo = tabla.liga.organization
+    r = client.patch(
+        f"{API}/organizations/{demo.id}",
+        headers=superuser_token_headers,
+        json={"is_demo": True},
+    )
+    assert r.status_code == 200, r.text
+    status, org = public(client, demo.slug)
+    assert status == 200 and isinstance(org, dict) and org["is_demo"] is True
+    status, org = public(client, other.liga.organization.slug)
+    assert status == 200 and isinstance(org, dict) and org["is_demo"] is False

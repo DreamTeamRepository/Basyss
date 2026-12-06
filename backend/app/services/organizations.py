@@ -5,7 +5,7 @@ import secrets
 import uuid
 from datetime import timedelta
 
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, col, func, or_, select
 
 from app import crud
 from app.core.config import settings
@@ -57,6 +57,7 @@ def to_public(session: Session, organization: Organization) -> OrganizationPubli
         name=organization.name,
         slug=organization.slug,
         is_active=organization.is_active,
+        is_demo=organization.is_demo,
         created_at=organization.created_at,
         plan=PlanPublic.model_validate(plan, from_attributes=True),
     )
@@ -68,7 +69,9 @@ def create_organization(
     if session.exec(select(Organization).where(Organization.slug == data.slug)).first():
         raise ConflictError("Ya hay una organización con ese identificador")
     plan = _get_plan_by_code(session, data.plan_code)
-    organization = Organization(name=data.name, slug=data.slug, plan_id=plan.id)
+    organization = Organization(
+        name=data.name, slug=data.slug, plan_id=plan.id, is_demo=data.is_demo
+    )
     session.add(organization)
     session.commit()
     session.refresh(organization)
@@ -95,6 +98,8 @@ def update_organization(
             organization.plan_id = _get_plan_by_code(session, data.plan_code).id
         if data.is_active is not None:
             organization.is_active = data.is_active
+        if data.is_demo is not None:
+            organization.is_demo = data.is_demo
     session.add(organization)
     session.commit()
     session.refresh(organization)
@@ -102,11 +107,22 @@ def update_organization(
 
 
 def list_organizations(
-    session: Session, skip: int = 0, limit: int = 100
+    session: Session, skip: int = 0, limit: int = 100, q: str | None = None
 ) -> tuple[list[Organization], int]:
-    count = session.exec(select(func.count()).select_from(Organization)).one()
+    """Las organizaciones por nombre; con `q`, las que lo tienen en el nombre o en el
+    identificador."""
+    query = select(Organization)
+    if q and q.strip():
+        pattern = f"%{q.strip()}%"
+        query = query.where(
+            or_(
+                col(Organization.name).ilike(pattern),
+                col(Organization.slug).ilike(pattern),
+            )
+        )
+    count = session.exec(select(func.count()).select_from(query.subquery())).one()
     organizations = session.exec(
-        select(Organization).order_by(col(Organization.name)).offset(skip).limit(limit)
+        query.order_by(col(Organization.name)).offset(skip).limit(limit)
     ).all()
     return list(organizations), count
 

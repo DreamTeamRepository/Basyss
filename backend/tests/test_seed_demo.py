@@ -59,6 +59,10 @@ def get(client: TestClient, headers: dict[str, str], path: str) -> object:
 
 def test_seed(client: TestClient, db: Session, liga: Organization) -> None:
     assert liga.name == "Asociación de Ligas Comerciales"
+    # Marcada como organización de demo (E11.1), y así se ve en lo público.
+    assert liga.is_demo
+    r = client.get(f"{API}/public/orgs/{seed_demo.SLUG}")
+    assert r.status_code == 200 and r.json()["is_demo"] is True
     admin = login(client, settings.FIRST_SUPERUSER, settings.FIRST_SUPERUSER_PASSWORD)
     tournaments = get(client, admin, "tournaments")
     assert isinstance(tournaments, dict)
@@ -205,6 +209,8 @@ def test_production_with_chosen_users(
         .where(Membership.organization_id == org.id)
     ).all()
     assert set(members) == {settings.FIRST_SUPERUSER, delegate, scorekeeper}
+    # También en producción queda marcada como organización de demo (E11.1).
+    assert org.is_demo
     with pytest.raises(SystemExit):
         seed_demo.main(["--usuario=nadie=x@example.com"])
     seed_demo.main(["--reset"])

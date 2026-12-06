@@ -28,6 +28,10 @@ Usuarios (contraseña `basquet2026`, salvo el administrador de la plataforma):
 - `arbitro@example.com`: Juan Silbato, árbitro.
 - `planillero@example.com`: Ana Planillera, planillera.
 
+La organización queda marcada como organización de demo (E11.1): sus páginas públicas
+muestran "Datos de ejemplo" y sus partidos no cuentan para la carrera de nadie fuera de
+ella.
+
 En producción, como una organización aparte de la liga real, con alias propios y sin
 los usuarios que no hacen falta (la contraseña sale de `SEED_PASSWORD`):
 
@@ -359,7 +363,8 @@ def seed(
     password: str = PASSWORD,
 ) -> Organization:
     """Arma la organización. `users` elige los usuarios de la demo (por defecto,
-    `DEMO_USERS`) y `password` su contraseña. Con `demo=False` (la liga piloto en producción, E5.7) carga
+    `DEMO_USERS`) y `password` su contraseña. Con `demo=True` queda marcada como
+    organización de demo (E11.1). Con `demo=False` (la liga piloto en producción, E5.7) carga
     solo lo real: equipos, sede, cruces, días, resultados y la fase final; sin usuarios,
     planteles, árbitros ni planillas inventados."""
     superuser = session.exec(
@@ -370,7 +375,8 @@ def seed(
         session.add(superuser)
         session.commit()
     platform = Api(client, superuser, slug)
-    platform("post", "/organizations/", {"name": name, "slug": slug})
+    # La demo queda marcada como organización de demo (E11.1); la liga piloto, no.
+    platform("post", "/organizations/", {"name": name, "slug": slug, "is_demo": demo})
     organization = session.exec(
         select(Organization).where(Organization.slug == slug)
     ).one()
