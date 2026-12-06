@@ -208,6 +208,10 @@ _Evitar_: tag, calificador
 Los cinco jugadores de un equipo que están juntos en cancha durante un tramo del partido.
 _Evitar_: formación, lineup
 
+**Ráfaga**:
+Los puntos seguidos de un equipo sin que anote el rival, por ejemplo una ráfaga de 11-0.
+_Evitar_: parcial (se confunde con los parciales por cuarto), corrida, run
+
 **Posesión**:
 Un tramo en que un equipo tiene la pelota, según la definición de Oliver: un rebote ofensivo no abre una posesión
 nueva.
@@ -226,6 +230,10 @@ _Evitar_: VAL (fuera de la planilla), eficiencia, rating
 **MVP**:
 El jugador con mayor valoración de un partido, de una fecha o de un torneo.
 _Evitar_: figura, jugador del partido
+
+**MVP del público**:
+El jugador que eligió el público con sus votos al terminar un partido. No reemplaza al MVP.
+_Evitar_: figura del público, voto popular
 
 **Tabla de posiciones**:
 El orden de los equipos de un cuadro todos contra todos según sus resultados, desempatado según FIBA, con el criterio
