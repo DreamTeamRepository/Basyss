@@ -10,6 +10,11 @@ el reglamento FIBA salvo que el torneo diga otra cosa.
 La entidad que organiza torneos (una liga, una asociación, un club) y es dueña de todos sus datos.
 _Evitar_: tenant, cliente, cuenta
 
+**Organización de demo**:
+Una organización con datos de ejemplo, marcada por el administrador de la plataforma. Sus datos no cuentan para el
+ranking ni para la carrera de nadie fuera de ella.
+_Evitar_: sandbox, organización de prueba
+
 **Plan**:
 El conjunto de funciones que tiene habilitadas una organización.
 _Evitar_: suscripción, licencia
@@ -89,6 +94,10 @@ _Evitar_: club, franquicia
 Una persona en su rol de jugador dentro de una organización. Si juega en dos organizaciones, es un jugador en cada
 una, pero sigue siendo la misma persona.
 _Evitar_: atleta, deportista, ficha
+
+**Escudo**:
+La imagen que identifica a un equipo, con sus dos colores.
+_Evitar_: logo, insignia
 
 **Inscripción**:
 El alta de un equipo en un torneo, o de un jugador en el plantel de un equipo para un torneo, con fecha de alta y de baja.
@@ -199,6 +208,10 @@ _Evitar_: tag, calificador
 Los cinco jugadores de un equipo que están juntos en cancha durante un tramo del partido.
 _Evitar_: formación, lineup
 
+**Ráfaga**:
+Los puntos seguidos de un equipo sin que anote el rival, por ejemplo una ráfaga de 11-0.
+_Evitar_: parcial (se confunde con los parciales por cuarto), corrida, run
+
 **Posesión**:
 Un tramo en que un equipo tiene la pelota, según la definición de Oliver: un rebote ofensivo no abre una posesión
 nueva.
@@ -218,6 +231,10 @@ _Evitar_: VAL (fuera de la planilla), eficiencia, rating
 El jugador con mayor valoración de un partido, de una fecha o de un torneo.
 _Evitar_: figura, jugador del partido
 
+**MVP del público**:
+El jugador que eligió el público con sus votos al terminar un partido. No reemplaza al MVP.
+_Evitar_: figura del público, voto popular
+
 **Tabla de posiciones**:
 El orden de los equipos de un cuadro todos contra todos según sus resultados, desempatado según FIBA, con el criterio
 que definió cada posición.
@@ -227,6 +244,40 @@ _Evitar_: standings, clasificación
 Los jugadores con mejores números de un torneo en cada estadística, entre los que alcanzan el mínimo de partidos del
 reglamento.
 _Evitar_: rankings, top
+
+**Ranking**:
+El orden de los jugadores mayores de una categoría por su valoración promedio en los últimos 12 meses, sumando todas
+las organizaciones de una ciudad o una provincia, entre los que alcanzan un mínimo de partidos.
+_Evitar_: leaderboard, tabla de jugadores
+
+## Reconocimiento
+
+**Logro**:
+Un hecho que Basyss le reconoce a una persona a partir de sus planillas: un récord personal, un hito de carrera, una
+racha o un premio de un partido o de una fecha.
+_Evitar_: insignia, badge, medalla
+
+**Récord personal**:
+El mejor número de una persona en una estadística en un partido, sumando todas sus organizaciones.
+_Evitar_: career high, marca personal
+
+**Racha**:
+Los partidos seguidos de una persona que cumplen una condición, por ejemplo 10 puntos o más.
+_Evitar_: streak, seguidilla
+
+**Equipo ideal de la fecha**:
+Los cinco jugadores con mayor valoración de una fecha de un torneo.
+_Evitar_: quinteto de la fecha, equipo de la semana
+
+## Difusión
+
+**Placa**:
+La imagen para redes que Basyss arma con los datos de un partido, un torneo o un jugador.
+_Evitar_: flyer, gráfico, story, card
+
+**Sponsor**:
+La marca que acompaña un torneo y aparece en sus placas.
+_Evitar_: auspiciante, patrocinador, publicidad
 
 ## Personas
 
