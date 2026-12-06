@@ -10,6 +10,11 @@ el reglamento FIBA salvo que el torneo diga otra cosa.
 La entidad que organiza torneos (una liga, una asociación, un club) y es dueña de todos sus datos.
 _Evitar_: tenant, cliente, cuenta
 
+**Organización de demo**:
+Una organización con datos de ejemplo, marcada por el administrador de la plataforma. Sus datos no cuentan para el
+ranking ni para la carrera de nadie fuera de ella.
+_Evitar_: sandbox, organización de prueba
+
 **Plan**:
 El conjunto de funciones que tiene habilitadas una organización.
 _Evitar_: suscripción, licencia
@@ -231,6 +236,30 @@ _Evitar_: standings, clasificación
 Los jugadores con mejores números de un torneo en cada estadística, entre los que alcanzan el mínimo de partidos del
 reglamento.
 _Evitar_: rankings, top
+
+**Ranking**:
+El orden de los jugadores mayores de una categoría por su valoración promedio en los últimos 12 meses, sumando todas
+las organizaciones de una ciudad o una provincia, entre los que alcanzan un mínimo de partidos.
+_Evitar_: leaderboard, tabla de jugadores
+
+## Reconocimiento
+
+**Logro**:
+Un hecho que Basyss le reconoce a una persona a partir de sus planillas: un récord personal, un hito de carrera, una
+racha o un premio de un partido o de una fecha.
+_Evitar_: insignia, badge, medalla
+
+**Récord personal**:
+El mejor número de una persona en una estadística en un partido, sumando todas sus organizaciones.
+_Evitar_: career high, marca personal
+
+**Racha**:
+Los partidos seguidos de una persona que cumplen una condición, por ejemplo 10 puntos o más.
+_Evitar_: streak, seguidilla
+
+**Equipo ideal de la fecha**:
+Los cinco jugadores con mayor valoración de una fecha de un torneo.
+_Evitar_: quinteto de la fecha, equipo de la semana
 
 ## Difusión
 
