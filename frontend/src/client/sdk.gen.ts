@@ -526,7 +526,8 @@ export class OrganizationsService {
     /**
      * Read Organizations
      *
-     * Todas las organizaciones (administrador de la plataforma).
+     * Todas las organizaciones (administrador de la plataforma); con `q`, las que lo
+     * tienen en el nombre o en el identificador.
      */
     public static readOrganizations<ThrowOnError extends boolean = true>(options?: Options<organizationsReadOrganizationsData, ThrowOnError>) {
         return (options?.client ?? client).get<organizationsReadOrganizationsResponses, organizationsReadOrganizationsErrors, ThrowOnError>({
@@ -558,7 +559,8 @@ export class OrganizationsService {
     /**
      * Update Organization Platform
      *
-     * Cambia nombre, plan o estado de una organización (administrador de la plataforma).
+     * Cambia nombre, plan, estado o la marca de demo de una organización (administrador
+     * de la plataforma).
      */
     public static updateOrganizationPlatform<ThrowOnError extends boolean = true>(options: Options<organizationsUpdateOrganizationPlatformData, ThrowOnError>) {
         return (options.client ?? client).patch<organizationsUpdateOrganizationPlatformResponses, organizationsUpdateOrganizationPlatformErrors, ThrowOnError>({
