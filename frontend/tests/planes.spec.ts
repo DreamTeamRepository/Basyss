@@ -23,4 +23,5 @@ test("El administrador de la plataforma define las funciones de un plan", async 
   await page.reload()
   await expect(plan.getByLabel("Páginas públicas")).toBeChecked()
   await expect(plan.getByLabel("Mesa en vivo")).not.toBeChecked()
+  await expect(plan.getByLabel("Sponsor del torneo")).not.toBeChecked()
 })
