@@ -8,6 +8,7 @@ import { z } from "zod"
 
 import { type OrganizationCreate, OrganizationsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogClose,
@@ -61,6 +62,7 @@ const formSchema = z.object({
     z.literal(""),
     z.email({ message: "El email no es válido" }),
   ]),
+  is_demo: z.boolean(),
 })
 
 type FormData = z.infer<typeof formSchema>
@@ -97,7 +99,7 @@ const AddOrganization = () => {
     resolver: zodResolver(formSchema),
     mode: "onSubmit",
     criteriaMode: "all",
-    defaultValues: { name: "", slug: "", admin_email: "" },
+    defaultValues: { name: "", slug: "", admin_email: "", is_demo: false },
   })
 
   const mutation = useMutation({
@@ -127,8 +129,8 @@ const AddOrganization = () => {
     },
   })
 
-  const onSubmit = ({ name, slug, admin_email }: FormData) => {
-    mutation.mutate({ name, slug, admin_email: admin_email || null })
+  const onSubmit = ({ name, slug, admin_email, is_demo }: FormData) => {
+    mutation.mutate({ name, slug, admin_email: admin_email || null, is_demo })
   }
 
   const onOpenChange = (open: boolean) => {
@@ -233,6 +235,30 @@ const AddOrganization = () => {
                       Opcional. Le llega una invitación como Administrador.
                     </FormDescription>
                     <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="is_demo"
+                render={({ field }) => (
+                  <FormItem className="flex items-start gap-3 space-y-0">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <div className="grid gap-1">
+                      <FormLabel className="font-normal">
+                        Organización de demo
+                      </FormLabel>
+                      <FormDescription>
+                        Con datos de ejemplo: sus páginas públicas lo avisan y
+                        no cuenta para la carrera de nadie fuera de ella.
+                      </FormDescription>
+                    </div>
                   </FormItem>
                 )}
               />

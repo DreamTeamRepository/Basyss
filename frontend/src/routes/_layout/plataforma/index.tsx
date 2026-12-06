@@ -1,11 +1,14 @@
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
 
 import { OrganizationsService } from "@/client"
 import { DataTable } from "@/components/Common/DataTable"
+import SearchInput from "@/components/Common/SearchInput"
 import AddOrganization from "@/components/Platform/AddOrganization"
 import { columns } from "@/components/Platform/columns"
 import { Skeleton } from "@/components/ui/skeleton"
+import useDebouncedValue from "@/hooks/useDebouncedValue"
 
 export const Route = createFileRoute("/_layout/plataforma/")({
   component: Platform,
@@ -18,15 +21,16 @@ export const Route = createFileRoute("/_layout/plataforma/")({
   }),
 })
 
-function OrganizationsTable() {
+function OrganizationsTable({ q }: { q: string }) {
   const { data, isPending } = useQuery({
-    queryKey: ["organizations"],
+    queryKey: ["organizations", { q }],
     queryFn: async () =>
       (
         await OrganizationsService.readOrganizations({
-          query: { skip: 0, limit: 100 },
+          query: { skip: 0, limit: 100, q: q || null },
         })
       ).data,
+    placeholderData: keepPreviousData,
   })
 
   if (isPending) {
@@ -43,6 +47,8 @@ function OrganizationsTable() {
 }
 
 function Platform() {
+  const [search, setSearch] = useState("")
+  const q = useDebouncedValue(search.trim())
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -54,7 +60,15 @@ function Platform() {
         </div>
         <AddOrganization />
       </div>
-      <OrganizationsTable />
+      <div className="flex flex-col gap-2">
+        <SearchInput
+          label="Buscar por nombre o identificador"
+          placeholder="Nombre o identificador"
+          value={search}
+          onChange={setSearch}
+        />
+        <OrganizationsTable q={q} />
+      </div>
     </div>
   )
 }
