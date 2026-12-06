@@ -191,3 +191,60 @@ corriendo en varios procesos.
 - Temporadas anteriores navegables.
 - Funciones habilitadas según el plan de cada organización.
 - Mapa de tiros, aprovechando la posición x/y que ya se guarda.
+
+## Etapas 11 a 15 · El jugador
+
+Salen de la investigación de competencia del 6/12/2026: BuzzerLive ya hace placas y ficha de jugador dentro de cada
+asociación. Basyss se diferencia por la identidad del jugador que cruza ligas (persona única, ADR 0006): carrera,
+logros y ranking en todas las organizaciones. Las placas son el canal para que eso se vea. Segmento: adultos no
+federados (ligas comerciales, empresariales y maxi). Paga solo la organización; el jugador y el público, nada.
+
+## Etapa 11 · Placas
+
+- Organización de demo: sus datos no cuentan para el ranking ni para la carrera de nadie fuera de ella.
+- Colores y escudo del equipo; sponsor del torneo, según el plan.
+- Semilla de demo con tres organizaciones de la zona y jugadores en común.
+- Placas armadas en el navegador (ADR 0012), en historia y post: resultado, línea del jugador, tabla, líderes y previa
+  de la fecha. Las comparte cualquiera desde las páginas públicas; nunca una placa individual de un menor.
+
+**Terminada cuando**: desde el celular, cualquiera comparte la placa de un partido de la demo a una historia de
+Instagram, con los colores de los equipos y el sponsor del torneo.
+
+## Etapa 12 · Reconocimiento
+
+- Logros como proyección que se reconstruye desde las planillas: récord personal, primer doble-doble y triple-doble,
+  hitos de carrera, rachas, MVP del partido, MVP de la fecha y equipo ideal de la fecha. Cruzan organizaciones; solo
+  mayores.
+- Placas del logro y de la fecha.
+- MVP del público, votado sin cuenta.
+- Resumen de temporada.
+
+**Terminada cuando**: corregir una planilla de la demo hace aparecer o desaparecer el logro que corresponde, en el
+perfil y en su placa.
+
+## Etapa 13 · Identidad y ranking
+
+- Ciudad y provincia de la organización.
+- Perfil de carrera con link propio (`/j/<nombre-apellido>`).
+- Ranking por categoría y zona, con ventana de 12 meses y mínimo de partidos.
+- Quien reclama su perfil puede ocultarlo; favoritos guardados en el dispositivo.
+
+**Terminada cuando**: un jugador de la demo que juega en dos organizaciones tiene un solo link con su carrera, sus
+logros y su lugar en el ranking de su zona.
+
+## Etapa 14 · El partido como transmisión
+
+- Marcador con los colores de los equipos, reloj y faltas, según el nivel de detalle del partido.
+- Desarrollo del partido y ráfagas (jugada a jugada); MVP en vivo.
+- Compartir y agregar al calendario.
+
+**Terminada cuando**: alguien que no está en la cancha entiende cómo viene el partido sin bajar de la primera pantalla.
+
+## Etapa 15 · Mesa
+
+- Prueba cronometrada de la mesa de hoy contra una de dos toques grandes, con un planillero real; se cambia solo si
+  gana.
+- Modo práctica (todo en el dispositivo) y firma del árbitro opcional según el reglamento.
+
+**Terminada cuando**: un planillero nuevo aprende la mesa en el modo práctica sin publicar nada, y la mesa que queda
+es la más rápida de la prueba.
