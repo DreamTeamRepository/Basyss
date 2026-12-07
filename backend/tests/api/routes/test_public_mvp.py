@@ -189,7 +189,11 @@ def test_vote_once_per_device_hidden_until_closed_and_winner(
     assert achievement["person_id"] == top["person_id"]
     assert achievement["value"] == 2
     r = client.get(f"{API}/public/people/{top['person_id']}/achievements")
-    assert [a["kind"] for a in r.json()["achievements"]] == ["public_mvp"]
+    # Los premios de E12.3 (MVP del partido, de la fecha, equipo ideal) se prueban en
+    # `test_round_awards.py`; acá no se cuentan.
+    awards = {"game_mvp", "round_mvp", "round_ideal_team"}
+    kinds = [a["kind"] for a in r.json()["achievements"]]
+    assert [kind for kind in kinds if kind not in awards] == ["public_mvp"]
 
     # Si una corrección saca al ganador de la planilla, sus votos no cuentan.
     p.box(p.a.home, [(entry, 2) for entry in p.home[1:5]])

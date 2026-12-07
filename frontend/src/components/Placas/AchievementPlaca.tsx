@@ -43,16 +43,26 @@ const STAT_LABELS: Record<string, string> = {
   votes: "Votos",
 }
 
+/** Los premios (E12.3): MVP del partido, de la fecha y equipo ideal de la fecha. */
+const AWARD_KINDS = new Set<PublicAchievement["kind"]>([
+  "game_mvp",
+  "round_mvp",
+  "round_ideal_team",
+])
+
 const lineValue = (a: PublicAchievement, stat: string) =>
   (a.line as unknown as Record<string, number>)[stat] ?? 0
 
 /** El protagonista de la placa, el mismo para todos los tipos: las estadísticas que
  * cuenta el logro (las que llegaron a 10 en un doble-doble), si no su número (el récord,
- * un hito) y, si no tiene ninguno de los dos, su sigla ("MVP"). */
+ * un hito) y, si no tiene ninguno de los dos, su sigla ("MVP"). Los premios (E12.3), su
+ * valoración: su número es cuántas veces van, y eso ya lo dice el título. */
 export const achievementHero = (
   a: PublicAchievement,
   badge: string,
 ): HeroStat[] => {
+  if (AWARD_KINDS.has(a.kind))
+    return [{ value: String(a.line.efficiency), label: STAT_LABELS.efficiency }]
   if (a.stats && a.stats.length > 0)
     return a.stats.map((stat) => ({
       value: String(lineValue(a, stat)),

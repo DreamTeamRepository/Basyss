@@ -13,6 +13,10 @@ Reglas que sostiene este módulo (la detección está en `app/domain/achievement
 - Solo mayores: un menor no tiene logros públicos (ni en su página ni en la del partido).
 - Para sumar una fuente de logros que no sale de la línea de la persona sola (MVP del
   partido, de la fecha, equipo ideal, MVP del público), se suma en `_detect`.
+- Premios (E12.3): el MVP del partido, el MVP de la fecha y el equipo ideal de la fecha
+  salen de `app/services/round_awards.py`, calculados en el torneo de cada partido con
+  todos sus jugadores. El de la fecha va en el partido donde la persona hizo su mejor
+  línea de esa fecha.
 """
 
 import uuid
@@ -57,7 +61,7 @@ from app.models import (
     Team,
     Tournament,
 )
-from app.services import people, public_mvp, sponsors
+from app.services import people, public_mvp, round_awards, sponsors
 
 COUNTED_STATUS = (GameStatus.FINAL, GameStatus.CLOSED)
 DETAILED = (DetailLevel.BOX_SCORE, DetailLevel.PLAY_BY_PLAY)
@@ -241,8 +245,34 @@ def _public(
     )
 
 
+@dataclass(frozen=True)
+class _Awards:
+    """Los premios de los torneos de las personas (E12.3): el MVP de cada partido y,
+    por (persona, partido), el MVP de la fecha y el equipo ideal de la fecha."""
+
+    game_mvps: dict[uuid.UUID, uuid.UUID]
+    round_mvps: set[tuple[uuid.UUID, uuid.UUID]]
+    ideal_teams: set[tuple[uuid.UUID, uuid.UUID]]
+
+
+def _awards(session: Session, played: Iterable[_Played]) -> _Awards:
+    result = _Awards(game_mvps={}, round_mvps=set(), ideal_teams=set())
+    tournaments = {p.tournament.id: p.tournament for p in played}
+    for tournament in tournaments.values():
+        awards = round_awards.tournament_awards(session, tournament)
+        result.game_mvps.update(awards.game_mvps)
+        for round_ in awards.rounds:
+            mvp = round_.ideal_team[0]
+            result.round_mvps.add((mvp.person.id, mvp.game_id))
+            result.ideal_teams.update(
+                (line.person.id, line.game_id) for line in round_.ideal_team
+            )
+    return result
+
+
 def _detect(
     played: list[_Played],
+    awards: _Awards,
     public_mvps: dict[uuid.UUID, tuple[uuid.UUID, int]] | None = None,
 ) -> list[tuple[Achievement, _Played]]:
     """Los logros de UNA persona sobre sus partidos que cuentan, del más viejo al más
@@ -255,6 +285,9 @@ def _detect(
             game=p.game.id,
             played_at=p.game.scheduled_at or p.game.created_at,
             line=_stat_line(p.line),
+            game_mvp=awards.game_mvps.get(p.game.id) == p.person_id,
+            round_mvp=(p.person_id, p.game.id) in awards.round_mvps,
+            round_ideal_team=(p.person_id, p.game.id) in awards.ideal_teams,
             public_mvp_votes=(
                 public_mvps[p.game.id][1]
                 if public_mvps.get(p.game.id, (None,))[0] == p.person_id
@@ -285,13 +318,14 @@ def people_achievements(
         shown = career_organizations(session, (p.organization for p in played))
         counted[person_id] = [p for p in played if p.organization.id in shown]
     opponents = _opponents(session, [p for ps in counted.values() for p in ps])
+    awards = _awards(session, (p for ps in counted.values() for p in ps))
     public_mvps = public_mvp.winners(
         session, {p.game.id for ps in counted.values() for p in ps}
     )
     return {
         person_id: [
             _public(a, adults[person_id], p, opponents.get(p.line.id))
-            for a, p in _detect(played, public_mvps)
+            for a, p in _detect(played, awards, public_mvps)
         ]
         for person_id, played in counted.items()
     }
