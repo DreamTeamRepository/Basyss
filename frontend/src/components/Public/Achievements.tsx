@@ -1,6 +1,10 @@
 import { Link } from "@tanstack/react-router"
 
 import type { PublicAchievement } from "@/client"
+import {
+  AchievementPlacaButton,
+  type AchievementPlacaText,
+} from "@/components/Placas/AchievementPlaca"
 import { cn } from "@/lib/utils"
 
 /** Logros (E12.1): las tarjetas de la página del jugador y las líneas de la página del
@@ -62,6 +66,10 @@ interface KindText {
   detail: (a: PublicAchievement) => string
   /** El color del cuadrado (tokens de DESIGN.md, siempre con su texto). */
   tone: string
+  /** Qué es, en la placa del logro (E12.4), si no es el título de la tarjeta. El
+   * protagonista de la placa sale solo: las estadísticas del logro, su número o la
+   * sigla del cuadrado (`achievementHero`). */
+  placaTitle?: (a: PublicAchievement) => string
 }
 
 const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
@@ -74,6 +82,8 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
         ? `${recordText(a)} · antes, ${a.previous}`
         : recordText(a),
     tone: "bg-primary text-primary-foreground",
+    // El número ya dice de qué es ("31 PUNTOS").
+    placaTitle: () => "Récord personal",
   },
   first_double_double: {
     badge: () => "DD",
@@ -124,6 +134,16 @@ const ONLY_CURRENT = new Set<PublicAchievement["kind"]>([
 export const achievementLine = (a: PublicAchievement) =>
   ACHIEVEMENT_KINDS[a.kind].line(a)
 
+/** Los textos de la placa del logro, desde su tipo. */
+const placaText = (a: PublicAchievement): AchievementPlacaText => {
+  const kind = ACHIEVEMENT_KINDS[a.kind]
+  return {
+    title: (kind.placaTitle ?? kind.title)(a),
+    badge: kind.badge(a),
+    line: kind.line(a),
+  }
+}
+
 /** Dónde pasó: "Fecha 3 · vs. Tiro Federal · Apertura 2026" (y la organización si no
  * es la de la página). */
 const whereText = (a: PublicAchievement, orgSlug: string) =>
@@ -158,7 +178,7 @@ export function AchievementCards({
         {shown.map((a) => {
           const kind = ACHIEVEMENT_KINDS[a.kind]
           return (
-            <li key={a.key} className="w-40 shrink-0">
+            <li key={a.key} className="relative w-40 shrink-0">
               <Link
                 to="/$orgSlug/torneos/$tournamentId/partidos/$gameId"
                 params={{
@@ -185,6 +205,11 @@ export function AchievementCards({
                   {whereText(a, orgSlug)}
                 </span>
               </Link>
+              <AchievementPlacaButton
+                achievement={a}
+                text={placaText(a)}
+                className="absolute top-2 right-2"
+              />
             </li>
           )
         })}
@@ -233,6 +258,11 @@ export function GameAchievements({
               >
                 {kind.line(a)}
               </Link>
+              <AchievementPlacaButton
+                achievement={a}
+                text={placaText(a)}
+                className="-my-1 ml-auto shrink-0"
+              />
             </li>
           )
         })}

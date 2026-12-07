@@ -272,3 +272,38 @@ def test_cross_access_and_plan(
 def test_unfinished_game_has_no_achievements(client: TestClient, db: Session) -> None:
     a = Equipo(client, db)
     assert a.game_achievements(0) == []
+
+
+def test_the_achievement_brings_its_tournament_sponsor(
+    client: TestClient, db: Session, superuser_token_headers: dict[str, str]
+) -> None:
+    """Para la placa del logro (E12.4): el sponsor del torneo donde pasó, solo si el
+    plan de su organización lo incluye."""
+    a = Equipo(client, db)
+    player = a.entry()
+    a.play(0, "2027-03-01", player, points=12, defensive_rebounds=10)
+    [double] = a.game_achievements(0)
+    assert double["sponsor"] is None
+
+    a.liga.ok("put", a.liga.t("sponsor"), {"name": "La Espiga"})
+    [double] = a.game_achievements(0)
+    assert double["sponsor"] == {"name": "La Espiga", "logo_url": None}
+    [mine] = person_achievements(client, player["person_id"])
+    assert mine["sponsor"] == {"name": "La Espiga", "logo_url": None}
+
+    # Sin la función en el plan, la placa sale sin sponsor (y el logro sigue).
+    plan = Plan(
+        code=f"sin-sponsor-{uuid.uuid4().hex[:8]}",
+        name="Sin sponsor",
+        features=["public_site", "player_stats"],
+    )
+    db.add(plan)
+    db.commit()
+    r = client.patch(
+        f"{API}/organizations/{a.liga.organization.id}",
+        headers=superuser_token_headers,
+        json={"plan_code": plan.code},
+    )
+    assert r.status_code == 200, r.text
+    [double] = a.game_achievements(0)
+    assert double["sponsor"] is None
