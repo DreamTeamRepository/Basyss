@@ -1,3 +1,4 @@
+import { readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { expect, test } from "@playwright/test"
 import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
@@ -183,6 +184,43 @@ test("MVP y equipo ideal de la fecha en el torneo y en el jugador (E12.3)", asyn
       path: path.join(evidenceDir, "jugador-premios.png"),
       fullPage: true,
     })
+
+  // La placa del premio (la de E12.4): la valoración como protagonista.
+  await cards
+    .getByRole("button", {
+      name: `Compartir placa: MVP de la fecha: ${mvp}`,
+      exact: true,
+    })
+    .click()
+  const dialog = page.getByRole("dialog", { name: `Placa del logro de ${mvp}` })
+  await expect(dialog).toBeVisible()
+  for (const [format, height] of [
+    ["Historia", 1920],
+    ["Post", 1350],
+  ] as const) {
+    await dialog.getByRole("radio", { name: new RegExp(format) }).check()
+    await expect(
+      dialog.getByRole("img", {
+        name: new RegExp(`formato ${format.toLowerCase()}`),
+      }),
+    ).toBeVisible({ timeout: 20_000 })
+    const download = page.waitForEvent("download")
+    await dialog.getByRole("button", { name: "Descargar placa" }).click()
+    const body = await readFile(await (await download).path())
+    // El ancho y el alto, de la cabecera IHDR del PNG.
+    expect(body.subarray(12, 16).toString("ascii")).toBe("IHDR")
+    expect([body.readUInt32BE(16), body.readUInt32BE(20)]).toEqual([
+      1080,
+      height,
+    ])
+    if (evidenceDir)
+      await writeFile(
+        path.join(evidenceDir, `placa-mvp-fecha-${format.toLowerCase()}.png`),
+        body,
+      )
+  }
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
 
   // En el partido: una línea por premio.
   await cards.getByRole("link", { name: /MVP de la fecha/ }).click()
