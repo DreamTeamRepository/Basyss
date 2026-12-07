@@ -84,11 +84,9 @@ test("Votar el MVP del público, volver a entrar y ver el resultado al cerrar", 
   ).toBeVisible()
   // El ganador suma el logro, en el partido.
   await expect(
-    page
-      .getByRole("region", { name: "Logros del partido" })
-      .getByRole("link", {
-        name: "MVP del público: Lucas Ferreyra, con 2 votos",
-      }),
+    page.getByRole("region", { name: "Logros del partido" }).getByRole("link", {
+      name: "MVP del público: Lucas Ferreyra, con 2 votos",
+    }),
   ).toBeVisible()
   if (evidenceDir) {
     await section.screenshot({
