@@ -23,6 +23,7 @@ export {
   placaTeamColor,
 } from "./PlacaCanvas"
 export { ResultPlaca, ResultPlacaButton } from "./ResultPlaca"
+export { RoundPreviewPlaca, RoundPreviewPlacaButton } from "./RoundPreviewPlaca"
 export {
   canSharePlaca,
   downloadPlaca,
