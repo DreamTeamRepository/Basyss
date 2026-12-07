@@ -198,6 +198,22 @@ def tournament_games(
     return games
 
 
+def tournament_byes(
+    session: Session, organization: Organization, tournament_id: uuid.UUID
+) -> list[tuple[uuid.UUID, str, str]]:
+    """Las fechas libres de los cuadros todos contra todos del torneo (E11.9), en el orden
+    del torneo: (cuadro, nombre de la fecha, equipo o cupo que no juega)."""
+    tournament = get_tournament(session, organization, tournament_id)
+    fmt = load_format(session, tournament)
+    return [
+        (group.id, round_.name, bye.label)
+        for group in fmt.groups
+        if group.format == GroupFormat.ROUND_ROBIN
+        for round_ in fixture_for(session, fmt, group).rounds
+        for bye in round_.byes
+    ]
+
+
 def games_by_ids(
     session: Session, organization: Organization, game_ids: Iterable[uuid.UUID]
 ) -> list[TournamentGamePublic]:
