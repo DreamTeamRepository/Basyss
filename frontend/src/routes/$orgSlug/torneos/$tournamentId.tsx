@@ -14,6 +14,10 @@ import {
   publicTournamentQueryOptions,
   STAT_LABELS,
 } from "@/components/Public/queries"
+import {
+  RoundAwardsPanel,
+  roundAwardsQueryOptions,
+} from "@/components/Public/RoundAwards"
 import { SponsorCredit } from "@/components/Public/SponsorCredit"
 import { StandingsView } from "@/components/Standings/StandingsTable"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -177,6 +181,11 @@ function PublicTournament() {
   const { data, isPending } = useQuery(
     publicTournamentQueryOptions(orgSlug, tournamentId),
   )
+  // El MVP y el equipo ideal de cada fecha completa (E12.3).
+  const { data: awards } = useQuery({
+    ...roundAwardsQueryOptions(orgSlug, tournamentId),
+    enabled: data?.player_stats === true,
+  })
   if (isPending) return <Skeleton className="h-64 w-full" />
   if (!data) return null
   const tables = data.groups.filter((g) => g.format === "round_robin")
@@ -225,6 +234,9 @@ function PublicTournament() {
                       (b) => b.group_id === group.id && b.round_name === round,
                     )
                     .map((b) => b.label)
+                  const roundAwards = awards?.rounds.find(
+                    (r) => r.group_id === group.id && r.round_name === round,
+                  )
                   return (
                     <div key={round} className="rounded-lg border bg-card">
                       <div className="flex min-h-11 items-center justify-between gap-2 border-b px-3 py-1">
@@ -256,6 +268,14 @@ function PublicTournament() {
                           <span className="text-muted-foreground">Libre:</span>{" "}
                           {byes.join(", ")}
                         </p>
+                      )}
+                      {roundAwards && (
+                        <RoundAwardsPanel
+                          awards={roundAwards}
+                          orgSlug={orgSlug}
+                          tournamentId={tournamentId}
+                          className="border-t"
+                        />
                       )}
                     </div>
                   )
