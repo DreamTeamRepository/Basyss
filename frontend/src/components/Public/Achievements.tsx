@@ -69,6 +69,10 @@ interface KindText {
    * protagonista de la placa sale solo: las estadísticas del logro, su número o la
    * sigla del cuadrado (`achievementHero`). */
   placaTitle?: (a: PublicAchievement) => string
+  /** El rótulo del número en la placa, si no es el de su estadística. */
+  placaHeroLabel?: string
+  /** La línea de abajo de la placa, si no es el récord anterior (`null`, ninguna). */
+  placaFootnote?: (a: PublicAchievement) => string | null
 }
 
 const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
@@ -105,6 +109,10 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
       `${a.name} llegó a ${thousands(a.value ?? 0)} puntos en Basyss`,
     detail: milestoneDetail,
     tone: "bg-ink text-flare",
+    // "HITO DE CARRERA · 100 PUNTOS EN BASYSS".
+    placaTitle: () => "Hito de carrera",
+    placaHeroLabel: "Puntos en Basyss",
+    placaFootnote: milestoneDetail,
   },
   scoring_streak: {
     badge: (a) => String(a.value ?? ""),
@@ -114,6 +122,11 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
     detail: (a) =>
       a.current && a.best ? `${streakText(a)} · su mejor racha` : streakText(a),
     tone: "bg-ink text-ink-foreground",
+    // "RACHA · 4 PARTIDOS SEGUIDOS CON 10+ PUNTOS" (la versión larga no entra en la
+    // historia).
+    placaTitle: () => "Racha",
+    placaHeroLabel: "Partidos seguidos con 10+ puntos",
+    placaFootnote: (a) => (a.current ? "Sigue vigente" : null),
   },
 }
 
@@ -127,6 +140,8 @@ const placaText = (a: PublicAchievement): AchievementPlacaText => {
     title: (kind.placaTitle ?? kind.title)(a),
     badge: kind.badge(a),
     line: kind.line(a),
+    heroLabel: kind.placaHeroLabel,
+    footnote: kind.placaFootnote?.(a),
   }
 }
 

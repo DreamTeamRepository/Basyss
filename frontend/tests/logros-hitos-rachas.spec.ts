@@ -1,5 +1,6 @@
+import { readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { expect, test } from "@playwright/test"
+import { expect, type Locator, type Page, test } from "@playwright/test"
 import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
 
 const apiUrl = `${process.env.VITE_API_URL}/api/v1`
@@ -13,6 +14,53 @@ test.setTimeout(180_000)
 const day = (offset: number) => {
   const date = new Date(Date.now() + (offset + 1) * 86_400_000)
   return `${date.toISOString().slice(0, 10)}T21:00:00`
+}
+
+/** El ancho y el alto de un PNG, leídos de su cabecera (IHDR). */
+function pngSize(buffer: Buffer) {
+  expect(buffer.subarray(1, 4).toString("ascii")).toBe("PNG")
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
+}
+
+const SIZES = {
+  Historia: { width: 1080, height: 1920 },
+  Post: { width: 1080, height: 1350 },
+} as const
+
+/** Abre la placa del logro (E12.4), verifica su texto alternativo y descarga los dos
+ * formatos. */
+async function downloadPlaca(
+  page: Page,
+  scope: Locator,
+  button: string,
+  alt: string,
+  files: { slug: string; evidence: string },
+) {
+  const dialog = page.getByRole("dialog", {
+    name: "Placa del logro de Martín Goyeneche",
+  })
+  await scope.getByRole("button", { name: button, exact: true }).click()
+  await expect(dialog).toBeVisible()
+  for (const format of ["Historia", "Post"] as const) {
+    await dialog.getByRole("radio", { name: new RegExp(format) }).check()
+    const image = dialog.getByRole("img", {
+      name: new RegExp(`formato ${format.toLowerCase()}`),
+    })
+    await expect(image).toBeVisible({ timeout: 20_000 })
+    await expect(image).toHaveAccessibleName(new RegExp(alt))
+    const download = page.waitForEvent("download")
+    await dialog.getByRole("button", { name: "Descargar placa" }).click()
+    const file = await download
+    expect(file.suggestedFilename()).toBe(
+      `logro-${files.slug}-${format.toLowerCase()}.png`,
+    )
+    const body = await readFile(await file.path())
+    expect(pngSize(body)).toEqual(SIZES[format])
+    const evidence = `${files.evidence}-${format.toLowerCase()}.png`
+    if (evidenceDir) await writeFile(path.join(evidenceDir, evidence), body)
+  }
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
 }
 
 test("El hito de puntos y las rachas aparecen en el partido y en el jugador (E12.2)", async ({
@@ -151,6 +199,21 @@ test("El hito de puntos y las rachas aparecen en el partido y en el jugador (E12
       path: path.join(evidenceDir, "partido-hito-racha.png"),
       fullPage: true,
     })
+  // Las placas del hito y de la racha, con sus textos.
+  await downloadPlaca(
+    page,
+    logros,
+    "Compartir placa: Martín Goyeneche llegó a 100 puntos en Basyss",
+    "103 en total · 15 en el partido",
+    { slug: "martin-goyeneche-hito-de-carrera", evidence: "placa-hito" },
+  )
+  await downloadPlaca(
+    page,
+    logros,
+    "Compartir placa: Racha de Martín Goyeneche: 3 partidos seguidos con 10 puntos o más",
+    "Sigue vigente",
+    { slug: "martin-goyeneche-racha", evidence: "placa-racha" },
+  )
 
   // El cuarto: la racha llega a cuatro. El quinto la corta y no tiene logros.
   await page.goto(gamePage(3))
