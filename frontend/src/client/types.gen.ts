@@ -5,6 +5,43 @@ export type ClientOptions = {
 };
 
 /**
+ * AchievementKind
+ */
+export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double';
+
+/**
+ * AchievementLine
+ *
+ * Los números de la persona en el partido del logro (para la tarjeta y la placa).
+ */
+export type AchievementLine = {
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Steals
+     */
+    steals: number;
+    /**
+     * Blocks
+     */
+    blocks: number;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -572,6 +609,22 @@ export type FoulOn = 'player' | 'coach' | 'bench';
  * FoulType
  */
 export type FoulType = 'personal' | 'technical' | 'unsportsmanlike' | 'disqualifying';
+
+/**
+ * GameAchievementsPublic
+ *
+ * Los logros que pasaron en un partido, en el orden de la planilla de logros.
+ */
+export type GameAchievementsPublic = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Achievements
+     */
+    achievements: Array<PublicAchievement>;
+};
 
 /**
  * GameBoxScorePublic
@@ -2066,6 +2119,23 @@ export type PeoplePublic = {
 };
 
 /**
+ * PersonAchievementsPublic
+ *
+ * Los logros de una persona en todas sus organizaciones, del más nuevo al más
+ * viejo. Un menor no tiene logros públicos (lista vacía).
+ */
+export type PersonAchievementsPublic = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Achievements
+     */
+    achievements: Array<PublicAchievement>;
+};
+
+/**
  * PersonMergeCreate
  */
 export type PersonMergeCreate = {
@@ -2617,6 +2687,82 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * PublicAchievement
+ */
+export type PublicAchievement = {
+    /**
+     * Key
+     */
+    key: string;
+    kind: AchievementKind;
+    /**
+     * Stat
+     */
+    stat?: string | null;
+    /**
+     * Value
+     */
+    value?: number | null;
+    /**
+     * Previous
+     */
+    previous?: number | null;
+    /**
+     * Current
+     */
+    current?: boolean;
+    /**
+     * Stats
+     */
+    stats?: Array<string>;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Played At
+     */
+    played_at: string | null;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Opponent Name
+     */
+    opponent_name: string | null;
+    line: AchievementLine;
 };
 
 /**
@@ -5319,6 +5465,44 @@ export type publicReadPublicBoxScoreResponses = {
 
 export type publicReadPublicBoxScoreResponse = publicReadPublicBoxScoreResponses[keyof publicReadPublicBoxScoreResponses];
 
+export type publicReadPublicGameAchievementsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/achievements';
+};
+
+export type publicReadPublicGameAchievementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicGameAchievementsError = publicReadPublicGameAchievementsErrors[keyof publicReadPublicGameAchievementsErrors];
+
+export type publicReadPublicGameAchievementsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameAchievementsPublic;
+};
+
+export type publicReadPublicGameAchievementsResponse = publicReadPublicGameAchievementsResponses[keyof publicReadPublicGameAchievementsResponses];
+
 export type publicReadPublicLeadersData = {
     body?: never;
     path: {
@@ -5690,6 +5874,36 @@ export type publicReadPublicCareerResponses = {
 };
 
 export type publicReadPublicCareerResponse = publicReadPublicCareerResponses[keyof publicReadPublicCareerResponses];
+
+export type publicReadPublicAchievementsData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/people/{person_id}/achievements';
+};
+
+export type publicReadPublicAchievementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicAchievementsError = publicReadPublicAchievementsErrors[keyof publicReadPublicAchievementsErrors];
+
+export type publicReadPublicAchievementsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonAchievementsPublic;
+};
+
+export type publicReadPublicAchievementsResponse = publicReadPublicAchievementsResponses[keyof publicReadPublicAchievementsResponses];
 
 export type usersReadMyOrganizationsData = {
     body?: never;

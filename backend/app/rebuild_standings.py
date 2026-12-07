@@ -3,6 +3,9 @@
 
 Uso: `uv run python -m app.rebuild_standings` (desde backend/). Da lo mismo que la tabla
 guardada; sirve si algo no cierra o si cambió cómo se calcula (`STANDINGS_VERSION`).
+
+Los logros (E12.1) no tienen tabla: se calculan desde las planillas al leer
+(`app/services/achievements.py`), así que no hay nada de ellos que reconstruir acá.
 """
 
 import logging

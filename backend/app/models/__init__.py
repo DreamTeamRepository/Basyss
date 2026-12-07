@@ -2,6 +2,12 @@
 
 from sqlmodel import SQLModel
 
+from app.models.achievements import (
+    AchievementLine,
+    GameAchievementsPublic,
+    PersonAchievementsPublic,
+    PublicAchievement,
+)
 from app.models.box_scores import (
     BoxScoreLine,
     BoxScoreLineIn,
@@ -246,6 +252,10 @@ from app.models.users import (
 from app.models.venues import Venue, VenueCreate, VenuePublic, VenuesPublic, VenueUpdate
 
 __all__ = [
+    "AchievementLine",
+    "GameAchievementsPublic",
+    "PersonAchievementsPublic",
+    "PublicAchievement",
     "HomePending",
     "HomeRoundToSchedule",
     "HomeSetup",

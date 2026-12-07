@@ -5,6 +5,7 @@ import { useState } from "react"
 import { type PublicGame, PublicService, type SponsorPublic } from "@/client"
 import { PlayerLinePlacaButton } from "@/components/Placas"
 import { lineSide } from "@/components/Placas/PlayerLinePlaca"
+import { AchievementCards } from "@/components/Public/Achievements"
 import {
   publicKey,
   publicTournamentQueryOptions,
@@ -145,6 +146,17 @@ function PublicPlayerPage() {
   const { data: tournament } = useQuery(
     publicTournamentQueryOptions(orgSlug, tournamentId),
   )
+  // Los logros de la persona en todas sus organizaciones (E12.1); un menor no tiene.
+  const achievements = useQuery({
+    queryKey: ["public", "people", personId, "achievements"],
+    queryFn: async () =>
+      (
+        await PublicService.readPublicAchievements({
+          path: { person_id: personId },
+        })
+      ).data,
+    retry: false,
+  })
   if (isPending) return <Skeleton className="h-48 w-full" />
   if (isError || !data)
     return (
@@ -196,6 +208,12 @@ function PublicPlayerPage() {
           </div>
         ))}
       </section>
+      {!data.is_minor && (
+        <AchievementCards
+          achievements={achievements.data?.achievements ?? []}
+          orgSlug={orgSlug}
+        />
+      )}
       {/* Nunca para un menor: ni el botón ni la forma de armarla (E11.6). */}
       {!data.is_minor && tournament && data.game_ids.length > 0 && (
         <PlayerPlacaSection
