@@ -51,14 +51,18 @@ class Candidate:
     won: bool = False
 
 
+def mvp_key(candidate: Candidate) -> tuple[int, bool, int, str]:
+    """El orden del MVP: mayor valoración, el del equipo ganador, más puntos y el orden
+    alfabético. Lo usan también el equipo ideal de la fecha (`round_awards.py`)."""
+    c = candidate
+    return (-c.efficiency, not c.won, -c.points, c.sort_name)
+
+
 def game_mvp(candidates: Sequence[Candidate]) -> Candidate | None:
     """El MVP de un partido o de una fecha (None si no hay planillas)."""
     if not candidates:
         return None
-    return min(
-        candidates,
-        key=lambda c: (-c.efficiency, not c.won, -c.points, c.sort_name),
-    )
+    return min(candidates, key=mvp_key)
 
 
 @dataclass(frozen=True)

@@ -16,6 +16,9 @@ from tests.api.routes.test_lineups import Alineacion
 from tests.utils.liga import Liga
 
 API = settings.API_V1_STR
+# Los premios (E12.3: MVP del partido, de la fecha y equipo ideal) se prueban en
+# `test_round_awards.py`; acá no se cuentan.
+AWARDS = {"game_mvp", "round_mvp", "round_ideal_team"}
 
 
 class Equipo:
@@ -109,14 +112,14 @@ class Equipo:
         )
         assert r.status_code == 200, r.text
         data: list[dict[str, Any]] = r.json()["achievements"]
-        return data
+        return [a for a in data if a["kind"] not in AWARDS]
 
 
 def person_achievements(client: TestClient, person_id: str) -> list[dict[str, Any]]:
     r = client.get(f"{API}/public/people/{person_id}/achievements")
     assert r.status_code == 200, r.text
     data: list[dict[str, Any]] = r.json()["achievements"]
-    return data
+    return [a for a in data if a["kind"] not in AWARDS]
 
 
 def records(found: list[dict[str, Any]], stat: str = "points") -> list[Any]:

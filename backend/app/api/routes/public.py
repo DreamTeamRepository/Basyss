@@ -18,10 +18,12 @@ from app.api.deps import ORG_NOT_FOUND, SessionDep
 from app.core.config import settings
 from app.core.db import engine
 from app.core.storage import Storage, get_storage
+from app.domain.achievements import stat_value
 from app.domain.game_status import GameStatus
 from app.domain.plays import Side
 from app.domain.roster import RosterRole
 from app.models import (
+    AchievementLine,
     DetailLevel,
     Feature,
     Game,
@@ -56,12 +58,15 @@ from app.models.public import (
     PublicLiveGame,
     PublicOrganization,
     PublicPlayer,
+    PublicRoundAwardPlayer,
+    PublicRoundAwards,
     PublicShot,
     PublicTeam,
     PublicTeamAdvanced,
     PublicTeamPlayer,
     PublicTournament,
     PublicTournamentDetail,
+    PublicTournamentRoundAwards,
 )
 from app.services import (
     achievements,
@@ -69,6 +74,7 @@ from app.services import (
     live,
     people,
     player_stats,
+    round_awards,
     schedule,
     sponsors,
     stages,
@@ -358,6 +364,70 @@ def read_public_leaders(
             if leader.person_id in names:
                 leader.name = names[leader.person_id]
     return leaders
+
+
+@router.get(
+    "/tournaments/{tournament_id}/round-awards",
+    response_model=PublicTournamentRoundAwards,
+)
+def read_public_round_awards(
+    session: SessionDep, org: PublicOrgDep, tournament_id: uuid.UUID
+) -> Any:
+    """El MVP y el equipo ideal de cada fecha (o ronda) completa del torneo (E12.3), con
+    la línea de cada uno y el partido más parejo (para la placa de la fecha). Solo
+    aparecen cuando terminaron todos los partidos de la fecha. Si el plan no incluye
+    estadísticas por jugador, no hay premios (404)."""
+    if not org.player_stats:
+        raise HTTPException(
+            status_code=404, detail="Esta organización no publica estadísticas"
+        )
+    tournament = tournaments_service.get_tournament(
+        session, org.organization, tournament_id
+    )
+    awards = round_awards.tournament_awards(session, tournament)
+    teams = _registration_teams(session, org.organization, tournament.id)
+    closest = [r.closest_game for r in awards.rounds if r.closest_game]
+    schedule.annotate(session, org.organization, closest)
+
+    def player(position: int, award: round_awards.AwardLine) -> PublicRoundAwardPlayer:
+        minor = people.is_minor(award.person)
+        team = awards.format.teams.get(award.registration_id)
+        side = teams.get(award.registration_id)
+        return PublicRoundAwardPlayer(
+            position=position,
+            person_id=award.person.id,
+            name=_public_name(award.person.first_name, award.person.last_name, minor),
+            is_minor=minor,
+            registration_id=award.registration_id,
+            team_name=team.name if team else "",
+            team_short_name=side.short_name if side else None,
+            team_brand=side.brand if side else None,
+            game_id=award.game_id,
+            line=AchievementLine(
+                **{
+                    stat: stat_value(award.line, stat)
+                    for stat in AchievementLine.model_fields
+                }
+            ),
+        )
+
+    rounds = []
+    for r in awards.rounds:
+        ideal = [player(n, a) for n, a in enumerate(r.ideal_team, start=1)]
+        rounds.append(
+            PublicRoundAwards(
+                round_id=r.round_id,
+                round_name=r.round_name,
+                group_id=r.group.id,
+                group_name=r.group.name,
+                stage_name=r.stage_name,
+                group_format=r.group.format,
+                mvp=ideal[0],
+                ideal_team=ideal,
+                closest_game=_game(r.closest_game, teams) if r.closest_game else None,
+            )
+        )
+    return PublicTournamentRoundAwards(tournament_id=tournament.id, rounds=rounds)
 
 
 # --- Equipo y jugador (E6.6) ----------------------------------------------------------
