@@ -35,7 +35,8 @@ test("El administrador de la plataforma marca una organización de demo y sus p�
     name: `${demo.name}: organización de demo`,
   })
   await expect(toggle).not.toBeChecked()
-  await toggle.check()
+  // El estado cambia cuando responde el servidor: click y esperar, no check().
+  await toggle.click()
   await expect(
     page.getByText(`${demo.name} quedó como organización de demo`),
   ).toBeVisible()
@@ -59,7 +60,7 @@ test("El administrador de la plataforma marca una organización de demo y sus p�
   await expect(page.getByRole("row")).toHaveCount(2)
   await page
     .getByRole("checkbox", { name: `${demo.name}: organización de demo` })
-    .uncheck()
+    .click()
   await expect(
     page.getByText(`${demo.name} ya no es una organización de demo`),
   ).toBeVisible()
