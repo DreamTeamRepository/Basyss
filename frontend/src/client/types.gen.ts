@@ -2707,6 +2707,14 @@ export type PublicGame = {
     referees: Array<string>;
     home_brand?: TeamBrand | null;
     away_brand?: TeamBrand | null;
+    /**
+     * Home Short Name
+     */
+    home_short_name?: string | null;
+    /**
+     * Away Short Name
+     */
+    away_short_name?: string | null;
 };
 
 /**

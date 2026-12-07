@@ -310,3 +310,25 @@ def test_a_game_without_teams_yet_has_no_brand(liga: Liga) -> None:
     games = [g for g in public(liga, "")["games"] if g["group_id"] == final["id"]]
     assert games
     assert all(g["home_brand"] is None and g["away_brand"] is None for g in games)
+    assert all(
+        g["home_short_name"] is None and g["away_short_name"] is None for g in games
+    )
+
+
+def test_public_games_carry_the_short_name(liga: Liga) -> None:
+    """E11.5: la placa del resultado usa la sigla cuando el nombre no entra."""
+    _, group = regular_season(liga)
+    liga.ok("post", liga.t(f"groups/{group['id']}/fixture/round-robin"))
+    names = {"Maxikiosco Tato": "MKT", "Balcap": "BAL"}
+    games = public(liga, "")["games"]
+    assert games
+    for game in games:
+        assert names[game["home"]] == game["home_short_name"]
+        assert names[game["away"]] == game["away_short_name"]
+        one = public(liga, f"games/{game['id']}")
+        assert (one["home_short_name"], one["away_short_name"]) == (
+            game["home_short_name"],
+            game["away_short_name"],
+        )
+    team = public(liga, f"teams/{liga.registrations[0]['id']}")
+    assert {g["home_short_name"] for g in team["games"]} <= {"MKT", "BAL"}
