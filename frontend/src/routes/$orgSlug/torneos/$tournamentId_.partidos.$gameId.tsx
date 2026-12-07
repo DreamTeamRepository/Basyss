@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { useEffect } from "react"
+import { type ReactNode, useEffect } from "react"
 
 import { PublicService, type TeamBoxScorePublic } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
-import { ResultPlacaButton } from "@/components/Placas"
+import { PlayerLinePlacaButton, ResultPlacaButton } from "@/components/Placas"
 import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
 import {
   publicKey,
@@ -46,10 +46,13 @@ function TeamBox({
   team,
   orgSlug,
   tournamentId,
+  placa,
 }: {
   team: TeamBoxScorePublic
   orgSlug: string
   tournamentId: string
+  /** El botón de la placa de cada línea (E11.6): null si no tiene (un menor). */
+  placa?: (line: TeamBoxScorePublic["lines"][number]) => ReactNode
 }) {
   return (
     <section
@@ -80,6 +83,11 @@ function TeamBox({
                   {name}
                 </TableHead>
               ))}
+              {placa && (
+                <TableHead className="w-10">
+                  <span className="sr-only">Placa</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -100,6 +108,11 @@ function TeamBox({
                     {value(line)}
                   </TableCell>
                 ))}
+                {placa && (
+                  <TableCell className="py-0 text-right">
+                    {placa(line)}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -151,6 +164,22 @@ function PublicGamePage() {
     (game.status === "final" || game.status === "closed") &&
     game.home_score !== null &&
     game.away_score !== null
+  // La placa de la línea de cada jugador (E11.6): con el partido terminado y nunca de
+  // un menor (lo decide el botón).
+  const linePlaca =
+    finished && tournament
+      ? (side: "home" | "away") =>
+          (line: TeamBoxScorePublic["lines"][number]) => (
+            <PlayerLinePlacaButton
+              compact
+              tournamentName={tournament.name}
+              game={game}
+              side={side}
+              line={line}
+              sponsor={tournament.sponsor}
+            />
+          )
+      : null
   const last = fromPlays ? snapshot.plays[snapshot.plays.length - 1] : null
   const names = new Map(
     [...(box?.home?.lines ?? []), ...(box?.away?.lines ?? [])].map((l) => [
@@ -247,6 +276,7 @@ function PublicGamePage() {
           team={box.home}
           orgSlug={orgSlug}
           tournamentId={tournamentId}
+          placa={linePlaca?.("home")}
         />
       )}
       {box?.away && box.away.lines.length > 0 && (
@@ -254,6 +284,7 @@ function PublicGamePage() {
           team={box.away}
           orgSlug={orgSlug}
           tournamentId={tournamentId}
+          placa={linePlaca?.("away")}
         />
       )}
       {fromPlays && (
