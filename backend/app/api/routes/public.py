@@ -327,11 +327,20 @@ def read_public_leaders(
     minors = _minors(
         session, [leader.person_id for stat in leaders.stats for leader in stat.leaders]
     )
+    # Con el nombre y el apellido de la persona, no partiendo el nombre completo: con un
+    # nombre compuesto ("Juan Pablo Pérez") la inicial sería la del segundo nombre.
+    names = {
+        p.id: _public_name(p.first_name, p.last_name, minor=True)
+        for p in (
+            session.exec(select(Person).where(col(Person.id).in_(minors)))
+            if minors
+            else []
+        )
+    }
     for stat in leaders.stats:
         for leader in stat.leaders:
-            if leader.person_id in minors:
-                first, _, last = leader.name.partition(" ")
-                leader.name = f"{first} {last[:1]}." if last else first
+            if leader.person_id in names:
+                leader.name = names[leader.person_id]
     return leaders
 
 

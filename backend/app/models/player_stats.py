@@ -10,6 +10,7 @@ from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.models.common import get_datetime_utc
+from app.models.teams import TeamBrand
 
 
 class StatTotals(SQLModel):
@@ -100,6 +101,10 @@ class LeaderPublic(SQLModel):
     games: int
     total: int
     average: float
+    # E11.8: para la placa de líderes, la sigla y cómo se ve el equipo (colores y escudo).
+    registration_id: uuid.UUID | None = None
+    team_short_name: str | None = None
+    team_brand: TeamBrand | None = None
 
 
 class StatLeadersPublic(SQLModel):

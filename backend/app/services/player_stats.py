@@ -50,6 +50,7 @@ from app.models import (
     TournamentStatsPublic,
     get_datetime_utc,
 )
+from app.services.teams import team_brands
 
 COUNTED_STATUS = (GameStatus.FINAL, GameStatus.CLOSED)
 STAT_NAMES = ("games", *COUNTED)
@@ -306,6 +307,16 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
         for index, p in enumerate(data.players)
     ]
     percent = effective_ruleset(tournament.ruleset).leaders_min_games_percent
+    # La sigla y la marca de cada equipo inscripto, para la placa de líderes (E11.8).
+    brands = team_brands(session, tournament.organization_id)
+    sides = {
+        registration_id: (short_name, brands.get(team_id))
+        for registration_id, team_id, short_name in session.exec(
+            select(Registration.id, Registration.team_id, Team.short_name)
+            .join(Team, col(Team.id) == col(Registration.team_id))
+            .where(Registration.tournament_id == tournament.id)
+        ).all()
+    }
     stats = []
     for stat in LEADER_STATS:
         ranking = []
@@ -314,6 +325,7 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
         ):
             assert isinstance(candidate.player, int)
             player = data.players[candidate.player]
+            short_name, brand = sides.get(player.registration_id, (None, None))
             ranking.append(
                 LeaderPublic(
                     position=position,
@@ -323,6 +335,9 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
                     games=player.games,
                     total=candidate.totals[stat],
                     average=average,
+                    registration_id=player.registration_id,
+                    team_short_name=short_name,
+                    team_brand=brand,
                 )
             )
         stats.append(StatLeadersPublic(stat=stat, leaders=ranking))
