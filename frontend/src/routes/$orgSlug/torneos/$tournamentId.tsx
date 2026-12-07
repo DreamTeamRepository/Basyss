@@ -8,6 +8,7 @@ import {
   publicTournamentQueryOptions,
   STAT_LABELS,
 } from "@/components/Public/queries"
+import { SponsorCredit } from "@/components/Public/SponsorCredit"
 import { StandingsView } from "@/components/Standings/StandingsTable"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -128,6 +129,9 @@ function PublicTournament() {
         <p className="text-muted-foreground">
           {data.category_name} · {data.season_name}
         </p>
+        {data.sponsor && (
+          <SponsorCredit sponsor={data.sponsor} className="mt-2" />
+        )}
       </div>
       <Tabs defaultValue="partidos">
         <TabsList>

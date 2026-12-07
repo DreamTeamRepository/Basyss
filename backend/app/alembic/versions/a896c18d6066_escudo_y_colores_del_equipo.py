@@ -1,7 +1,7 @@
 """escudo y colores del equipo
 
 Revision ID: a896c18d6066
-Revises: 4aadf2150d2b
+Revises: bfaf0d6302b3
 Create Date: 2026-12-06 16:08:44.230785
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = 'a896c18d6066'
-down_revision = '4aadf2150d2b'
+down_revision = 'bfaf0d6302b3'
 branch_labels = None
 depends_on = None
 

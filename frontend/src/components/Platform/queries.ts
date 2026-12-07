@@ -43,4 +43,5 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   player_stats: "Estadísticas por jugador",
   live: "Mesa en vivo",
   advanced_stats: "Estadísticas avanzadas",
+  sponsor: "Sponsor del torneo",
 }

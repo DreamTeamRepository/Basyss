@@ -13,6 +13,7 @@ from sqlmodel import SQLModel
 from app.domain.game_status import GameStatus
 from app.domain.results import Outcome
 from app.models.teams import TeamBrand
+from app.models.tournaments import SponsorPublic
 
 
 class PublicTournament(SQLModel):
@@ -79,6 +80,9 @@ class PublicTournamentDetail(PublicTournament):
     player_stats: bool
     groups: list[PublicGroup]
     games: list[PublicGame]
+    # El sponsor (E11.3), solo si el plan de la organización lo incluye y el torneo
+    # tiene uno.
+    sponsor: SponsorPublic | None = None
 
 
 class PublicTeamPlayer(SQLModel):
