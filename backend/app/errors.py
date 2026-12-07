@@ -32,3 +32,9 @@ class UnavailableError(DomainError):
     """La función depende de algo que no está configurado (por ejemplo, el email)."""
 
     status_code = 503
+
+
+class TooManyRequestsError(DomainError):
+    """Demasiados pedidos de un mismo origen (por ejemplo, votos desde una misma IP)."""
+
+    status_code = 429

@@ -50,6 +50,7 @@ class AchievementKind(StrEnum):
     PERSONAL_RECORD = "personal_record"
     FIRST_DOUBLE_DOUBLE = "first_double_double"
     FIRST_TRIPLE_DOUBLE = "first_triple_double"
+    PUBLIC_MVP = "public_mvp"
 
 
 # Las estadísticas con récord personal, en el orden en que se muestran.
@@ -70,6 +71,8 @@ class PersonGame:
     game: Hashable
     played_at: datetime
     line: StatLine
+    # MVP del público (E12.6): sus votos, si lo ganó (lo calcula el servicio).
+    public_mvp_votes: int | None = None
 
 
 @dataclass(frozen=True)
@@ -153,12 +156,25 @@ def first_triple_double(games: Sequence[PersonGame]) -> list[Achievement]:
     return _first_with(games, 3, AchievementKind.FIRST_TRIPLE_DOUBLE)
 
 
+def public_mvps(games: Sequence[PersonGame]) -> list[Achievement]:
+    """MVP del público (E12.6): cada partido en que lo eligió el público, con sus votos
+    en `value`."""
+    return [
+        Achievement(
+            kind=AchievementKind.PUBLIC_MVP, game=g.game, value=g.public_mvp_votes
+        )
+        for g in games
+        if g.public_mvp_votes is not None
+    ]
+
+
 # Cada detector recibe los partidos de la persona en orden cronológico.
 Detector = Callable[[Sequence[PersonGame]], list[Achievement]]
 DETECTORS: tuple[Detector, ...] = (
     personal_records,
     first_double_double,
     first_triple_double,
+    public_mvps,
 )
 KIND_ORDER = {kind: index for index, kind in enumerate(AchievementKind)}
 
