@@ -4,6 +4,7 @@ tienen logros públicos, la demo no se mezcla con lo real y acceso cruzado."""
 
 import random
 import uuid
+from collections.abc import Collection
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -16,6 +17,12 @@ from tests.api.routes.test_lineups import Alineacion
 from tests.utils.liga import Liga
 
 API = settings.API_V1_STR
+# Los tipos de E12.1. Las pruebas de este archivo miran solo esos: los que suman las
+# tareas siguientes (hitos, rachas, premios) tienen sus propias pruebas, que piden
+# todos con `kinds=None`.
+E12_1_KINDS = frozenset(
+    {"personal_record", "first_double_double", "first_triple_double"}
+)
 
 
 class Equipo:
@@ -102,21 +109,25 @@ class Equipo:
             {"lines": [line]},
         )
 
-    def game_achievements(self, number: int) -> list[dict[str, Any]]:
+    def game_achievements(
+        self, number: int, kinds: Collection[str] | None = E12_1_KINDS
+    ) -> list[dict[str, Any]]:
         r = self.liga.client.get(
             f"{API}/public/orgs/{self.liga.organization.slug}/tournaments/"
             f"{self.liga.tournament}/games/{self.games[number]['id']}/achievements"
         )
         assert r.status_code == 200, r.text
         data: list[dict[str, Any]] = r.json()["achievements"]
-        return data
+        return [a for a in data if kinds is None or a["kind"] in kinds]
 
 
-def person_achievements(client: TestClient, person_id: str) -> list[dict[str, Any]]:
+def person_achievements(
+    client: TestClient, person_id: str, kinds: Collection[str] | None = E12_1_KINDS
+) -> list[dict[str, Any]]:
     r = client.get(f"{API}/public/people/{person_id}/achievements")
     assert r.status_code == 200, r.text
     data: list[dict[str, Any]] = r.json()["achievements"]
-    return data
+    return [a for a in data if kinds is None or a["kind"] in kinds]
 
 
 def records(found: list[dict[str, Any]], stat: str = "points") -> list[Any]:

@@ -30,6 +30,21 @@ Tipos (E12.1):
   Un triple-doble también es doble-doble: si el primero de los dos llega en el mismo
   partido, ese partido tiene los dos logros.
 
+Tipos (E12.2):
+- **Hito de puntos** (100, 250, 500 y 1.000 puntos en Basyss, `POINTS_MILESTONES`): el
+  partido en que la suma de puntos de la carrera (todas las organizaciones que cuentan)
+  llega o pasa ese número. Si un partido cruza dos hitos, tiene los dos logros.
+  `value` es el hito y `previous`, los puntos que la persona llevaba antes del partido.
+- **Racha** de partidos seguidos con 10 puntos o más (`STREAK_POINTS`): cada partido que
+  la estira desde el tercero (`STREAK_MINIMUM`) es un logro con el largo a esa altura
+  (`value`), como el récord que se supera. Un partido con menos de 10 la corta. Seguidos
+  quiere decir entre los partidos que cuentan (con planilla): uno solo con resultado no
+  la corta ni la estira, porque no sabemos cuántos puntos hizo.
+  - `current`: el último partido de una racha que sigue vigente (es el último partido
+    de la persona).
+  - `best`: el último partido de la racha más larga (la mejor racha). Si dos rachas
+    empatan, la mejor es la primera (igualar no es superar, como en el récord).
+
 Para sumar un tipo (E12.2 en adelante): un valor en `AchievementKind`, una función
 `(partidos en orden) -> list[Achievement]` y sumarla a `DETECTORS`. Los premios que no
 salen de la línea de la persona sola (MVP del partido, de la fecha, equipo ideal, MVP del
@@ -50,6 +65,8 @@ class AchievementKind(StrEnum):
     PERSONAL_RECORD = "personal_record"
     FIRST_DOUBLE_DOUBLE = "first_double_double"
     FIRST_TRIPLE_DOUBLE = "first_triple_double"
+    POINTS_MILESTONE = "points_milestone"
+    SCORING_STREAK = "scoring_streak"
 
 
 # Las estadísticas con récord personal, en el orden en que se muestran.
@@ -61,6 +78,11 @@ RECORD_MINIMUM = {"points": 10, "rebounds": 5, "assists": 5, "efficiency": 10}
 # Las estadísticas que cuentan para el doble-doble y el triple-doble, y desde cuánto.
 DOUBLE_STATS = ("points", "rebounds", "assists", "steals", "blocks")
 DOUBLE_THRESHOLD = 10
+# Los hitos de puntos de la carrera.
+POINTS_MILESTONES = (100, 250, 500, 1000)
+# La racha: partidos seguidos con al menos estos puntos, y desde qué largo es logro.
+STREAK_POINTS = 10
+STREAK_MINIMUM = 3
 
 
 @dataclass(frozen=True)
@@ -85,6 +107,8 @@ class Achievement:
     current: bool = True
     # Doble-doble y triple-doble: las estadísticas con 10 o más, en orden.
     stats: tuple[str, ...] = ()
+    # Racha: si es el último partido de la mejor racha de la persona.
+    best: bool = False
 
 
 def stat_value(line: StatLine, stat: str) -> int:
@@ -153,12 +177,67 @@ def first_triple_double(games: Sequence[PersonGame]) -> list[Achievement]:
     return _first_with(games, 3, AchievementKind.FIRST_TRIPLE_DOUBLE)
 
 
+def points_milestones(games: Sequence[PersonGame]) -> list[Achievement]:
+    found: list[Achievement] = []
+    total = 0
+    for game in games:
+        before, total = total, total + game.line.points
+        found.extend(
+            Achievement(
+                kind=AchievementKind.POINTS_MILESTONE,
+                game=game.game,
+                stat="points",
+                value=milestone,
+                previous=before,
+            )
+            for milestone in POINTS_MILESTONES
+            if before < milestone <= total
+        )
+    return found
+
+
+def scoring_streaks(games: Sequence[PersonGame]) -> list[Achievement]:
+    found: list[Achievement] = []
+    # Por racha (de STREAK_MINIMUM o más): su largo y la posición de su último logro.
+    ends: list[tuple[int, int]] = []
+    length = 0
+    for game in games:
+        if game.line.points < STREAK_POINTS:
+            length = 0
+            continue
+        length += 1
+        if length < STREAK_MINIMUM:
+            continue
+        if length > STREAK_MINIMUM:
+            ends.pop()
+        ends.append((length, len(found)))
+        found.append(
+            Achievement(
+                kind=AchievementKind.SCORING_STREAK,
+                game=game.game,
+                stat="points",
+                value=length,
+                current=False,
+            )
+        )
+    if not ends:
+        return found
+    # La mejor: la más larga y, entre las que empatan, la primera.
+    best = max(ends, key=lambda end: (end[0], -end[1]))[1]
+    found[best] = replace(found[best], best=True)
+    if length >= STREAK_MINIMUM:
+        found[-1] = replace(found[-1], current=True)
+    return found
+
+
 # Cada detector recibe los partidos de la persona en orden cronológico.
 Detector = Callable[[Sequence[PersonGame]], list[Achievement]]
 DETECTORS: tuple[Detector, ...] = (
     personal_records,
     first_double_double,
     first_triple_double,
+    points_milestones,
+    scoring_streaks,
 )
 KIND_ORDER = {kind: index for index, kind in enumerate(AchievementKind)}
 

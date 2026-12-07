@@ -23,7 +23,7 @@ class AchievementLine(SQLModel):
 
 
 class PublicAchievement(SQLModel):
-    # Estable entre lecturas: tipo, estadística y partido.
+    # Estable entre lecturas: tipo, estadística y partido (y el número del hito).
     key: str
     kind: AchievementKind
     # Récord personal: "points", "rebounds", "assists" o "efficiency"; el número, el
@@ -34,6 +34,11 @@ class PublicAchievement(SQLModel):
     current: bool = True
     # Doble-doble y triple-doble: las estadísticas con 10 o más.
     stats: list[str] = Field(default_factory=list)
+    # Hito de puntos (E12.2): `value` es el hito (100, 250, 500 o 1.000) y `previous`,
+    # los puntos que llevaba antes del partido. Racha: `value` es el largo a ese
+    # partido, `current` si es el último de una racha vigente y `best` si es el último
+    # de la mejor racha.
+    best: bool = False
     person_id: uuid.UUID
     name: str
     # Dónde pasó.

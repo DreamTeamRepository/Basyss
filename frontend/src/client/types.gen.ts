@@ -7,7 +7,7 @@ export type ClientOptions = {
 /**
  * AchievementKind
  */
-export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double';
+export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double' | 'points_milestone' | 'scoring_streak';
 
 /**
  * AchievementLine
@@ -2718,6 +2718,10 @@ export type PublicAchievement = {
      * Stats
      */
     stats?: Array<string>;
+    /**
+     * Best
+     */
+    best?: boolean;
     /**
      * Person Id
      */
