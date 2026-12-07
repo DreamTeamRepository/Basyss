@@ -129,7 +129,9 @@ def test_ideal_team_in_any_order(raw, seed) -> None:
 
 @given(
     st.lists(
-        st.tuples(st.booleans(), st.sampled_from((None, "m", "n")), st.sampled_from("AB")),
+        st.tuples(
+            st.booleans(), st.sampled_from((None, "m", "n")), st.sampled_from("AB")
+        ),
         max_size=8,
     ),
     st.integers(0, 1000),
