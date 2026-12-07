@@ -68,6 +68,10 @@ class PublicGame(SQLModel):
     # El escudo de cada lado (E11.2); null si el cupo todavía no tiene equipo.
     home_brand: TeamBrand | None = None
     away_brand: TeamBrand | None = None
+    # La sigla de cada lado (E11.5), para la placa cuando el nombre no entra; null si el
+    # cupo todavía no tiene equipo.
+    home_short_name: str | None = None
+    away_short_name: str | None = None
 
 
 class PublicGroup(SQLModel):
