@@ -396,6 +396,49 @@ test("Placa de la previa con ocho partidos: en el post, los que no entran se cue
   expect(altPost).toContain("Y 2 partidos más")
 })
 
+test("Placa de la previa de una ronda de muchos partidos con cupos sin equipo", async ({
+  page,
+  request,
+}) => {
+  const { url, t, send, groupId } = await createLeague(page, request, {
+    teams: 8,
+  })
+  // Cuartos de final al mejor de 3: doce partidos, los cupos sin equipo todavía.
+  const final = await send(`${t}/stages`, { name: "Playoffs" })
+  const gold = await send(`${t}/stages/${final.id}/groups`, {
+    name: "Copa de Oro",
+    format: "knockout",
+    best_of: 3,
+    slots: { source_group_id: groupId, from_position: 1, to_position: 8 },
+  })
+  await send(`${t}/groups/${gold.id}/fixture/knockout`)
+  await page.goto(url)
+  const copa = page.getByRole("region", { name: "Partidos de Copa de Oro" })
+  await expect(
+    copa.getByRole("button", {
+      name: "Compartir placa de la previa de Cuartos de final",
+    }),
+  ).toBeVisible(loading)
+  const alt = await downloadPreview(
+    page,
+    copa,
+    "Cuartos de final",
+    "Historia",
+    "previa-cuartos-historia.png",
+  )
+  expect(alt).toContain(
+    "A confirmar: 1° de Fase regular vs. 8° de Fase regular",
+  )
+  expect(alt).toContain("Y 4 partidos más")
+  await downloadPreview(
+    page,
+    copa,
+    "Cuartos de final",
+    "Post",
+    "previa-cuartos-post.png",
+  )
+})
+
 test("Una fecha ya jugada no tiene placa de la previa", async ({
   page,
   request,

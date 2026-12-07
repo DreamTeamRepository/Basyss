@@ -138,7 +138,7 @@ function TeamLine({
           text={side.name}
           fallback={side.short}
           size={team ? nameSize : Math.round(nameSize * 0.8)}
-          minSize={Math.round(nameSize * (team ? 0.72 : 0.6))}
+          minSize={Math.round(nameSize * (team ? 0.72 : 0.45))}
           lineHeight={1.05}
           style={{
             fontStretch: team ? "68%" : "80%",
@@ -154,7 +154,8 @@ function TeamLine({
   )
 }
 
-/** La hora ("21:00") o "A confirmar" si el partido no tiene día y hora. */
+/** La hora ("21:00") o "A confirmar" si el partido no tiene día y hora: en una sola
+ * línea, achicada hasta que entre en el ancho de la columna. */
 function GameTime({
   game,
   size,
@@ -165,26 +166,39 @@ function GameTime({
   width: number
 }) {
   const time = game.scheduled_at ? localParts(game.scheduled_at).time : null
+  const style = {
+    fontStretch: "72%",
+    fontWeight: 800,
+    whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums lining-nums",
+  } as const
   return (
-    <div
-      style={{
-        width,
-        flexShrink: 0,
-        fontStretch: "72%",
-        fontWeight: 800,
-        lineHeight: 1,
-        fontVariantNumeric: "tabular-nums lining-nums",
-        ...(time
-          ? { fontSize: size, color: PLACA_COLORS.white }
-          : {
-              fontSize: Math.round(size * 0.46),
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              color: PLACA_COLORS.flare,
-            }),
-      }}
-    >
-      {time ?? "A confirmar"}
+    <div style={{ width, flexShrink: 0, overflow: "hidden" }}>
+      {time ? (
+        <div
+          style={{
+            ...style,
+            fontSize: size,
+            lineHeight: 1,
+            color: PLACA_COLORS.white,
+          }}
+        >
+          {time}
+        </div>
+      ) : (
+        <FitText
+          text="A confirmar"
+          size={Math.round(size * 0.42)}
+          minSize={Math.round(size * 0.3)}
+          lineHeight={1.1}
+          style={{
+            ...style,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            color: PLACA_COLORS.flare,
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -217,51 +231,56 @@ const panel = {
   border: "2px solid rgba(255, 255, 255, 0.1)",
 } as const
 
-/** Pocos partidos: la hora a la izquierda y los dos equipos apilados, con la sede. */
+/** Pocos partidos: la hora a la izquierda y los dos equipos apilados, con la sede.
+ * `scale` agranda todo cuando hay uno o dos partidos, para que no quede un hueco. */
 function RoomyGame({
   game,
   image,
   post,
+  scale,
 }: {
   game: PublicGame
   image: PlacaImage
   post: boolean
+  scale: number
 }) {
   const [home, away] = sides(game)
+  const px = (story: number, postSize: number) =>
+    Math.round((post ? postSize : story) * scale)
   return (
     <div
       style={{
         ...panel,
         display: "flex",
         alignItems: "center",
-        gap: 28,
-        padding: post ? "20px 28px" : "26px 32px",
+        gap: px(28, 28),
+        padding: `${px(26, 20)}px ${px(32, 28)}px`,
       }}
     >
-      <GameTime game={game} size={post ? 66 : 76} width={post ? 160 : 180} />
+      <GameTime game={game} size={px(76, 66)} width={px(180, 160)} />
       <div
         style={{
           flex: 1,
           minWidth: 0,
           display: "flex",
           flexDirection: "column",
-          gap: post ? 10 : 14,
+          gap: px(14, 10),
         }}
       >
         <TeamLine
           side={home}
           image={image}
-          crestSize={post ? 60 : 68}
-          nameSize={post ? 44 : 50}
+          crestSize={px(68, 60)}
+          nameSize={px(50, 44)}
         />
         <TeamLine
           side={away}
           image={image}
-          crestSize={post ? 60 : 68}
-          nameSize={post ? 44 : 50}
+          crestSize={px(68, 60)}
+          nameSize={px(50, 44)}
         />
         <div style={{ paddingLeft: 2 }}>
-          <Venue game={game} size={post ? 26 : 28} />
+          <Venue game={game} size={px(28, 26)} />
         </div>
       </div>
     </div>
@@ -357,6 +376,8 @@ export function RoundPreviewPlaca({
   const shown = byTime(games).slice(0, MAX_GAMES[format])
   const hidden = games.length - shown.length
   const roomy = shown.length <= ROOMY_GAMES
+  // Con uno o dos partidos, todo más grande.
+  const scale = shown.length === 1 ? 1.45 : shown.length === 2 ? 1.25 : 1
   const days = byDay(shown)
   // Un solo día: va en la cabecera. Varios: un título por día.
   const singleDay = days.length === 1 ? days[0].day : null
@@ -404,7 +425,7 @@ export function RoundPreviewPlaca({
           <div style={{ marginTop: post ? 10 : 16 }}>
             <FitText
               text={roundName}
-              size={post ? 112 : 136}
+              size={Math.round((post ? 112 : 136) * scale)}
               minSize={72}
               lineHeight={0.95}
               style={{
@@ -454,6 +475,7 @@ export function RoundPreviewPlaca({
                     game={game}
                     image={image}
                     post={post}
+                    scale={scale}
                   />
                 ) : (
                   <CompactGame key={game.id} game={game} image={image} />
