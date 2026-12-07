@@ -63,6 +63,31 @@ test("La placa del MVP del público, en historia y en post", async ({
   await expect(page.getByRole("button", { name: BUTTON })).toBeVisible(loading)
   await downloadPlaca(page, "Historia")
   await downloadPlaca(page, "Post")
+  await page.keyboard.press("Escape")
+
+  // El logro del ganador también tiene la placa del logro (E12.4), con sus votos.
+  await page
+    .getByRole("region", { name: "Logros del partido" })
+    .getByRole("button", {
+      name: "Compartir placa: MVP del público: Lucas Ferreyra, con 2 votos",
+    })
+    .click()
+  const dialog = page.getByRole("dialog", {
+    name: "Placa del logro de Lucas Ferreyra",
+  })
+  await dialog.getByRole("radio", { name: /Historia/ }).check()
+  await expect(
+    dialog.getByRole("img", { name: /formato historia/ }),
+  ).toBeVisible({ timeout: 20_000 })
+  const download = page.waitForEvent("download")
+  await dialog.getByRole("button", { name: "Descargar placa" }).click()
+  const body = await readFile(await (await download).path())
+  expect(pngSize(body)).toEqual(SIZES.Historia)
+  if (evidenceDir)
+    await writeFile(
+      path.join(evidenceDir, "logro-mvp-publico-historia.png"),
+      body,
+    )
 })
 
 test("Si gana un menor, no hay placa", async ({ page, request }) => {
