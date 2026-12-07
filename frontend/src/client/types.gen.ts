@@ -1405,6 +1405,15 @@ export type LeaderPublic = {
      * Average
      */
     average: number;
+    /**
+     * Registration Id
+     */
+    registration_id?: string | null;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
 };
 
 /**

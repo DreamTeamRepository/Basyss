@@ -80,3 +80,54 @@ def test_not_found_and_cross_access(
         f"{API}/public/orgs/{other.organization.slug}/tournaments/{a.liga.tournament}/teams/{a.home}"
     )
     assert r.status_code == 404
+
+
+def test_leaders_with_brand_and_minor(a: Alineacion) -> None:
+    """Líderes públicos (E11.8): cada uno trae la sigla y la marca de su equipo (para la
+    placa) y un menor sale con nombre e inicial del apellido, aunque tenga nombre
+    compuesto."""
+    minor = a.liga.ok(
+        "post",
+        a.liga.t(f"registrations/{a.home}/roster/new-player"),
+        {
+            "first_name": "Juan Pablo",
+            "last_name": "Pérez",
+            "birth_date": "2011-03-01",
+            "document_type": "dni",
+            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "jersey_number": 78,
+        },
+    )
+    home = [minor, *a.roster[a.home][:7]]
+    assert (
+        a.save(
+            a.home,
+            {
+                "players": [
+                    {"roster_entry_id": e["id"], "starter": i < 5}
+                    for i, e in enumerate(home)
+                ]
+            },
+        ).status_code
+        == 200
+    )
+    a.liga.ok("post", a.liga.t(f"games/{a.game['id']}/status"), {"status": "live"})
+    finish(a, 30, 21)
+    a.liga.ok("post", a.liga.t(f"games/{a.game['id']}/status"), {"status": "final"})
+    a.roster[a.home] = home
+    assert box(a, a.home, lines(a, a.home, [12, 10, 4, 4])).status_code == 200
+    assert box(a, a.away, lines(a, a.away, [11, 10])).status_code == 200
+
+    r = public(a, "leaders")
+    assert r.status_code == 200, r.text
+    points = next(s for s in r.json()["stats"] if s["stat"] == "points")["leaders"]
+    first = points[0]
+    assert first["name"] == "Juan Pablo P." and first["total"] == 12
+    assert "Pérez" not in r.text
+    assert first["registration_id"] == a.home
+    home_team = next(reg["team"] for reg in a.liga.registrations if reg["id"] == a.home)
+    assert first["team_short_name"] == home_team["short_name"]
+    assert first["team_brand"]["primary_color"].startswith("#")
+    assert first["team_brand"]["crest_url"] is None
+    # Los mayores, con el nombre completo.
+    assert any(p["name"] == "Jugador 1 Prueba" for p in points[1:])
