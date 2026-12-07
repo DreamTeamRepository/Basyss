@@ -40,6 +40,8 @@ interface SharePlacaButtonProps {
    * ya lista, o null si no hay o no se pudo leer. */
   render: (format: PlacaFormat, image: PlacaImage) => ReactNode
   className?: string
+  /** Solo el ícono (con `label` como nombre accesible): para una fila de tabla. */
+  compact?: boolean
 }
 
 type Generated = { blob: Blob; url: string; file: File; share: boolean }
@@ -55,6 +57,7 @@ export function SharePlacaButton({
   images = [],
   render,
   className,
+  compact = false,
 }: SharePlacaButtonProps) {
   const [open, setOpen] = useState(false)
   const [format, setFormat] = useState<PlacaFormat>("story")
@@ -125,13 +128,15 @@ export function SharePlacaButton({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant={compact ? "ghost" : "outline"}
+        size={compact ? "icon-sm" : undefined}
         className={className}
         aria-label={label}
+        title={compact ? label : undefined}
         onClick={() => onOpenChange(true)}
       >
         <Share2 aria-hidden />
-        Compartir placa
+        {!compact && "Compartir placa"}
       </Button>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
