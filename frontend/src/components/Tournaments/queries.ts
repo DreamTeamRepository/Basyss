@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 
-import { TournamentsService } from "@/client"
+import { type SponsorPublic, TournamentsService } from "@/client"
 import { isNotFound } from "@/hooks/useOrganizations"
 
 /** La clave de todo lo de torneos de una organización, para invalidar. */
@@ -38,4 +38,28 @@ export const tournamentQueryOptions = (slug: string, tournamentId: string) =>
         })
       ).data,
     retry: (failureCount, error) => !isNotFound(error) && failureCount < 3,
+  })
+
+export const sponsorKey = (slug: string, tournamentId: string) => [
+  ...tournamentKey(slug, tournamentId),
+  "sponsor",
+]
+
+/** El cliente generado convierte un null de la API en `{}`: sin nombre, no hay sponsor. */
+export const sponsorOrNull = (
+  sponsor: SponsorPublic | null | undefined,
+): SponsorPublic | null => (sponsor?.name ? sponsor : null)
+
+/** El sponsor del torneo (E11.3), o null si no tiene. */
+export const sponsorQueryOptions = (slug: string, tournamentId: string) =>
+  queryOptions({
+    queryKey: sponsorKey(slug, tournamentId),
+    queryFn: async () =>
+      sponsorOrNull(
+        (
+          await TournamentsService.readSponsor({
+            path: { org_slug: slug, tournament_id: tournamentId },
+          })
+        ).data,
+      ),
   })

@@ -1,11 +1,16 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { useEffect } from "react"
+import { type ReactNode, useEffect } from "react"
 
 import { PublicService, type TeamBoxScorePublic } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
+import { PlayerLinePlacaButton, ResultPlacaButton } from "@/components/Placas"
 import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
-import { publicKey } from "@/components/Public/queries"
+import {
+  publicKey,
+  publicTournamentQueryOptions,
+} from "@/components/Public/queries"
+import TeamCrest from "@/components/Public/TeamCrest"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -41,10 +46,13 @@ function TeamBox({
   team,
   orgSlug,
   tournamentId,
+  placa,
 }: {
   team: TeamBoxScorePublic
   orgSlug: string
   tournamentId: string
+  /** El botón de la placa de cada línea (E11.6): null si no tiene (un menor). */
+  placa?: (line: TeamBoxScorePublic["lines"][number]) => ReactNode
 }) {
   return (
     <section
@@ -75,6 +83,11 @@ function TeamBox({
                   {name}
                 </TableHead>
               ))}
+              {placa && (
+                <TableHead className="w-10">
+                  <span className="sr-only">Placa</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -95,6 +108,11 @@ function TeamBox({
                     {value(line)}
                   </TableCell>
                 ))}
+                {placa && (
+                  <TableCell className="py-0 text-right">
+                    {placa(line)}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -123,6 +141,11 @@ function PublicGamePage() {
       (await PublicService.readPublicBoxScore({ path })).data,
     retry: false,
   })
+  // El nombre y el sponsor del torneo, para la placa (la misma consulta de la página
+  // del torneo).
+  const { data: tournament } = useQuery(
+    publicTournamentQueryOptions(orgSlug, tournamentId),
+  )
   const isLive = game?.status === "live"
   const snapshot = useLivePlays(orgSlug, tournamentId, gameId, isLive)
   // La planilla parcial se rehace con cada jugada (E7.4): se relee cuando llega una.
@@ -136,6 +159,27 @@ function PublicGamePage() {
   const homeScore = fromPlays ? snapshot.home_score : game.home_score
   const awayScore = fromPlays ? snapshot.away_score : game.away_score
   const played = homeScore !== null && awayScore !== null
+  // La placa del resultado, solo con el partido terminado (E11.5).
+  const finished =
+    (game.status === "final" || game.status === "closed") &&
+    game.home_score !== null &&
+    game.away_score !== null
+  // La placa de la línea de cada jugador (E11.6): con el partido terminado y nunca de
+  // un menor (lo decide el botón).
+  const linePlaca =
+    finished && tournament
+      ? (side: "home" | "away") =>
+          (line: TeamBoxScorePublic["lines"][number]) => (
+            <PlayerLinePlacaButton
+              compact
+              tournamentName={tournament.name}
+              game={game}
+              side={side}
+              line={line}
+              sponsor={tournament.sponsor}
+            />
+          )
+      : null
   const last = fromPlays ? snapshot.plays[snapshot.plays.length - 1] : null
   const names = new Map(
     [...(box?.home?.lines ?? []), ...(box?.away?.lines ?? [])].map((l) => [
@@ -156,17 +200,21 @@ function PublicGamePage() {
         <p className="text-sm text-muted-foreground">
           {game.stage_name} · {game.group_name} · {game.round_name}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {game.home}{" "}
-          {played ? (
-            <span className="tabular">
-              {homeScore} a {awayScore}
-            </span>
-          ) : (
-            "vs."
-          )}{" "}
-          {game.away}
-        </h1>
+        <div className="flex items-center gap-3">
+          <TeamCrest name={game.home} brand={game.home_brand} size="md" />
+          <h1 className="text-2xl font-bold tracking-tight">
+            {game.home}{" "}
+            {played ? (
+              <span className="tabular">
+                {homeScore} a {awayScore}
+              </span>
+            ) : (
+              "vs."
+            )}{" "}
+            {game.away}
+          </h1>
+          <TeamCrest name={game.away} brand={game.away_brand} size="md" />
+        </div>
         <p className="text-sm text-muted-foreground">
           {isLive ? (
             <span className="font-semibold text-destructive">En vivo</span>
@@ -183,6 +231,16 @@ function PublicGamePage() {
           <p className="text-sm text-muted-foreground">
             Árbitros: {game.referees.join(", ")}
           </p>
+        )}
+        {finished && tournament && (
+          <div className="mt-2">
+            <ResultPlacaButton
+              tournamentName={tournament.name}
+              game={game}
+              box={box}
+              sponsor={tournament.sponsor}
+            />
+          </div>
         )}
       </section>
       {game.periods && game.periods.length > 0 && (
@@ -218,6 +276,7 @@ function PublicGamePage() {
           team={box.home}
           orgSlug={orgSlug}
           tournamentId={tournamentId}
+          placa={linePlaca?.("home")}
         />
       )}
       {box?.away && box.away.lines.length > 0 && (
@@ -225,6 +284,7 @@ function PublicGamePage() {
           team={box.away}
           orgSlug={orgSlug}
           tournamentId={tournamentId}
+          placa={linePlaca?.("away")}
         />
       )}
       {fromPlays && (

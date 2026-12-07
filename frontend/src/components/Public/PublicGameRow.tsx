@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import type { PublicGame } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
 import { formatGameDate } from "@/lib/schedule"
+import TeamCrest from "./TeamCrest"
 
 /** Un partido en el fixture público: equipos, resultado o día y hora. */
 const PublicGameRow = ({
@@ -24,7 +25,19 @@ const PublicGameRow = ({
         className="flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent"
       >
         <span className="min-w-0 flex-1 truncate">
+          <TeamCrest
+            name={game.home}
+            brand={game.home_brand}
+            size="sm"
+            className="mr-1.5 align-middle"
+          />
           {game.home} <span className="text-muted-foreground">vs.</span>{" "}
+          <TeamCrest
+            name={game.away}
+            brand={game.away_brand}
+            size="sm"
+            className="mr-1.5 align-middle"
+          />
           {game.away}
         </span>
         {played ? (

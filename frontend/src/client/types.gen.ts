@@ -45,6 +45,26 @@ export type Body_people_upload_photo = {
 };
 
 /**
+ * Body_teams-upload_team_crest
+ */
+export type Body_teams_upload_team_crest = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * Body_tournaments-upload_sponsor_logo
+ */
+export type Body_tournaments_upload_sponsor_logo = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * BoxScoreLineIn
  */
 export type BoxScoreLineIn = {
@@ -214,6 +234,10 @@ export type BoxScoreLinePublic = {
      * Efficiency
      */
     efficiency?: number;
+    /**
+     * Is Minor
+     */
+    is_minor?: boolean;
 };
 
 /**
@@ -519,7 +543,7 @@ export type DocumentType = 'dni' | 'passport' | 'other';
  *
  * Funciones que un plan puede habilitar.
  */
-export type Feature = 'public_site' | 'player_stats' | 'live' | 'advanced_stats';
+export type Feature = 'public_site' | 'player_stats' | 'live' | 'advanced_stats' | 'sponsor';
 
 /**
  * FixturePublic
@@ -1385,6 +1409,15 @@ export type LeaderPublic = {
      * Average
      */
     average: number;
+    /**
+     * Registration Id
+     */
+    registration_id?: string | null;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
 };
 
 /**
@@ -1674,6 +1707,10 @@ export type MyOrganization = {
      */
     is_active: boolean;
     /**
+     * Is Demo
+     */
+    is_demo: boolean;
+    /**
      * Created At
      */
     created_at: string;
@@ -1926,6 +1963,10 @@ export type OrganizationCreate = {
      * Admin Email
      */
     admin_email?: string | null;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean;
 };
 
 /**
@@ -1944,6 +1985,10 @@ export type OrganizationPlatformUpdate = {
      * Is Active
      */
     is_active?: boolean | null;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean | null;
 };
 
 /**
@@ -1966,6 +2011,10 @@ export type OrganizationPublic = {
      * Is Active
      */
     is_active: boolean;
+    /**
+     * Is Demo
+     */
+    is_demo: boolean;
     /**
      * Created At
      */
@@ -2571,15 +2620,41 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * PublicBye
+ *
+ * La fecha libre (E11.9): el cupo de un cuadro todos contra todos que no juega esa
+ * fecha. `label` es el equipo o, si el cupo todavía no tiene, "5° de Fase regular".
+ */
+export type PublicBye = {
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
  * PublicCareer
  *
- * E10.1: la carrera de una persona sumando todas sus organizaciones públicas.
+ * E10.1: la carrera de una persona sumando todas sus organizaciones públicas. Nunca
+ * mezcla organizaciones de demo con reales (E11.1, `app/domain/demo.py`).
  */
 export type PublicCareer = {
     /**
      * Person Id
      */
     person_id: string;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean;
     /**
      * Name
      */
@@ -2664,6 +2739,16 @@ export type PublicGame = {
      * Referees
      */
     referees: Array<string>;
+    home_brand?: TeamBrand | null;
+    away_brand?: TeamBrand | null;
+    /**
+     * Home Short Name
+     */
+    home_short_name?: string | null;
+    /**
+     * Away Short Name
+     */
+    away_short_name?: string | null;
 };
 
 /**
@@ -2755,6 +2840,10 @@ export type PublicOrganization = {
      */
     slug: string;
     /**
+     * Is Demo
+     */
+    is_demo?: boolean;
+    /**
      * Tournaments
      */
     tournaments: Array<PublicTournament>;
@@ -2824,6 +2913,14 @@ export type PublicPlayer = {
      * Efficiency Explained
      */
     efficiency_explained: string;
+    /**
+     * Is Minor
+     */
+    is_minor: boolean;
+    /**
+     * Game Ids
+     */
+    game_ids: Array<string>;
 };
 
 /**
@@ -2890,6 +2987,11 @@ export type PublicTeam = {
      * Player Stats
      */
     player_stats: boolean;
+    /**
+     * Short Name
+     */
+    short_name: string;
+    brand: TeamBrand;
 };
 
 /**
@@ -3008,6 +3110,11 @@ export type PublicTournamentDetail = {
      * Games
      */
     games: Array<PublicGame>;
+    /**
+     * Byes
+     */
+    byes?: Array<PublicBye>;
+    sponsor?: SponsorPublic | null;
 };
 
 /**
@@ -3062,6 +3169,7 @@ export type RegistrationTeam = {
      * Short Name
      */
     short_name: string;
+    brand: TeamBrand;
 };
 
 /**
@@ -3791,6 +3899,32 @@ export type SlotsCreate = {
 };
 
 /**
+ * SponsorPublic
+ *
+ * El sponsor de un torneo. Sin logo, `logo_url` en null.
+ */
+export type SponsorPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Logo Url
+     */
+    logo_url: string | null;
+};
+
+/**
+ * SponsorUpdate
+ */
+export type SponsorUpdate = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * StageCreate
  */
 export type StageCreate = {
@@ -3919,6 +4053,27 @@ export type StandingRowPublic = {
 };
 
 /**
+ * StandingZonePublic
+ *
+ * Una zona de la tabla: los puestos que clasifican a un cuadro de una fase
+ * siguiente ("1° a 4° → Copa de Oro").
+ */
+export type StandingZonePublic = {
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Positions
+     */
+    positions: Array<number>;
+};
+
+/**
  * StandingsPublic
  */
 export type StandingsPublic = {
@@ -3930,6 +4085,14 @@ export type StandingsPublic = {
      * Rows
      */
     rows: Array<StandingRowPublic>;
+    /**
+     * Zones
+     */
+    zones?: Array<StandingZonePublic>;
+    /**
+     * Last Round
+     */
+    last_round?: string | null;
 };
 
 /**
@@ -3970,6 +4133,44 @@ export type TeamBoxScorePublic = {
      * Warning
      */
     warning: string | null;
+};
+
+/**
+ * TeamBrand
+ *
+ * Cómo se ve un equipo: sus colores ya resueltos (los suyos o el par por defecto)
+ * y la URL de su escudo, si tiene. Sin escudo se muestra la sigla sobre el principal.
+ */
+export type TeamBrand = {
+    /**
+     * Primary Color
+     */
+    primary_color: string;
+    /**
+     * Secondary Color
+     */
+    secondary_color: string;
+    /**
+     * Crest Url
+     */
+    crest_url?: string | null;
+};
+
+/**
+ * TeamBrandUpdate
+ *
+ * Los colores del escudo. Solo cambia lo que se manda; null o vacío borra el color
+ * (el equipo vuelve al par por defecto). La imagen va aparte (PUT .../crest).
+ */
+export type TeamBrandUpdate = {
+    /**
+     * Primary Color
+     */
+    primary_color?: string | null;
+    /**
+     * Secondary Color
+     */
+    secondary_color?: string | null;
 };
 
 /**
@@ -4070,6 +4271,15 @@ export type TeamPublic = {
      * Short Name
      */
     short_name: string;
+    /**
+     * Primary Color
+     */
+    primary_color: string | null;
+    /**
+     * Secondary Color
+     */
+    secondary_color: string | null;
+    brand: TeamBrand;
     /**
      * Delegates
      */
@@ -5847,6 +6057,10 @@ export type organizationsReadOrganizationsData = {
          * Limit
          */
         limit?: number;
+        /**
+         * Q
+         */
+        q?: string | null;
     };
     url: '/api/v1/organizations/';
 };
@@ -7560,6 +7774,180 @@ export type tournamentsReadTournamentLeadersResponses = {
 
 export type tournamentsReadTournamentLeadersResponse = tournamentsReadTournamentLeadersResponses[keyof tournamentsReadTournamentLeadersResponses];
 
+export type tournamentsDeleteSponsorData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor';
+};
+
+export type tournamentsDeleteSponsorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsDeleteSponsorError = tournamentsDeleteSponsorErrors[keyof tournamentsDeleteSponsorErrors];
+
+export type tournamentsDeleteSponsorResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type tournamentsDeleteSponsorResponse = tournamentsDeleteSponsorResponses[keyof tournamentsDeleteSponsorResponses];
+
+export type tournamentsReadSponsorData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor';
+};
+
+export type tournamentsReadSponsorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadSponsorError = tournamentsReadSponsorErrors[keyof tournamentsReadSponsorErrors];
+
+export type tournamentsReadSponsorResponses = {
+    /**
+     * Response Tournaments-Read Sponsor
+     *
+     * Successful Response
+     */
+    200: SponsorPublic | null;
+};
+
+export type tournamentsReadSponsorResponse = tournamentsReadSponsorResponses[keyof tournamentsReadSponsorResponses];
+
+export type tournamentsUpdateSponsorData = {
+    body: SponsorUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor';
+};
+
+export type tournamentsUpdateSponsorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsUpdateSponsorError = tournamentsUpdateSponsorErrors[keyof tournamentsUpdateSponsorErrors];
+
+export type tournamentsUpdateSponsorResponses = {
+    /**
+     * Successful Response
+     */
+    200: SponsorPublic;
+};
+
+export type tournamentsUpdateSponsorResponse = tournamentsUpdateSponsorResponses[keyof tournamentsUpdateSponsorResponses];
+
+export type tournamentsDeleteSponsorLogoData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor/logo';
+};
+
+export type tournamentsDeleteSponsorLogoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsDeleteSponsorLogoError = tournamentsDeleteSponsorLogoErrors[keyof tournamentsDeleteSponsorLogoErrors];
+
+export type tournamentsDeleteSponsorLogoResponses = {
+    /**
+     * Response Tournaments-Delete Sponsor Logo
+     *
+     * Successful Response
+     */
+    200: SponsorPublic | null;
+};
+
+export type tournamentsDeleteSponsorLogoResponse = tournamentsDeleteSponsorLogoResponses[keyof tournamentsDeleteSponsorLogoResponses];
+
+export type tournamentsUploadSponsorLogoData = {
+    body: Body_tournaments_upload_sponsor_logo;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor/logo';
+};
+
+export type tournamentsUploadSponsorLogoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsUploadSponsorLogoError = tournamentsUploadSponsorLogoErrors[keyof tournamentsUploadSponsorLogoErrors];
+
+export type tournamentsUploadSponsorLogoResponses = {
+    /**
+     * Successful Response
+     */
+    200: SponsorPublic;
+};
+
+export type tournamentsUploadSponsorLogoResponse = tournamentsUploadSponsorLogoResponses[keyof tournamentsUploadSponsorLogoResponses];
+
 export type teamsReadTeamsData = {
     body?: never;
     path: {
@@ -7726,6 +8114,108 @@ export type teamsUpdateTeamResponses = {
 };
 
 export type teamsUpdateTeamResponse = teamsUpdateTeamResponses[keyof teamsUpdateTeamResponses];
+
+export type teamsUpdateTeamBrandData = {
+    body: TeamBrandUpdate;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/brand';
+};
+
+export type teamsUpdateTeamBrandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsUpdateTeamBrandError = teamsUpdateTeamBrandErrors[keyof teamsUpdateTeamBrandErrors];
+
+export type teamsUpdateTeamBrandResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsUpdateTeamBrandResponse = teamsUpdateTeamBrandResponses[keyof teamsUpdateTeamBrandResponses];
+
+export type teamsDeleteTeamCrestData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/crest';
+};
+
+export type teamsDeleteTeamCrestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsDeleteTeamCrestError = teamsDeleteTeamCrestErrors[keyof teamsDeleteTeamCrestErrors];
+
+export type teamsDeleteTeamCrestResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsDeleteTeamCrestResponse = teamsDeleteTeamCrestResponses[keyof teamsDeleteTeamCrestResponses];
+
+export type teamsUploadTeamCrestData = {
+    body: Body_teams_upload_team_crest;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/crest';
+};
+
+export type teamsUploadTeamCrestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsUploadTeamCrestError = teamsUploadTeamCrestErrors[keyof teamsUploadTeamCrestErrors];
+
+export type teamsUploadTeamCrestResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsUploadTeamCrestResponse = teamsUploadTeamCrestResponses[keyof teamsUploadTeamCrestResponses];
 
 export type teamsAddTeamDelegateData = {
     body: TeamDelegateCreate;

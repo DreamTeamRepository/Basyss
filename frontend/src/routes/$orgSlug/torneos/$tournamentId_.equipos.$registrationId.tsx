@@ -5,6 +5,7 @@ import { PublicService } from "@/client"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import { publicKey } from "@/components/Public/queries"
 import ShotMap from "@/components/Public/ShotMap"
+import TeamCrest from "@/components/Public/TeamCrest"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export const Route = createFileRoute(
@@ -56,13 +57,21 @@ function PublicTeamPage() {
       >
         ← Volver al torneo
       </Link>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{data.name}</h1>
-        {data.points !== null && (
-          <p className="text-muted-foreground">
-            {data.points} puntos en el torneo
-          </p>
-        )}
+      <div className="flex items-center gap-4">
+        <TeamCrest
+          name={data.name}
+          shortName={data.short_name}
+          brand={data.brand}
+          size="lg"
+        />
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{data.name}</h1>
+          {data.points !== null && (
+            <p className="text-muted-foreground">
+              {data.points} puntos en el torneo
+            </p>
+          )}
+        </div>
       </div>
       <section aria-label="Plantel" className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Plantel</h2>

@@ -43,9 +43,12 @@ platform_router = APIRouter(
 
 
 @platform_router.get("/", response_model=OrganizationsPublic)
-def read_organizations(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
-    """Todas las organizaciones (administrador de la plataforma)."""
-    organizations, count = service.list_organizations(session, skip, limit)
+def read_organizations(
+    session: SessionDep, skip: int = 0, limit: int = 100, q: str | None = None
+) -> Any:
+    """Todas las organizaciones (administrador de la plataforma); con `q`, las que lo
+    tienen en el nombre o en el identificador."""
+    organizations, count = service.list_organizations(session, skip, limit, q)
     return OrganizationsPublic(
         data=[service.to_public(session, o) for o in organizations], count=count
     )
@@ -64,7 +67,8 @@ def create_organization(
 def update_organization_platform(
     session: SessionDep, organization_id: uuid.UUID, data: OrganizationPlatformUpdate
 ) -> Any:
-    """Cambia nombre, plan o estado de una organización (administrador de la plataforma)."""
+    """Cambia nombre, plan, estado o la marca de demo de una organización (administrador
+    de la plataforma)."""
     organization = session.get(Organization, organization_id)
     if not organization:
         raise NotFoundError("Organización no encontrada")

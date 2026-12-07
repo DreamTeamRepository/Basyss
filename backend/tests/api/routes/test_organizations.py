@@ -161,6 +161,81 @@ def test_platform_changes_plan(
     assert r.json()["plan"]["features"] == [Feature.PUBLIC_SITE]
 
 
+def test_platform_admin_marks_demo(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    """Organización de demo (E11.1): el administrador de la plataforma la marca al
+    crearla o después, y la desmarca."""
+    r = client.post(
+        f"{API}/organizations/",
+        headers=superuser_token_headers,
+        json={"name": "Liga de ejemplo", "slug": random_slug(), "is_demo": True},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["is_demo"] is True
+
+    organization = create_organization(db)
+    assert organization.is_demo is False
+    path = f"{API}/organizations/{organization.id}"
+    r = client.patch(path, headers=superuser_token_headers, json={"is_demo": True})
+    assert r.status_code == 200
+    assert r.json()["is_demo"] is True
+    # Cambiar otra cosa no la desmarca.
+    r = client.patch(path, headers=superuser_token_headers, json={"name": "Demo"})
+    assert r.json()["is_demo"] is True
+    r = client.patch(path, headers=superuser_token_headers, json={"is_demo": False})
+    assert r.status_code == 200
+    assert r.json()["is_demo"] is False
+
+
+def test_org_admin_cannot_mark_demo(client: TestClient, db: Session) -> None:
+    """Solo el administrador de la plataforma: el de la organización no la marca, ni
+    la suya ni otra."""
+    organization = create_organization(db)
+    other = create_organization(db)
+    admin = create_member(db, client, organization, OrgRole.ORG_ADMIN)
+    for target in (organization, other):
+        r = client.patch(
+            f"{API}/organizations/{target.id}",
+            headers=admin.headers,
+            json={"is_demo": True},
+        )
+        assert r.status_code == 403
+    # Desde su organización, la marca no se toca (el campo se ignora).
+    r = client.patch(
+        f"{API}/orgs/{organization.slug}",
+        headers=admin.headers,
+        json={"name": "Liga", "is_demo": True},
+    )
+    assert r.status_code == 200
+    assert r.json()["is_demo"] is False
+    r = client.get(f"{API}/orgs/{organization.slug}", headers=admin.headers)
+    assert r.json()["is_demo"] is False
+    db.refresh(organization)
+    db.refresh(other)
+    assert not organization.is_demo and not other.is_demo
+
+
+def test_platform_searches_organizations(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    slug = random_slug()
+    organization = create_organization(db, slug=slug)
+    for q in (slug, slug[-8:].upper()):
+        r = client.get(
+            f"{API}/organizations/", headers=superuser_token_headers, params={"q": q}
+        )
+        assert r.status_code == 200
+        assert [o["id"] for o in r.json()["data"]] == [str(organization.id)]
+        assert r.json()["count"] == 1
+    r = client.get(
+        f"{API}/organizations/",
+        headers=superuser_token_headers,
+        params={"q": "no-hay-ninguna-asi"},
+    )
+    assert r.json() == {"data": [], "count": 0}
+
+
 # --- Acceso por organización -------------------------------------------------------
 
 

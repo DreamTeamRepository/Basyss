@@ -50,6 +50,7 @@ from app.models import (
     TournamentStatsPublic,
     get_datetime_utc,
 )
+from app.services.teams import team_brands
 
 COUNTED_STATUS = (GameStatus.FINAL, GameStatus.CLOSED)
 STAT_NAMES = ("games", *COUNTED)
@@ -306,6 +307,16 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
         for index, p in enumerate(data.players)
     ]
     percent = effective_ruleset(tournament.ruleset).leaders_min_games_percent
+    # La sigla y la marca de cada equipo inscripto, para la placa de líderes (E11.8).
+    brands = team_brands(session, tournament.organization_id)
+    sides = {
+        registration_id: (short_name, brands.get(team_id))
+        for registration_id, team_id, short_name in session.exec(
+            select(Registration.id, Registration.team_id, Team.short_name)
+            .join(Team, col(Team.id) == col(Registration.team_id))
+            .where(Registration.tournament_id == tournament.id)
+        ).all()
+    }
     stats = []
     for stat in LEADER_STATS:
         ranking = []
@@ -314,6 +325,7 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
         ):
             assert isinstance(candidate.player, int)
             player = data.players[candidate.player]
+            short_name, brand = sides.get(player.registration_id, (None, None))
             ranking.append(
                 LeaderPublic(
                     position=position,
@@ -323,9 +335,40 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
                     games=player.games,
                     total=candidate.totals[stat],
                     average=average,
+                    registration_id=player.registration_id,
+                    team_short_name=short_name,
+                    team_brand=brand,
                 )
             )
         stats.append(StatLeadersPublic(stat=stat, leaders=ranking))
     return TournamentLeadersPublic(
         tournament_id=tournament.id, min_games_percent=percent, stats=stats
     )
+
+
+def player_game_ids(
+    session: Session, tournament: Tournament, person_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Los partidos terminados del torneo en los que la persona tiene planilla, del
+    primero al último (fase, fecha y hora). De ahí sale la placa de su línea (E11.6)."""
+    rows = session.exec(
+        select(BoxScoreLine.game_id)
+        .join(Game, col(Game.id) == col(BoxScoreLine.game_id))
+        .join(Round, col(Round.id) == col(Game.round_id))
+        .join(Group, col(Group.id) == col(Game.group_id))
+        .join(Stage, col(Stage.id) == col(Group.stage_id))
+        .join(RosterEntry, col(RosterEntry.id) == col(BoxScoreLine.roster_entry_id))
+        .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
+        .where(
+            Stage.tournament_id == tournament.id,
+            OrgPerson.person_id == person_id,
+            col(Game.status).in_(COUNTED_STATUS),
+        )
+        .order_by(
+            col(Stage.order),
+            col(Round.number),
+            col(Game.scheduled_at).asc().nulls_last(),
+            col(Game.game_number),
+        )
+    ).all()
+    return list(dict.fromkeys(rows))

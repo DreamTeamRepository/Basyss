@@ -8,7 +8,7 @@ Devuelve solo datos públicos (ver `app/models/public.py`).
 import uuid
 from datetime import date
 from html import escape
-from typing import Annotated, Any
+from typing import Annotated, Any, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
@@ -17,6 +17,8 @@ from sqlmodel import Session, col, select
 from app.api.deps import ORG_NOT_FOUND, SessionDep
 from app.core.config import settings
 from app.core.db import engine
+from app.core.storage import Storage, get_storage
+from app.domain.demo import without_demo_mix
 from app.domain.game_status import GameStatus
 from app.domain.plays import Side
 from app.domain.roster import RosterRole
@@ -37,6 +39,7 @@ from app.models import (
     Stage,
     StandingsPublic,
     Team,
+    TeamBrand,
     Tournament,
     TournamentGamePublic,
     TournamentLeadersPublic,
@@ -44,6 +47,7 @@ from app.models import (
 )
 from app.models.public import (
     CareerTournament,
+    PublicBye,
     PublicCareer,
     PublicGame,
     PublicGroup,
@@ -64,10 +68,12 @@ from app.services import (
     people,
     player_stats,
     schedule,
+    sponsors,
     stages,
     standings,
 )
 from app.services import plays as plays_service
+from app.services import teams as teams_service
 from app.services import tournaments as tournaments_service
 
 router = APIRouter(prefix="/public/orgs/{org_slug}", tags=["public"])
@@ -109,7 +115,29 @@ def _tournament(t: TournamentPublic, starts_on: date | None = None) -> PublicTou
     )
 
 
-def _game(g: TournamentGamePublic) -> PublicGame:
+class _SideTeam(NamedTuple):
+    brand: TeamBrand
+    short_name: str
+
+
+def _registration_teams(
+    session: Session, organization: Organization, tournament_id: uuid.UUID
+) -> dict[uuid.UUID, _SideTeam]:
+    """El escudo (E11.2) y la sigla (E11.5) de cada inscripción del torneo."""
+    brands = teams_service.team_brands(session, organization.id)
+    return {
+        registration_id: _SideTeam(brands[team_id], short_name)
+        for registration_id, team_id, short_name in session.exec(
+            select(Registration.id, Registration.team_id, Team.short_name)
+            .join(Team, col(Team.id) == Registration.team_id)
+            .where(Registration.tournament_id == tournament_id)
+        ).all()
+    }
+
+
+def _game(g: TournamentGamePublic, teams: dict[uuid.UUID, _SideTeam]) -> PublicGame:
+    home = teams.get(g.home.registration_id) if g.home.registration_id else None
+    away = teams.get(g.away.registration_id) if g.away.registration_id else None
     return PublicGame(
         id=g.id,
         group_id=g.group_id,
@@ -126,6 +154,10 @@ def _game(g: TournamentGamePublic) -> PublicGame:
         periods=g.periods,
         outcome=g.outcome,
         referees=[r.name for r in g.referees],
+        home_brand=home.brand if home else None,
+        away_brand=away.brand if away else None,
+        home_short_name=home.short_name if home else None,
+        away_short_name=away.short_name if away else None,
     )
 
 
@@ -163,6 +195,7 @@ def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     return PublicOrganization(
         name=org.organization.name,
         slug=org.organization.slug,
+        is_demo=org.organization.is_demo,
         tournaments=[
             _tournament(
                 t, seasons[t.season.id].starts_on if t.season.id in seasons else None
@@ -176,7 +209,10 @@ def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
 
 @router.get("/tournaments/{tournament_id}", response_model=PublicTournamentDetail)
 def read_public_tournament(
-    session: SessionDep, org: PublicOrgDep, tournament_id: uuid.UUID
+    session: SessionDep,
+    org: PublicOrgDep,
+    storage: Annotated[Storage, Depends(get_storage)],
+    tournament_id: uuid.UUID,
 ) -> Any:
     """El torneo con sus cuadros y todos sus partidos (fixture y resultados)."""
     tournament = tournaments_service.get_tournament(
@@ -190,6 +226,7 @@ def read_public_tournament(
         .order_by(col(Stage.order), col(Group.order))
     ).all()
     games = schedule.tournament_games(session, org.organization, tournament.id)
+    teams = _registration_teams(session, org.organization, tournament.id)
     return PublicTournamentDetail(
         **_tournament(public).model_dump(),
         organization_name=org.organization.name,
@@ -198,7 +235,14 @@ def read_public_tournament(
             PublicGroup(id=g.id, stage_name=s.name, name=g.name, format=g.format)
             for g, s in groups
         ],
-        games=[_game(g) for g in games],
+        games=[_game(g, teams) for g in games],
+        byes=[
+            PublicBye(group_id=group_id, round_name=round_name, label=label)
+            for group_id, round_name, label in schedule.tournament_byes(
+                session, org.organization, tournament.id
+            )
+        ],
+        sponsor=sponsors.public_sponsor(org.plan, tournament, storage),
     )
 
 
@@ -228,7 +272,7 @@ def read_public_game(
         for g in schedule.tournament_games(session, org.organization, tournament_id)
         if g.id == game_id
     ]
-    return _game(game)
+    return _game(game, _registration_teams(session, org.organization, tournament_id))
 
 
 @router.get(
@@ -256,10 +300,12 @@ def read_public_box_score(
             for line in team.lines
         ],
     )
+    # El MVP es una de estas líneas (el mismo objeto): sale igual.
     for team in (box.home, box.away):
         for line in team.lines if team else []:
             if line.person_id in minors:
                 line.last_name = f"{line.last_name[:1]}."
+                line.is_minor = True
     return box
 
 
@@ -281,11 +327,20 @@ def read_public_leaders(
     minors = _minors(
         session, [leader.person_id for stat in leaders.stats for leader in stat.leaders]
     )
+    # Con el nombre y el apellido de la persona, no partiendo el nombre completo: con un
+    # nombre compuesto ("Juan Pablo Pérez") la inicial sería la del segundo nombre.
+    names = {
+        p.id: _public_name(p.first_name, p.last_name, minor=True)
+        for p in (
+            session.exec(select(Person).where(col(Person.id).in_(minors)))
+            if minors
+            else []
+        )
+    }
     for stat in leaders.stats:
         for leader in stat.leaders:
-            if leader.person_id in minors:
-                first, _, last = leader.name.partition(" ")
-                leader.name = f"{first} {last[:1]}." if last else first
+            if leader.person_id in names:
+                leader.name = names[leader.person_id]
     return leaders
 
 
@@ -341,8 +396,9 @@ def read_public_team(
         )
         .order_by(col(RosterEntry.jersey_number))
     ).all()
+    teams = _registration_teams(session, org.organization, tournament.id)
     games = [
-        _game(g)
+        _game(g, teams)
         for g in schedule.tournament_games(session, org.organization, tournament.id)
         if registration.id in (g.home.registration_id, g.away.registration_id)
     ]
@@ -373,6 +429,8 @@ def read_public_team(
         if stats
         else None,
         player_stats=org.player_stats,
+        short_name=team.short_name,
+        brand=teams[registration.id].brand,
     )
 
 
@@ -414,6 +472,8 @@ def read_public_player(
         efficiency=line.efficiency,
         efficiency_average=line.efficiency_average,
         efficiency_explained=EFFICIENCY_EXPLAINED,
+        is_minor=minor,
+        game_ids=player_stats.player_game_ids(session, tournament, person_id),
     )
 
 
@@ -675,6 +735,9 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
         .join(Team, col(Team.id) == col(Registration.team_id))
         .where(OrgPerson.person_id == person_id, col(Organization.is_active))
     ).all()
+    # Las organizaciones de demo no se mezclan con las reales (E11.1). Va antes del
+    # filtro del plan: quien jugó en una real nunca ve su carrera armada con la demo.
+    rows = without_demo_mix(rows, lambda row: row[2].is_demo)
     # Solo las organizaciones que publican páginas y estadísticas por jugador.
     shown = {
         org.id
@@ -693,6 +756,7 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
     return PublicCareer(
         person_id=person.id,
         name=f"{person.first_name} {person.last_name}",
+        is_demo=all(org.is_demo for _, _, org, _ in lines),
         games=sum(s.games for s, *_ in lines),
         points=sum(points(s) for s, *_ in lines),
         rebounds=sum(s.offensive_rebounds + s.defensive_rebounds for s, *_ in lines),

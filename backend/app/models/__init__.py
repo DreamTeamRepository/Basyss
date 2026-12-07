@@ -195,6 +195,7 @@ from app.models.standings import (
     StandingRow,
     StandingRowPublic,
     StandingsPublic,
+    StandingZonePublic,
 )
 from app.models.teams import (
     Registration,
@@ -203,6 +204,8 @@ from app.models.teams import (
     RegistrationsPublic,
     RegistrationTeam,
     Team,
+    TeamBrand,
+    TeamBrandUpdate,
     TeamCreate,
     TeamDelegate,
     TeamDelegateCreate,
@@ -214,6 +217,8 @@ from app.models.teams import (
     TeamUpdate,
 )
 from app.models.tournaments import (
+    SponsorPublic,
+    SponsorUpdate,
     Tournament,
     TournamentCategory,
     TournamentCreate,
@@ -334,6 +339,8 @@ __all__ = [
     "RosterPublic",
     "SQLModel",
     "Team",
+    "TeamBrand",
+    "TeamBrandUpdate",
     "TeamCreate",
     "TeamDelegate",
     "TeamDelegateCreate",
@@ -346,6 +353,8 @@ __all__ = [
     "TeamUpdate",
     "TeamsPublic",
     "Token",
+    "SponsorPublic",
+    "SponsorUpdate",
     "Tournament",
     "TournamentCategory",
     "TournamentCreate",
@@ -420,6 +429,7 @@ __all__ = [
     "PlaysPublic",
     "StandingRowPublic",
     "StandingsPublic",
+    "StandingZonePublic",
     "GameCorrection",
     "GameCorrectionPublic",
     "GameCorrectionsPublic",

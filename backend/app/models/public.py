@@ -12,6 +12,8 @@ from sqlmodel import SQLModel
 
 from app.domain.game_status import GameStatus
 from app.domain.results import Outcome
+from app.models.teams import TeamBrand
+from app.models.tournaments import SponsorPublic
 
 
 class PublicTournament(SQLModel):
@@ -39,6 +41,8 @@ class PublicLiveGame(SQLModel):
 class PublicOrganization(SQLModel):
     name: str
     slug: str
+    # Organización de demo (E11.1): las páginas muestran "Datos de ejemplo".
+    is_demo: bool = False
     tournaments: list[PublicTournament]
     # Qué secciones se muestran, según el plan.
     player_stats: bool
@@ -61,6 +65,13 @@ class PublicGame(SQLModel):
     periods: list[list[int]] | None
     outcome: Outcome | None
     referees: list[str]
+    # El escudo de cada lado (E11.2); null si el cupo todavía no tiene equipo.
+    home_brand: TeamBrand | None = None
+    away_brand: TeamBrand | None = None
+    # La sigla de cada lado (E11.5), para la placa cuando el nombre no entra; null si el
+    # cupo todavía no tiene equipo.
+    home_short_name: str | None = None
+    away_short_name: str | None = None
 
 
 class PublicGroup(SQLModel):
@@ -70,11 +81,26 @@ class PublicGroup(SQLModel):
     format: str
 
 
+class PublicBye(SQLModel):
+    """La fecha libre (E11.9): el cupo de un cuadro todos contra todos que no juega esa
+    fecha. `label` es el equipo o, si el cupo todavía no tiene, "5° de Fase regular"."""
+
+    group_id: uuid.UUID
+    round_name: str
+    label: str
+
+
 class PublicTournamentDetail(PublicTournament):
     organization_name: str
     player_stats: bool
     groups: list[PublicGroup]
     games: list[PublicGame]
+    # Las fechas libres de los cuadros todos contra todos (E11.9), para el fixture y la
+    # placa de la previa.
+    byes: list[PublicBye] = []
+    # El sponsor (E11.3), solo si el plan de la organización lo incluye y el torneo
+    # tiene uno.
+    sponsor: SponsorPublic | None = None
 
 
 class PublicTeamPlayer(SQLModel):
@@ -91,6 +117,9 @@ class PublicTeam(SQLModel):
     games: list[PublicGame]
     points: int | None
     player_stats: bool
+    # E11.2: la sigla y el escudo, para la cabecera.
+    short_name: str
+    brand: TeamBrand
 
 
 class PublicPlayer(SQLModel):
@@ -107,6 +136,11 @@ class PublicPlayer(SQLModel):
     efficiency: int
     efficiency_average: float
     efficiency_explained: str
+    # Un menor no tiene placa individual (E11.6).
+    is_minor: bool
+    # Los partidos terminados en los que tiene planilla, del primero al último: de ahí
+    # sale la placa de su línea (E11.6).
+    game_ids: list[uuid.UUID]
 
 
 class PublicLineup(SQLModel):
@@ -145,9 +179,12 @@ class CareerTournament(SQLModel):
 
 
 class PublicCareer(SQLModel):
-    """E10.1: la carrera de una persona sumando todas sus organizaciones públicas."""
+    """E10.1: la carrera de una persona sumando todas sus organizaciones públicas. Nunca
+    mezcla organizaciones de demo con reales (E11.1, `app/domain/demo.py`)."""
 
     person_id: uuid.UUID
+    # Si sale de organizaciones de demo (la persona no jugó en ninguna real).
+    is_demo: bool = False
     name: str
     games: int
     points: int

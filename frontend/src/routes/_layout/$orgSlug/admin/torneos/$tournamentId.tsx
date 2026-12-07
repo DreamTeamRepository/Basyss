@@ -100,7 +100,11 @@ function TournamentLayout() {
         </div>
       </div>
 
-      <TournamentTabs orgSlug={orgSlug} tournamentId={tournamentId} />
+      <TournamentTabs
+        orgSlug={orgSlug}
+        tournamentId={tournamentId}
+        canManage={canManage}
+      />
       <Outlet />
     </div>
   )

@@ -29,12 +29,26 @@ pnpm dev                             # frontend en http://localhost:5173
 
 Para los tests del backend: `cd backend && uv run bash scripts/test.sh`.
 
-Datos para probar: `cd backend && uv run python -m app.seed_demo` crea la organización "Asociación de Ligas Comerciales"
-(`/asociacion-ligas-comerciales`) con la Liga Empresarial DEMO: los 7 equipos, sus planteles, la Fase regular con los
-cruces reales (fechas 1 a 6 ya jugadas y la 7 en la semana en curso) y la Fase final programada. Entran
-`admin@example.com` (administrador) y, con la contraseña `basquet2026`, `delegado.mkt@`, `delegado.tyg@`, `arbitro@` y
-`planillero@example.com`. Si ya existe no la toca; `--reset` la borra y la vuelve a crear. Necesita
-`FASTAPI_ENV=development` (está en el `.env`): no corre en producción. Detalle en `backend/app/seed_demo.py`.
+Datos para probar: `cd backend && uv run python -m app.seed_demo` crea tres organizaciones de demo de la zona de Villa
+María, todas marcadas como organización de demo (las páginas públicas muestran "Datos de ejemplo"):
+
+- "Asociación de Ligas Comerciales" (`/asociacion-ligas-comerciales`) con la Liga Empresarial DEMO: los 7 equipos, sus
+  planteles, la Fase regular con los cruces reales (fechas 1 a 6 ya jugadas y la 7 en la semana en curso) y la Fase
+  final programada.
+- "Maxi Básquet Villa María" (`/maxi-basquet-villa-maria`) con el Maxi +35: 8 equipos, todos contra todos, 4 fechas
+  jugadas (sábados) y 3 programadas.
+- "Liga de Verano Villa María" (`/liga-de-verano-villa-maria`) con el Torneo de Verano 5×5: 6 equipos, 3 fechas jugadas
+  (viernes) y 2 programadas.
+
+Todos los equipos tienen colores y escudo, cada torneo tiene sponsor con logo, todos los partidos jugados tienen planilla
+y en el Maxi y el Verano hay dos partidos cargados jugada a jugada. Una de cada cinco personas del Maxi y del Verano es
+la misma persona que juega en otra de las organizaciones (22 en total, cuatro en las tres): su perfil de carrera
+(`/api/v1/public/people/{id}/career`) suma varias organizaciones. Los nombres, documentos, escudos y sponsors son
+inventados (`backend/app/demo/`). Entran `admin@example.com` (administrador de las tres) y, con la contraseña
+`basquet2026`, `delegado.mkt@`, `delegado.tyg@`, `arbitro@` y `planillero@example.com` (en la Liga Empresarial). Crea
+las que no existen; `--reset` borra las tres y las vuelve a crear (tarda unos minutos). Necesita
+`FASTAPI_ENV=development` (está en el `.env`) salvo con `--produccion` (ver `deployment.md`). Detalle en
+`backend/app/seed_demo.py`.
 
 Si algo no cierra en una tabla de posiciones o en las estadísticas: `uv run python -m app.rebuild_standings` las
 reconstruye desde cero.

@@ -10,7 +10,7 @@ from sqlmodel import Session
 
 from app.models import Group, StandingRow
 from app.services import standings as service
-from tests.utils.liga import Liga, regular_season
+from tests.utils.liga import Liga, positions, regular_season
 
 
 class Tabla:
@@ -214,3 +214,63 @@ def test_tiebreak_criterion_is_shown(t: Tabla) -> None:
     assert winner["criterion"] == "head_to_head_points"
     assert winner["criterion_name"] == "Puntos entre los empatados"
     t.stored_equals_rebuilt()
+
+
+def test_zones_say_where_each_position_goes(t: Tabla) -> None:
+    """Las zonas de la tabla (E11.7): los puestos que toman los cuadros siguientes, con
+    el nombre del cuadro, o el de su fase si es el único de la fase."""
+    assert t.standings()["zones"] == []
+    final = t.liga.stage("Fase final")
+    plata = t.liga.group(
+        final,
+        name="Copa de Plata",
+        format="round_robin",
+        slots=positions(t.group, 3, 4),
+    )
+    oro = t.liga.group(
+        final, name="Copa de Oro", format="knockout", slots=positions(t.group, 1, 2)
+    )
+    repechaje = t.liga.group(
+        t.liga.stage("Reclasificación"),
+        name="Cuadro",
+        format="round_robin",
+        slots=positions(t.group, 5, 7),
+    )
+    assert t.standings()["zones"] == [
+        {"group_id": oro["id"], "name": "Copa de Oro", "positions": [1, 2]},
+        {"group_id": plata["id"], "name": "Copa de Plata", "positions": [3, 4]},
+        {
+            "group_id": repechaje["id"],
+            "name": "Reclasificación",
+            "positions": [5, 6, 7],
+        },
+    ]
+
+
+def test_last_round_only_when_complete(t: Tabla) -> None:
+    """ "Después de la Fecha N" (E11.7): la última fecha con resultados, si terminó."""
+    assert t.standings()["last_round"] is None
+    first, second = t.fixture["rounds"][0], t.fixture["rounds"][1]
+    for game in first["games"]:
+        t.result(game, {"home_score": 70, "away_score": 61})
+    assert t.standings()["last_round"] == first["name"]
+    # Con la fecha siguiente a medias, la tabla no es "después de" ninguna.
+    t.result(second["games"][0], {"home_score": 70, "away_score": 61})
+    if len(second["games"]) > 1:
+        assert t.standings()["last_round"] is None
+    for game in second["games"][1:]:
+        t.result(game, {"home_score": 70, "away_score": 61})
+    assert t.standings()["last_round"] == second["name"]
+
+
+def test_last_round_waits_for_earlier_rounds(t: Tabla) -> None:
+    """Si una fecha terminó pero una anterior tiene un partido sin resultado, la tabla no
+    es "después de" ninguna (E11.7)."""
+    first, second = t.fixture["rounds"][0], t.fixture["rounds"][1]
+    for game in first["games"][1:]:
+        t.result(game, {"home_score": 70, "away_score": 61})
+    for game in second["games"]:
+        t.result(game, {"home_score": 70, "away_score": 61})
+    assert t.standings()["last_round"] is None
+    t.result(first["games"][0], {"home_score": 70, "away_score": 61})
+    assert t.standings()["last_round"] == second["name"]

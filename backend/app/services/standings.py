@@ -10,8 +10,9 @@ Reglas que sostiene este módulo (el cálculo está en `app/domain/standings.py`
 """
 
 import uuid
+from collections import defaultdict
 
-from sqlmodel import Session, col, delete, select
+from sqlmodel import Session, col, delete, func, select
 
 from app.domain.results import Outcome, Side, stored_result
 from app.domain.ruleset import effective_ruleset
@@ -29,14 +30,16 @@ from app.models import (
     Group,
     GroupFormat,
     GroupSlot,
+    Round,
     Stage,
     StandingRow,
     StandingRowPublic,
     StandingsPublic,
+    StandingZonePublic,
     Tournament,
     get_datetime_utc,
 )
-from app.services.stages import load_format
+from app.services.stages import TournamentFormat, load_format
 
 COUNTED = (GameStatus.FINAL, GameStatus.CLOSED)
 
@@ -125,6 +128,52 @@ def rebuild_all(session: Session) -> int:
     return len(groups)
 
 
+def zones(fmt: TournamentFormat, group: Group) -> list[StandingZonePublic]:
+    """A qué cuadro va cada puesto: los cupos de otros cuadros que toman posiciones de
+    este, agrupados por cuadro de destino y ordenados por el primer puesto."""
+    positions: dict[uuid.UUID, list[int]] = defaultdict(list)
+    for target in fmt.groups:
+        for slot in fmt.slots[target.id]:
+            if slot.source_group_id == group.id:
+                assert slot.source_position is not None
+                positions[target.id].append(slot.source_position)
+    return sorted(
+        (
+            StandingZonePublic(
+                group_id=target_id,
+                name=fmt.source_name(fmt.group_by_id[target_id]),
+                positions=sorted(found),
+            )
+            for target_id, found in positions.items()
+        ),
+        key=lambda zone: zone.positions[0],
+    )
+
+
+def last_round(session: Session, group: Group) -> str | None:
+    """La última fecha con resultados, si terminaron todos sus partidos y los de las
+    fechas anteriores: con una fecha a medias, la tabla no es "después de" ninguna."""
+    rounds = session.exec(
+        select(
+            Round.name,
+            func.count(),
+            func.count().filter(col(Game.status).in_(COUNTED)),
+        )
+        .join(Game, col(Game.round_id) == col(Round.id))
+        .where(Round.group_id == group.id)
+        .group_by(col(Round.id), col(Round.name), col(Round.number))
+        .order_by(col(Round.number))
+    ).all()
+    last = None
+    for index, (name, total, done) in enumerate(rounds):
+        if done < total:
+            # Una fecha sin terminar: si ella o alguna posterior tiene resultados, la
+            # tabla está a mitad de camino.
+            return None if any(d for _, _, d in rounds[index:]) else last
+        last = name
+    return last
+
+
 def read_standings(session: Session, group: Group) -> StandingsPublic:
     if group.format != GroupFormat.ROUND_ROBIN:
         raise ConflictError(
@@ -160,4 +209,6 @@ def read_standings(session: Session, group: Group) -> StandingsPublic:
             )
             for row in rows
         ],
+        zones=zones(fmt, group),
+        last_round=last_round(session, group),
     )

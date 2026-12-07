@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { OrganizationPublic } from "@/client"
 import type { DataTableFeatures } from "@/components/Common/DataTable"
 import { Badge } from "@/components/ui/badge"
+import DemoToggle from "./DemoToggle"
 import PlanSelect from "./PlanSelect"
 import ToggleOrganization from "./ToggleOrganization"
 
@@ -41,6 +42,11 @@ export const columns: ColumnDef<DataTableFeatures, OrganizationPublic>[] = [
         {row.original.is_active ? "Activa" : "Inactiva"}
       </Badge>
     ),
+  },
+  {
+    id: "is_demo",
+    header: "Demo",
+    cell: ({ row }) => <DemoToggle organization={row.original} />,
   },
   {
     id: "actions",

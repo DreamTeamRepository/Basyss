@@ -1,45 +1,66 @@
-"""Semilla de desarrollo: la Asociación de Ligas Comerciales con la Liga Empresarial DEMO.
+"""Semilla de demo: tres organizaciones de demo de la zona de Villa María (E11.4).
 
-Arma, con los mismos endpoints que usa la pantalla (en el proceso, sin servidor), una
-organización lista para probar la app con los datos reales del Clausura 2026 Masters de
-la Liga Empresarial que se juega en la Sociedad Sportiva Devoto:
+Arma, con los mismos endpoints que usa la pantalla (en el proceso, sin servidor):
 
-- Los 7 equipos inscriptos. Los planteles son de ejemplo ("MKT 01" a "MKT 12"), salvo el
-  de Tiro y Gimnasia, que es el real (15 jugadores, su DT en el cuerpo técnico y su
-  delegado).
-- Fase regular todos contra todos con los cruces reales de las 7 fechas. Las fechas 1 a 6
-  quedan en las semanas anteriores a hoy (martes y jueves) y la 7, con el cronograma real
-  (martes 21:45, jueves 22:00 y 23:00), en la semana en curso.
-- Fase final: Copa de Oro (1° a 4°: semis, final y tercer puesto, a un partido) y Copa de
-  Plata (5° a 7°, triangular), programadas en las dos semanas siguientes.
-- Árbitros y planillera en todos los partidos.
+1. La Asociación de Ligas Comerciales (`asociacion-ligas-comerciales`) con la Liga
+   Empresarial DEMO, con los datos reales del Clausura 2026 Masters de la Liga
+   Empresarial que se juega en la Sociedad Sportiva Devoto:
 
-Los resultados reales de las fechas 1 a 6 (`RESULTS`) se cargan y quedan cerrados, así la
-tabla de posiciones arranca como en la liga. Cada uno lleva la alineación y la planilla de
-los dos equipos, al azar pero con los puntos del resultado (E6.7), así hay estadísticas,
-valoración, MVP y líderes para mirar. La fecha 7 y la fase final quedan abiertas para
-probar la carga de resultados, la tabla y las copas que se completan solas.
+   - Los 7 equipos inscriptos. Los planteles son de ejemplo (12 jugadores con nombres
+     inventados), salvo el de Tiro y Gimnasia, que es el real (15 jugadores, su DT en el
+     cuerpo técnico y su delegado).
+   - Fase regular todos contra todos con los cruces reales de las 7 fechas. Las fechas 1
+     a 6 quedan en las semanas anteriores a hoy (martes y jueves) y la 7, con el
+     cronograma real (martes 21:45, jueves 22:00 y 23:00), en la semana en curso.
+   - Fase final: Copa de Oro (1° a 4°: semis, final y tercer puesto, a un partido) y
+     Copa de Plata (5° a 7°, triangular), programadas en las dos semanas siguientes.
+   - Árbitros y planillera en todos los partidos.
+
+   Los resultados reales de las fechas 1 a 6 (`RESULTS`) se cargan y quedan cerrados,
+   así la tabla de posiciones arranca como en la liga. Cada uno lleva la alineación y la
+   planilla de los dos equipos, al azar pero con los puntos del resultado (E6.7). La
+   fecha 7 y la fase final quedan abiertas para probar la carga de resultados.
+
+2. Maxi Básquet Villa María (`maxi-basquet-villa-maria`) con el torneo Maxi +35: 8
+   equipos de 10 jugadores, todos contra todos, con 4 fechas jugadas y 3 programadas
+   (sábados).
+3. Liga de Verano Villa María (`liga-de-verano-villa-maria`) con el Torneo de Verano 5×5:
+   6 equipos de 8 jugadores, todos contra todos, con 3 fechas jugadas y 2 programadas
+   (viernes). Es 5×5 y no 3×3: la alineación y la jugada de titulares piden cinco
+   titulares y los tiros son de 2 o de 3 (FIBA 5×5).
+
+En las tres, todos los equipos tienen colores y escudo (un PNG simple, `app/demo/images.py`)
+y cada torneo su sponsor con logo; todos los partidos jugados tienen planilla y, en los
+dos torneos nuevos, dos partidos se cargaron jugada a jugada (`app/demo/plays.py`), con
+mapa de tiros, minutos y +/-. Una de cada cinco personas del Maxi y del Verano es la misma
+persona (mismo documento, ADR 0006) que juega en otra organización de la demo, así su
+perfil de carrera suma más de una organización (`app/demo/leagues.py`). Todas son
+mayores; los nombres, documentos, equipos, escudos y sponsors son inventados.
 
 Usuarios (contraseña `basquet2026`, salvo el administrador de la plataforma):
 
-- `FIRST_SUPERUSER` (admin@example.com): administrador de la organización.
+- `FIRST_SUPERUSER` (admin@example.com): administrador de las tres organizaciones.
 - `delegado.mkt@example.com`: Marcos Delegado, delegado de MKT.
 - `delegado.tyg@example.com`: Guido Mainardi, delegado de TyG y su jugador 12.
 - `arbitro@example.com`: Juan Silbato, árbitro.
 - `planillero@example.com`: Ana Planillera, planillera.
 
-En producción, como una organización aparte de la liga real, con alias propios y sin
-los usuarios que no hacen falta (la contraseña sale de `SEED_PASSWORD`):
+Las tres quedan marcadas como organización de demo (E11.1): sus páginas públicas
+muestran "Datos de ejemplo" y sus partidos no cuentan para la carrera de nadie fuera de
+la demo (entre ellas sí, `app/domain/demo.py`).
+
+En producción, aparte de la liga real, con alias propios y sin los usuarios que no
+hacen falta (la contraseña sale de `SEED_PASSWORD`):
 
     SEED_PASSWORD=... python -m app.seed_demo --produccion \
         --usuario delegado.mkt=nombre+delegado@gmail.com --sin delegado.tyg --sin arbitro
 
 Uso (desde `backend/`, con la base de desarrollo):
 
-    uv run python -m app.seed_demo            # la crea si no existe
-    uv run python -m app.seed_demo --reset    # la borra y la vuelve a crear
+    uv run python -m app.seed_demo            # crea las que no existen
+    uv run python -m app.seed_demo --reset    # borra las tres y las vuelve a crear
 
-Solo corre con `FASTAPI_ENV=development` (nunca en producción).
+Solo corre con `FASTAPI_ENV=development`, salvo con `--produccion`.
 """
 
 import argparse
@@ -51,21 +72,39 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, delete, select
 
 from app.core.config import settings
 from app.core.db import engine
 from app.core.security import create_access_token, get_password_hash
+from app.core.storage import get_storage
+from app.demo import images
+from app.demo.leagues import (
+    EMPRESARIAL_COLORS,
+    EMPRESARIAL_SPONSOR,
+    EXAMPLE_PLAYERS,
+    LEAGUES,
+    DemoLeague,
+    Identity,
+    Sponsor,
+    example_player,
+)
+from app.demo.plays import simulate_game
 from app.domain.scheduling import local_day
 from app.models import (
     Game,
+    Group,
     GroupSlot,
     Membership,
     Organization,
     OrgPerson,
     OrgRole,
     Person,
+    Plan,
+    Play,
     Round,
+    Stage,
+    Team,
     Tournament,
     User,
     get_datetime_utc,
@@ -76,6 +115,9 @@ logger = logging.getLogger(__name__)
 SLUG = "asociacion-ligas-comerciales"
 ORGANIZATION = "Asociación de Ligas Comerciales"
 TOURNAMENT = "Liga Empresarial DEMO"
+# Las tres organizaciones de demo, en el orden en que se crean (las personas
+# compartidas nacen en la primera).
+SLUGS = (SLUG, *(league.slug for league in LEAGUES))
 PASSWORD = "basquet2026"
 # Los usuarios de la demo: clave → (email, nombre). En producción se cambian los emails
 # por alias propios (`--usuario clave=email`) y se omiten los que no hacen falta
@@ -93,7 +135,7 @@ VENUE = {
     "province": "Córdoba",
 }
 
-# (nombre, sigla). La sigla da el nombre de los jugadores de ejemplo: "MKT 01".
+# (nombre, sigla).
 TEAMS = [
     ("Maxikiosco Tato", "MKT"),
     ("Tiro y Gimnasia", "TyG"),
@@ -103,7 +145,6 @@ TEAMS = [
     ("Balcap", "BAL"),
     ("RN19", "RN19"),
 ]
-EXAMPLE_PLAYERS = 12
 
 # El plantel real de Tiro y Gimnasia: (número, nombre, apellido).
 TYG_PLAYERS = [
@@ -254,11 +295,16 @@ class Api:
         token = create_access_token(user.id, timedelta(hours=1))
         self.headers = {"Authorization": f"Bearer {token}"}
 
-    def __call__(self, method: str, path: str, body: Any = None) -> Any:
+    def __call__(
+        self, method: str, path: str, body: Any = None, *, image: bytes | None = None
+    ) -> Any:
+        """`image`: un PNG que se sube como archivo (escudo o logo)."""
         url = path if path.startswith("/") else f"/orgs/{self.slug}/{path}"
         kwargs: dict[str, Any] = {"headers": self.headers}
         if body is not None:
             kwargs["json"] = body
+        if image is not None:
+            kwargs["files"] = {"file": ("imagen.png", image, "image/png")}
         r = getattr(self.client, method)(f"{settings.API_V1_STR}{url}", **kwargs)
         if r.status_code >= 400:
             raise RuntimeError(f"{method.upper()} {url} -> {r.status_code}: {r.text}")
@@ -266,15 +312,47 @@ class Api:
 
 
 def remove(session: Session) -> bool:
-    """Borra la organización de la demo y las personas que cargó (si no están en otra)."""
+    """Borra las organizaciones de la demo y las personas que cargaron (si no están en
+    otra organización). Devuelve si había alguna."""
+    removed = [_remove_organization(session, slug) for slug in reversed(SLUGS)]
+    return any(removed)
+
+
+def _remove_organization(session: Session, slug: str) -> bool:
     organization = session.exec(
-        select(Organization).where(Organization.slug == SLUG)
+        select(Organization).where(Organization.slug == slug)
     ).first()
     if not organization:
         return False
     person_ids = session.exec(
         select(OrgPerson.person_id).where(OrgPerson.organization_id == organization.id)
     ).all()
+    # Los escudos y los logos de los sponsors, que no quedan en la base: se borran del
+    # almacenamiento (en producción, de Spaces) para no dejarlos huérfanos.
+    storage = get_storage()
+    for key in [
+        *session.exec(
+            select(Team.crest_key).where(Team.organization_id == organization.id)
+        ),
+        *session.exec(
+            select(Tournament.sponsor_logo_key).where(
+                Tournament.organization_id == organization.id
+            )
+        ),
+    ]:
+        if key:
+            storage.delete(key)
+    # Las jugadas frenan el borrado de los planteles: van primero (es borrar la demo
+    # entera, no corregir un partido; las jugadas de una organización real nunca se
+    # borran, ADR 0009).
+    games = (
+        select(Game.id)
+        .join(Group, col(Group.id) == col(Game.group_id))
+        .join(Stage, col(Stage.id) == col(Group.stage_id))
+        .join(Tournament, col(Tournament.id) == col(Stage.tournament_id))
+        .where(Tournament.organization_id == organization.id)
+    )
+    session.exec(delete(Play).where(col(Play.game_id).in_(games)))
     # Los planteles frenan el borrado de las personas de la organización: primero los
     # torneos (y con ellos, inscripciones, planteles, cuadros y partidos).
     for tournament in session.exec(
@@ -346,6 +424,71 @@ def at(day: date, hour: str) -> str:
     return f"{day.isoformat()}T{hour}:00"
 
 
+def create_organization(
+    session: Session, client: Any, slug: str, name: str, *, demo: bool
+) -> tuple[Organization, Api]:
+    """Crea la organización con el administrador de la plataforma como administrador, y
+    devuelve la API con su sesión."""
+    superuser = session.exec(
+        select(User).where(User.email == settings.FIRST_SUPERUSER)
+    ).one()
+    if not superuser.full_name:
+        superuser.full_name = "Administración"
+        session.add(superuser)
+        session.commit()
+    api = Api(client, superuser, slug)
+    # La demo queda marcada como organización de demo (E11.1); la liga piloto, no.
+    api("post", "/organizations/", {"name": name, "slug": slug, "is_demo": demo})
+    organization = session.exec(
+        select(Organization).where(Organization.slug == slug)
+    ).one()
+    add_member(session, organization.id, superuser, OrgRole.ORG_ADMIN)
+    return organization, api
+
+
+def brand_team(api: Api, team: dict[str, Any], primary: str, secondary: str) -> None:
+    """Los colores y el escudo del equipo (E11.2), con un escudo inventado."""
+    api(
+        "patch",
+        f"teams/{team['id']}/brand",
+        {"primary_color": primary, "secondary_color": secondary},
+    )
+    api(
+        "put",
+        f"teams/{team['id']}/crest",
+        image=images.crest(team["short_name"], primary, secondary),
+    )
+
+
+def add_sponsor(
+    session: Session, organization: Organization, api: Api, t: str, sponsor: Sponsor
+) -> None:
+    """El sponsor del torneo con su logo (E11.3), si el plan lo incluye."""
+    plan = session.get(Plan, organization.plan_id)
+    if not plan or "sponsor" not in plan.features:
+        logger.warning(
+            "El plan de %s no incluye el sponsor: el torneo queda sin sponsor",
+            organization.slug,
+        )
+        return
+    api("put", f"{t}/sponsor", {"name": sponsor.name})
+    api(
+        "put",
+        f"{t}/sponsor/logo",
+        image=images.logo(sponsor.logo_text, sponsor.color),
+    )
+
+
+def identity_body(person: Identity) -> dict[str, Any]:
+    return {
+        "first_name": person.first_name,
+        "last_name": person.last_name,
+        "birth_date": person.birth_date,
+        "document_type": "dni",
+        "document_number": person.document_number,
+    }
+
+
 def seed(
     session: Session,
     client: Any,
@@ -359,23 +502,11 @@ def seed(
     password: str = PASSWORD,
 ) -> Organization:
     """Arma la organización. `users` elige los usuarios de la demo (por defecto,
-    `DEMO_USERS`) y `password` su contraseña. Con `demo=False` (la liga piloto en producción, E5.7) carga
+    `DEMO_USERS`) y `password` su contraseña. Con `demo=True` queda marcada como
+    organización de demo (E11.1). Con `demo=False` (la liga piloto en producción, E5.7) carga
     solo lo real: equipos, sede, cruces, días, resultados y la fase final; sin usuarios,
-    planteles, árbitros ni planillas inventados."""
-    superuser = session.exec(
-        select(User).where(User.email == settings.FIRST_SUPERUSER)
-    ).one()
-    if not superuser.full_name:
-        superuser.full_name = "Administración"
-        session.add(superuser)
-        session.commit()
-    platform = Api(client, superuser, slug)
-    platform("post", "/organizations/", {"name": name, "slug": slug})
-    organization = session.exec(
-        select(Organization).where(Organization.slug == slug)
-    ).one()
-    add_member(session, organization.id, superuser, OrgRole.ORG_ADMIN)
-    api = platform
+    planteles, árbitros, planillas, colores, escudos ni sponsor inventados."""
+    organization, api = create_organization(session, client, slug, name, demo=demo)
 
     # --- Calendario --------------------------------------------------------------------
     tuesday_7 = fecha_7_tuesday(today)
@@ -424,12 +555,17 @@ def seed(
         },
     )
     t = f"tournaments/{tournament['id']}"
+    if demo:
+        add_sponsor(session, organization, api, t, EMPRESARIAL_SPONSOR)
 
     # --- Equipos, delegados e inscripción ----------------------------------------------
     teams = {
         short: api("post", "teams", {"name": name, "short_name": short})
         for name, short in TEAMS
     }
+    if demo:
+        for short, team in teams.items():
+            brand_team(api, team, *EMPRESARIAL_COLORS[short])
     registrations = api(
         "post",
         f"{t}/registrations",
@@ -450,24 +586,23 @@ def seed(
 
         # --- Planteles ---------------------------------------------------------------------
         for t_index, (_, short) in enumerate(TEAMS, start=1):
+            players: list[tuple[int, str | None, str | None]]
             if short == "TyG":
                 players = [(n, first, last) for n, first, last in TYG_PLAYERS]
             else:
-                players = [
-                    (n, short, f"{n:02d}") for n in range(1, EXAMPLE_PLAYERS + 1)
-                ]
+                players = [(n, None, None) for n in range(1, EXAMPLE_PLAYERS + 1)]
             for p_index, (number, first, last) in enumerate(players, start=1):
+                # Inventados: nombres (salvo los de Tiro y Gimnasia), edad de Masters
+                # (35 a 50) y documentos ficticios. Algunos juegan también en las otras
+                # organizaciones de la demo (`app/demo/leagues.py`).
+                person = example_player(t_index, p_index)
                 entry = api(
                     "post",
                     f"{t}/registrations/{registration[short]['id']}/roster/new-player",
                     {
-                        "first_name": first,
-                        "last_name": last,
-                        # Inventados: edad de Masters (35 a 50) y documentos ficticios.
-                        "birth_date": f"{1976 + (t_index * 3 + p_index) % 15}-"
-                        f"{p_index % 12 + 1:02d}-{(t_index + p_index) % 27 + 1:02d}",
-                        "document_type": "dni",
-                        "document_number": str(90_000_000 + t_index * 100 + p_index),
+                        **identity_body(person),
+                        "first_name": first or person.first_name,
+                        "last_name": last or person.last_name,
                         "jersey_number": number,
                         "joined_on": joined_on.isoformat(),
                     },
@@ -674,10 +809,214 @@ def seed(
     return organization
 
 
+def last_weekday(today: date, weekday: int) -> date:
+    """El último `weekday` (0 es lunes) anterior a hoy: ahí va la última fecha jugada."""
+    return today - timedelta(days=(today.weekday() - weekday - 1) % 7 + 1)
+
+
+def seed_league(
+    session: Session, client: Any, today: date, league: DemoLeague
+) -> Organization:
+    """Arma una organización de demo con su torneo todos contra todos (E11.4): las fechas
+    jugadas con planilla (algunos partidos jugada a jugada) y el resto programadas."""
+    organization, api = create_organization(
+        session, client, league.slug, league.name, demo=True
+    )
+    rounds_count = len(league.teams) - 1
+    last_played = last_weekday(today, league.weekday)
+    days = [
+        last_played + timedelta(weeks=i - league.played_rounds + 1)
+        for i in range(rounds_count)
+    ]
+    joined_on = days[0] - timedelta(weeks=2)
+
+    season = api(
+        "post",
+        "seasons",
+        {
+            "name": league.season,
+            "starts_on": joined_on.isoformat(),
+            "ends_on": (days[-1] + timedelta(weeks=1)).isoformat(),
+        },
+    )
+    category = api(
+        "post",
+        "categories",
+        {"name": league.category, "gender": "male", "min_age": league.min_age},
+    )
+    venue = api(
+        "post",
+        "venues",
+        {
+            "name": league.venue.name,
+            "address": league.venue.address,
+            "city": league.venue.city,
+            "province": league.venue.province,
+        },
+    )
+    tournament = api(
+        "post",
+        "tournaments",
+        {
+            "name": league.tournament,
+            "season_id": season["id"],
+            "category_id": category["id"],
+            # Un partido por hora en la misma cancha.
+            "ruleset": {
+                "period_minutes": league.period_minutes,
+                "schedule_margin_minutes": 25,
+            },
+        },
+    )
+    t = f"tournaments/{tournament['id']}"
+    add_sponsor(session, organization, api, t, league.sponsor)
+
+    # --- Equipos con colores y escudo, inscripción y planteles -------------------------
+    teams = [
+        api("post", "teams", {"name": team.name, "short_name": team.short_name})
+        for team in league.teams
+    ]
+    for team, data in zip(teams, league.teams, strict=True):
+        brand_team(api, team, data.primary_color, data.secondary_color)
+    registrations = api(
+        "post", f"{t}/registrations", {"team_ids": [team["id"] for team in teams]}
+    )["data"]
+    by_team = {r["team"]["id"]: r["id"] for r in registrations}
+    roster: dict[str, list[str]] = {}
+    shared = iter(league.shared)
+    for index, (team, count) in enumerate(
+        zip(teams, league.shared_per_team, strict=True)
+    ):
+        people = [next(shared) for _ in range(count)] + [
+            league.own_player(index, n)
+            for n in range(1, league.players_per_team - count + 1)
+        ]
+        numbers = random.Random(f"{league.slug}-{team['short_name']}").sample(
+            range(1, 100), len(people)
+        )
+        reg = by_team[team["id"]]
+        roster[reg] = [
+            api(
+                "post",
+                f"{t}/registrations/{reg}/roster/new-player",
+                {
+                    **identity_body(person),
+                    "jersey_number": number,
+                    "joined_on": joined_on.isoformat(),
+                },
+            )["id"]
+            for person, number in zip(people, numbers, strict=True)
+        ]
+
+    # --- Fixture todos contra todos, una fecha por semana -----------------------------
+    stage = api("post", f"{t}/stages", {"name": "Fase regular"})
+    group = api(
+        "post",
+        f"{t}/stages/{stage['id']}/groups",
+        {
+            "name": "Fase regular",
+            "format": "round_robin",
+            "slots": {"registration_ids": [r["id"] for r in registrations]},
+        },
+    )
+    rounds = api("post", f"{t}/groups/{group['id']}/fixture/round-robin")["rounds"]
+    for round_, day in zip(rounds, days, strict=True):
+        api(
+            "post",
+            f"{t}/groups/{group['id']}/rounds/{round_['id']}/schedule",
+            {
+                "day": day.isoformat(),
+                "start_time": league.start_time,
+                "interval_minutes": 60,
+                "venue_id": venue["id"],
+            },
+        )
+
+    # --- Las fechas jugadas: planilla en todas, algunas jugada a jugada ----------------
+    for r_index, round_ in enumerate(rounds[: league.played_rounds]):
+        for g_index, game in enumerate(round_["games"]):
+            g = f"{t}/games/{game['id']}"
+            home = game["home"]["registration_id"]
+            away = game["away"]["registration_id"]
+            rng = random.Random(f"{league.slug}-{r_index}-{g_index}")
+            lineups = {}
+            for reg in (home, away):
+                lineup = rng.sample(roster[reg], min(MAX_LINEUP, len(roster[reg])))
+                lineups[reg] = lineup
+                api(
+                    "put",
+                    f"{g}/lineups/{reg}",
+                    {
+                        "players": [
+                            {"roster_entry_id": e, "starter": i < 5, "captain": i == 0}
+                            for i, e in enumerate(lineup)
+                        ]
+                    },
+                )
+            if (r_index, g_index) in league.play_by_play:
+                api("post", f"{g}/status", {"status": "live"})
+                plays = simulate_game(
+                    rng,
+                    lineups[home],
+                    lineups[away],
+                    period_minutes=league.period_minutes,
+                )
+                for start in range(0, len(plays), 200):
+                    results = api(
+                        "post",
+                        f"{g}/plays/batch",
+                        {"plays": plays[start : start + 200]},
+                    )["results"]
+                    rejected = [r for r in results if r["status"] != "created"]
+                    if rejected:
+                        raise RuntimeError(f"Jugadas rechazadas: {rejected[:3]}")
+                api("post", f"{g}/status", {"status": "final"})
+            else:
+                home_points = rng.randint(38, 74)
+                away_points = rng.randint(38, 74)
+                if home_points == away_points:
+                    home_points += rng.randint(1, 3)
+                api(
+                    "put",
+                    f"{g}/result",
+                    {"home_score": home_points, "away_score": away_points},
+                )
+                for reg, points in ((home, home_points), (away, away_points)):
+                    api(
+                        "put",
+                        f"{g}/box-score/{reg}",
+                        {"lines": box_score_lines(rng, lineups[reg], points)},
+                    )
+            api("post", f"{g}/status", {"status": "closed"})
+    return organization
+
+
+def seed_all(
+    session: Session,
+    client: Any,
+    today: date,
+    *,
+    users: dict[str, tuple[str, str]] | None = None,
+    password: str = PASSWORD,
+    only: set[str] | None = None,
+) -> list[Organization]:
+    """Arma las tres organizaciones de demo (o solo las de `only`), en orden: las
+    personas compartidas nacen en la Liga Empresarial."""
+    created = []
+    if only is None or SLUG in only:
+        created.append(seed(session, client, today, users=users, password=password))
+    for league in LEAGUES:
+        if only is None or league.slug in only:
+            created.append(seed_league(session, client, today, league))
+    return created
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
-        "--reset", action="store_true", help="Borra la organización y la vuelve a crear"
+        "--reset",
+        action="store_true",
+        help="Borra las organizaciones de demo y las vuelve a crear",
     )
     parser.add_argument(
         "--produccion",
@@ -714,25 +1053,31 @@ def main(argv: list[str] | None = None) -> None:
     from app.main import app
 
     with Session(engine) as session:
-        exists = session.exec(
-            select(Organization).where(Organization.slug == SLUG)
-        ).first()
-        if exists and not args.reset:
-            logger.info(
-                "Ya existe %s (/%s). Para recrearla: --reset", ORGANIZATION, SLUG
-            )
-            return
         if args.reset:
             remove(session)
+        existing = set(
+            session.exec(
+                select(Organization.slug).where(col(Organization.slug).in_(SLUGS))
+            )
+        )
+        missing = {slug for slug in SLUGS if slug not in existing}
+        if not missing:
+            logger.info(
+                "Ya existen las organizaciones de demo (%s). Para recrearlas: --reset",
+                ", ".join(f"/{slug}" for slug in SLUGS),
+            )
+            return
         with TestClient(app) as client:
-            seed(
+            created = seed_all(
                 session,
                 client,
                 local_day(get_datetime_utc()),
                 users=users,
                 password=password,
+                only=missing,
             )
-    logger.info("Listo: %s en /%s, con el torneo %s", ORGANIZATION, SLUG, TOURNAMENT)
+        for organization in created:
+            logger.info("Listo: %s en /%s", organization.name, organization.slug)
     logger.info(
         "Usuarios: %s; y %s como administrador",
         ", ".join(email for email, _ in users.values()) or "ninguno",
