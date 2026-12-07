@@ -264,9 +264,10 @@ def test_a_minor_can_win_without_achievement(client: TestClient, db: Session) ->
             "jersey_number": 77,
         },
     )
-    lineup = p.a.body(p.a.away, count=3)
+    lineup = p.a.body(p.a.away, count=5)
     lineup["players"].append({"roster_entry_id": minor["id"], "starter": False})
-    assert p.a.save(p.a.away, lineup).status_code == 200
+    r = p.a.save(p.a.away, lineup)
+    assert r.status_code == 200, r.text
     p.box(p.a.away, [(p.away[0], 3), (minor, 2)])
     [shown] = [
         o for o in p.ok_poll()["others"] if o["person_id"] == minor["person_id"]
