@@ -81,11 +81,23 @@ class PublicGroup(SQLModel):
     format: str
 
 
+class PublicBye(SQLModel):
+    """La fecha libre (E11.9): el cupo de un cuadro todos contra todos que no juega esa
+    fecha. `label` es el equipo o, si el cupo todavía no tiene, "5° de Fase regular"."""
+
+    group_id: uuid.UUID
+    round_name: str
+    label: str
+
+
 class PublicTournamentDetail(PublicTournament):
     organization_name: str
     player_stats: bool
     groups: list[PublicGroup]
     games: list[PublicGame]
+    # Las fechas libres de los cuadros todos contra todos (E11.9), para el fixture y la
+    # placa de la previa.
+    byes: list[PublicBye] = []
     # El sponsor (E11.3), solo si el plan de la organización lo incluye y el torneo
     # tiene uno.
     sponsor: SponsorPublic | None = None

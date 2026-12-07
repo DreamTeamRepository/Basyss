@@ -2611,6 +2611,27 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * PublicBye
+ *
+ * La fecha libre (E11.9): el cupo de un cuadro todos contra todos que no juega esa
+ * fecha. `label` es el equipo o, si el cupo todavía no tiene, "5° de Fase regular".
+ */
+export type PublicBye = {
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
  * PublicCareer
  *
  * E10.1: la carrera de una persona sumando todas sus organizaciones públicas. Nunca
@@ -3080,6 +3101,10 @@ export type PublicTournamentDetail = {
      * Games
      */
     games: Array<PublicGame>;
+    /**
+     * Byes
+     */
+    byes?: Array<PublicBye>;
     sponsor?: SponsorPublic | null;
 };
 
@@ -4019,6 +4044,27 @@ export type StandingRowPublic = {
 };
 
 /**
+ * StandingZonePublic
+ *
+ * Una zona de la tabla: los puestos que clasifican a un cuadro de una fase
+ * siguiente ("1° a 4° → Copa de Oro").
+ */
+export type StandingZonePublic = {
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Positions
+     */
+    positions: Array<number>;
+};
+
+/**
  * StandingsPublic
  */
 export type StandingsPublic = {
@@ -4030,6 +4076,14 @@ export type StandingsPublic = {
      * Rows
      */
     rows: Array<StandingRowPublic>;
+    /**
+     * Zones
+     */
+    zones?: Array<StandingZonePublic>;
+    /**
+     * Last Round
+     */
+    last_round?: string | null;
 };
 
 /**

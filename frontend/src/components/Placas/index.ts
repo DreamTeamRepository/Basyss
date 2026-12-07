@@ -24,6 +24,7 @@ export {
 } from "./PlacaCanvas"
 export { PlayerLinePlaca, PlayerLinePlacaButton } from "./PlayerLinePlaca"
 export { ResultPlaca, ResultPlacaButton } from "./ResultPlaca"
+export { RoundPreviewPlaca, RoundPreviewPlacaButton } from "./RoundPreviewPlaca"
 export {
   canSharePlaca,
   downloadPlaca,
@@ -32,3 +33,4 @@ export {
   sharePlaca,
 } from "./render"
 export { SharePlacaButton } from "./SharePlacaButton"
+export { TablePlaca, TablePlacaButton } from "./TablePlaca"
