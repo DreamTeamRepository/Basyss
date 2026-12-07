@@ -1,9 +1,22 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { useState } from "react"
 
-import { PublicService } from "@/client"
-import { publicKey } from "@/components/Public/queries"
+import { type PublicGame, PublicService, type SponsorPublic } from "@/client"
+import { PlayerLinePlacaButton } from "@/components/Placas"
+import { lineSide } from "@/components/Placas/PlayerLinePlaca"
+import {
+  publicKey,
+  publicTournamentQueryOptions,
+} from "@/components/Public/queries"
 import ShotMap from "@/components/Public/ShotMap"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export const Route = createFileRoute(
@@ -11,6 +24,93 @@ export const Route = createFileRoute(
 )({
   component: PublicPlayerPage,
 })
+
+/** "Fecha 3 · vs. Tiro Federal · 74-68": el partido visto desde el equipo del jugador. */
+const gameLabel = (game: PublicGame, teamName: string) => {
+  const home = game.home === teamName
+  const rival = home ? game.away : game.home
+  const own = home ? game.home_score : game.away_score
+  const other = home ? game.away_score : game.home_score
+  return `${game.round_name} · vs. ${rival} · ${own}-${other}`
+}
+
+/** La placa de la línea del jugador en uno de sus partidos con planilla (E11.6): se
+ * elige el partido (por defecto, el último) y se arma desde su planilla pública. */
+function PlayerPlacaSection({
+  orgSlug,
+  tournamentId,
+  personId,
+  teamName,
+  tournamentName,
+  sponsor,
+  games,
+}: {
+  orgSlug: string
+  tournamentId: string
+  personId: string
+  teamName: string
+  tournamentName: string
+  sponsor: SponsorPublic | null | undefined
+  games: PublicGame[]
+}) {
+  const [chosen, setChosen] = useState<string | null>(null)
+  const gameId = chosen ?? games[games.length - 1]?.id
+  const game = games.find((g) => g.id === gameId)
+  const { data: box } = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "box", gameId],
+    queryFn: async () =>
+      (
+        await PublicService.readPublicBoxScore({
+          path: {
+            org_slug: orgSlug,
+            tournament_id: tournamentId,
+            game_id: gameId as string,
+          },
+        })
+      ).data,
+    enabled: Boolean(gameId),
+    retry: false,
+  })
+  const found = lineSide(box, personId)
+  if (!game) return null
+  return (
+    <section
+      aria-label="Placa de un partido"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 className="font-semibold">Placa de un partido</h2>
+        {games.length > 1 ? (
+          <Select value={gameId} onValueChange={setChosen}>
+            <SelectTrigger className="w-full sm:w-80" aria-label="Partido">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {games.map((g) => (
+                <SelectItem key={g.id} value={g.id}>
+                  {gameLabel(g, teamName)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {gameLabel(game, teamName)}
+          </p>
+        )}
+      </div>
+      {found && (
+        <PlayerLinePlacaButton
+          tournamentName={tournamentName}
+          game={game}
+          side={found.side}
+          line={found.line}
+          sponsor={sponsor}
+        />
+      )}
+    </section>
+  )
+}
 
 /** El jugador en el torneo (E6.6): totales, promedios y la valoración explicada. */
 function PublicPlayerPage() {
@@ -42,6 +142,9 @@ function PublicPlayerPage() {
         })
       ).data,
   })
+  const { data: tournament } = useQuery(
+    publicTournamentQueryOptions(orgSlug, tournamentId),
+  )
   if (isPending) return <Skeleton className="h-48 w-full" />
   if (isError || !data)
     return (
@@ -93,6 +196,20 @@ function PublicPlayerPage() {
           </div>
         ))}
       </section>
+      {/* Nunca para un menor: ni el botón ni la forma de armarla (E11.6). */}
+      {!data.is_minor && tournament && data.game_ids.length > 0 && (
+        <PlayerPlacaSection
+          orgSlug={orgSlug}
+          tournamentId={tournamentId}
+          personId={personId}
+          teamName={data.team_name}
+          tournamentName={tournament.name}
+          sponsor={tournament.sponsor}
+          games={data.game_ids
+            .map((id) => tournament.games.find((g) => g.id === id))
+            .filter((g): g is PublicGame => Boolean(g))}
+        />
+      )}
       <ShotMap shots={shots.data ?? []} label={data.name} />
       <p className="text-sm text-muted-foreground">
         {data.efficiency_explained}. Promedio:{" "}

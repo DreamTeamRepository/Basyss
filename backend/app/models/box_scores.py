@@ -66,6 +66,9 @@ class BoxScoreLinePublic(BoxScoreStats):
     rebounds: int
     # Valoración FIBA (E6.4).
     efficiency: int = 0
+    # En la planilla pública: un menor va con nombre e inicial y sin placa individual
+    # (E11.6).
+    is_minor: bool = False
 
 
 class TeamBoxScorePublic(SQLModel):

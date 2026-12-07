@@ -300,10 +300,12 @@ def read_public_box_score(
             for line in team.lines
         ],
     )
+    # El MVP es una de estas líneas (el mismo objeto): sale igual.
     for team in (box.home, box.away):
         for line in team.lines if team else []:
             if line.person_id in minors:
                 line.last_name = f"{line.last_name[:1]}."
+                line.is_minor = True
     return box
 
 
@@ -461,6 +463,8 @@ def read_public_player(
         efficiency=line.efficiency,
         efficiency_average=line.efficiency_average,
         efficiency_explained=EFFICIENCY_EXPLAINED,
+        is_minor=minor,
+        game_ids=player_stats.player_game_ids(session, tournament, person_id),
     )
 
 
