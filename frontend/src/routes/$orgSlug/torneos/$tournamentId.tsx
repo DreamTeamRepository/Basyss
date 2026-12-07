@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
-import { PublicService } from "@/client"
+import { PublicService, type SponsorPublic } from "@/client"
+import {
+  LeadersPlacaButton,
+  statsWithLeaders,
+} from "@/components/Placas/LeadersPlaca"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import {
   publicKey,
@@ -48,9 +52,15 @@ function PublicStandings({
 function PublicLeaders({
   orgSlug,
   tournamentId,
+  tournamentName,
+  context,
+  sponsor,
 }: {
   orgSlug: string
   tournamentId: string
+  tournamentName: string
+  context: string
+  sponsor: SponsorPublic | null | undefined
 }) {
   const { data } = useQuery({
     queryKey: [...publicKey(orgSlug), tournamentId, "leaders"],
@@ -62,53 +72,74 @@ function PublicLeaders({
       ).data,
   })
   if (!data) return <Skeleton className="h-40 w-full" />
+  // La placa de líderes (E11.8): con todas las estadísticas o con una sola.
+  const withLeaders = new Set(statsWithLeaders(data).map((s) => s.stat))
+  const placa = { tournamentName, context, leaders: data, sponsor }
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {data.stats.map((stat) => {
-        const title = STAT_LABELS[stat.stat] ?? stat.stat
-        return (
-          <section
-            key={stat.stat}
-            aria-label={`Líderes en ${title}`}
-            className="rounded-lg border bg-card p-4"
-          >
-            <h3 className="mb-2 font-semibold">{title}</h3>
-            {stat.leaders.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Sin datos todavía.
-              </p>
-            ) : (
-              <ol className="flex flex-col gap-1 text-sm">
-                {stat.leaders.slice(0, 5).map((leader) => (
-                  <li
-                    key={leader.person_id}
-                    className="flex justify-between gap-2"
-                  >
-                    <span className="min-w-0 truncate">
-                      {leader.position}.{" "}
-                      <Link
-                        to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
-                        params={{
-                          orgSlug,
-                          tournamentId,
-                          personId: leader.person_id,
-                        }}
-                        className="hover:underline"
-                      >
-                        {leader.name}
-                      </Link>{" "}
-                      <span className="text-muted-foreground">
-                        {leader.team_name}
+    <div className="flex flex-col gap-4">
+      {withLeaders.size > 0 && (
+        <div className="flex justify-end">
+          <LeadersPlacaButton variant={{ kind: "all" }} {...placa} />
+        </div>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {data.stats.map((stat) => {
+          const title = STAT_LABELS[stat.stat] ?? stat.stat
+          return (
+            <section
+              key={stat.stat}
+              aria-label={`Líderes en ${title}`}
+              className="rounded-lg border bg-card p-4"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="font-semibold">{title}</h3>
+                {withLeaders.has(stat.stat) && (
+                  <LeadersPlacaButton
+                    variant={{ kind: "stat", stat: stat.stat }}
+                    className="h-8 px-2 text-xs"
+                    {...placa}
+                  />
+                )}
+              </div>
+              {stat.leaders.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Sin datos todavía.
+                </p>
+              ) : (
+                <ol className="flex flex-col gap-1 text-sm">
+                  {stat.leaders.slice(0, 5).map((leader) => (
+                    <li
+                      key={leader.person_id}
+                      className="flex justify-between gap-2"
+                    >
+                      <span className="min-w-0 truncate">
+                        {leader.position}.{" "}
+                        <Link
+                          to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
+                          params={{
+                            orgSlug,
+                            tournamentId,
+                            personId: leader.person_id,
+                          }}
+                          className="hover:underline"
+                        >
+                          {leader.name}
+                        </Link>{" "}
+                        <span className="text-muted-foreground">
+                          {leader.team_name}
+                        </span>
                       </span>
-                    </span>
-                    <span className="tabular">{leader.average.toFixed(1)}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        )
-      })}
+                      <span className="tabular">
+                        {leader.average.toFixed(1)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -198,7 +229,13 @@ function PublicTournament() {
         </TabsContent>
         {data.player_stats && (
           <TabsContent value="lideres" className="pt-2">
-            <PublicLeaders orgSlug={orgSlug} tournamentId={tournamentId} />
+            <PublicLeaders
+              orgSlug={orgSlug}
+              tournamentId={tournamentId}
+              tournamentName={data.name}
+              context={`${data.category_name} · ${data.season_name}`}
+              sponsor={data.sponsor}
+            />
           </TabsContent>
         )}
       </Tabs>

@@ -12,6 +12,7 @@ export {
   type PlacaFormat,
 } from "./formats"
 export { imageToDataUrl, type PlacaImage, usePlacaImages } from "./images"
+export { LeadersPlaca, LeadersPlacaButton } from "./LeadersPlaca"
 export {
   BasyssWordmark,
   PLACA_HOST,
