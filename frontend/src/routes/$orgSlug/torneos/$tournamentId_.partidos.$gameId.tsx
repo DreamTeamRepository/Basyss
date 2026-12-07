@@ -5,6 +5,7 @@ import { type ReactNode, useEffect } from "react"
 import { PublicService, type TeamBoxScorePublic } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
 import { PlayerLinePlacaButton, ResultPlacaButton } from "@/components/Placas"
+import { GameAchievements } from "@/components/Public/Achievements"
 import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
 import {
   publicKey,
@@ -147,6 +148,15 @@ function PublicGamePage() {
     publicTournamentQueryOptions(orgSlug, tournamentId),
   )
   const isLive = game?.status === "live"
+  // Los logros que pasaron en el partido (E12.1): solo con el partido terminado.
+  const isOver = game?.status === "final" || game?.status === "closed"
+  const { data: achievements } = useQuery({
+    queryKey: [...publicKey(orgSlug), tournamentId, "achievements", gameId],
+    queryFn: async () =>
+      (await PublicService.readPublicGameAchievements({ path })).data,
+    enabled: isOver,
+    retry: false,
+  })
   const snapshot = useLivePlays(orgSlug, tournamentId, gameId, isLive)
   // La planilla parcial se rehace con cada jugada (E7.4): se relee cuando llega una.
   // biome-ignore lint/correctness/useExhaustiveDependencies: solo cuando cambia el cursor
@@ -243,6 +253,13 @@ function PublicGamePage() {
           </div>
         )}
       </section>
+      {isOver && (
+        <GameAchievements
+          achievements={achievements?.achievements ?? []}
+          orgSlug={orgSlug}
+          tournamentId={tournamentId}
+        />
+      )}
       {game.periods && game.periods.length > 0 && (
         <section aria-label="Parciales" className="overflow-x-auto">
           <Table className="w-auto">
