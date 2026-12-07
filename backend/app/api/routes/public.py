@@ -18,7 +18,6 @@ from app.api.deps import ORG_NOT_FOUND, SessionDep
 from app.core.config import settings
 from app.core.db import engine
 from app.core.storage import Storage, get_storage
-from app.domain.demo import without_demo_mix
 from app.domain.game_status import GameStatus
 from app.domain.plays import Side
 from app.domain.roster import RosterRole
@@ -26,11 +25,13 @@ from app.models import (
     DetailLevel,
     Feature,
     Game,
+    GameAchievementsPublic,
     GameBoxScorePublic,
     Group,
     Organization,
     OrgPerson,
     Person,
+    PersonAchievementsPublic,
     Plan,
     PlayerTournamentStats,
     Registration,
@@ -63,6 +64,7 @@ from app.models.public import (
     PublicTournamentDetail,
 )
 from app.services import (
+    achievements,
     box_scores,
     live,
     people,
@@ -307,6 +309,20 @@ def read_public_box_score(
                 line.last_name = f"{line.last_name[:1]}."
                 line.is_minor = True
     return box
+
+
+@router.get(
+    "/tournaments/{tournament_id}/games/{game_id}/achievements",
+    response_model=GameAchievementsPublic,
+)
+def read_public_game_achievements(
+    session: SessionDep, org: PublicOrgDep, tournament_id: uuid.UUID, game_id: uuid.UUID
+) -> Any:
+    """Los logros que pasaron en el partido (E12.1): récords personales y primeros
+    doble-doble y triple-doble de sus jugadores mayores. Vacío si la organización no
+    publica estadísticas por jugador (sus partidos no cuentan para los logros)."""
+    _, game = schedule.get_game(session, org.organization, tournament_id, game_id)
+    return achievements.game_achievements(session, game)
 
 
 @router.get(
@@ -735,17 +751,9 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
         .join(Team, col(Team.id) == col(Registration.team_id))
         .where(OrgPerson.person_id == person_id, col(Organization.is_active))
     ).all()
-    # Las organizaciones de demo no se mezclan con las reales (E11.1). Va antes del
-    # filtro del plan: quien jugó en una real nunca ve su carrera armada con la demo.
-    rows = without_demo_mix(rows, lambda row: row[2].is_demo)
-    # Solo las organizaciones que publican páginas y estadísticas por jugador.
-    shown = {
-        org.id
-        for _, _, org, _ in rows
-        if (plan := session.get(Plan, org.plan_id))
-        and Feature.PUBLIC_SITE in plan.features
-        and Feature.PLAYER_STATS in plan.features
-    }
+    # Las organizaciones de demo no se mezclan con las reales (E11.1) y solo cuentan
+    # las que publican páginas y estadísticas por jugador (las mismas de los logros).
+    shown = achievements.career_organizations(session, (row[2] for row in rows))
     lines = [row for row in rows if row[2].id in shown]
     if not lines:
         raise HTTPException(status_code=404, detail="Perfil no encontrado")
@@ -774,3 +782,14 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
             for s, tournament, org, team in lines
         ],
     )
+
+
+@people_router.get("/{person_id}/achievements", response_model=PersonAchievementsPublic)
+def read_public_achievements(session: SessionDep, person_id: uuid.UUID) -> Any:
+    """Los logros de una persona en todas sus organizaciones públicas (E12.1), del más
+    nuevo al más viejo. Salen de los mismos partidos que su carrera. Un menor no tiene
+    logros públicos: la lista viene vacía."""
+    person = session.get(Person, person_id)
+    if not person:
+        raise HTTPException(status_code=404, detail="Persona no encontrada")
+    return achievements.person_achievements(session, person)

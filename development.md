@@ -51,7 +51,9 @@ las que no existen; `--reset` borra las tres y las vuelve a crear (tarda unos mi
 `backend/app/seed_demo.py`.
 
 Si algo no cierra en una tabla de posiciones o en las estadísticas: `uv run python -m app.rebuild_standings` las
-reconstruye desde cero.
+reconstruye desde cero. Los logros (récord personal, primer doble-doble…) no se guardan: se calculan desde las planillas
+en cada lectura (`backend/app/services/achievements.py`), así que se rehacen solos cuando cambia una planilla o las
+estadísticas reconstruidas.
 
 En Windows:
 - Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.
