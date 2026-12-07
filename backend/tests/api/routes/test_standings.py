@@ -261,3 +261,16 @@ def test_last_round_only_when_complete(t: Tabla) -> None:
     for game in second["games"][1:]:
         t.result(game, {"home_score": 70, "away_score": 61})
     assert t.standings()["last_round"] == second["name"]
+
+
+def test_last_round_waits_for_earlier_rounds(t: Tabla) -> None:
+    """Si una fecha terminó pero una anterior tiene un partido sin resultado, la tabla no
+    es "después de" ninguna (E11.7)."""
+    first, second = t.fixture["rounds"][0], t.fixture["rounds"][1]
+    for game in first["games"][1:]:
+        t.result(game, {"home_score": 70, "away_score": 61})
+    for game in second["games"]:
+        t.result(game, {"home_score": 70, "away_score": 61})
+    assert t.standings()["last_round"] is None
+    t.result(first["games"][0], {"home_score": 70, "away_score": 61})
+    assert t.standings()["last_round"] == second["name"]

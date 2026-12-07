@@ -151,7 +151,8 @@ def zones(fmt: TournamentFormat, group: Group) -> list[StandingZonePublic]:
 
 
 def last_round(session: Session, group: Group) -> str | None:
-    """La última fecha con resultados, si ya terminaron todos sus partidos."""
+    """La última fecha con resultados, si terminaron todos sus partidos y los de las
+    fechas anteriores: con una fecha a medias, la tabla no es "después de" ninguna."""
     rounds = session.exec(
         select(
             Round.name,
@@ -161,12 +162,16 @@ def last_round(session: Session, group: Group) -> str | None:
         .join(Game, col(Game.round_id) == col(Round.id))
         .where(Round.group_id == group.id)
         .group_by(col(Round.id), col(Round.name), col(Round.number))
-        .order_by(col(Round.number).desc())
+        .order_by(col(Round.number))
     ).all()
-    for name, total, done in rounds:
-        if done:
-            return name if done == total else None
-    return None
+    last = None
+    for index, (name, total, done) in enumerate(rounds):
+        if done < total:
+            # Una fecha sin terminar: si ella o alguna posterior tiene resultados, la
+            # tabla está a mitad de camino.
+            return None if any(d for _, _, d in rounds[index:]) else last
+        last = name
+    return last
 
 
 def read_standings(session: Session, group: Group) -> StandingsPublic:
