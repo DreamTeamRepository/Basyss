@@ -35,7 +35,19 @@ const groupContext = (game: PublicGame) =>
     ? `${game.stage_name} · ${game.group_name}`
     : game.stage_name
 
-/** Los partidos por día, en la hora de Argentina; los que no tienen, al final. */
+/** Los partidos por día y hora; los que no tienen, al final (en el orden del fixture). */
+const byTime = (games: PublicGame[]) =>
+  [...games].sort((a, b) =>
+    a.scheduled_at === b.scheduled_at
+      ? 0
+      : a.scheduled_at === null
+        ? 1
+        : b.scheduled_at === null
+          ? -1
+          : Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
+  )
+
+/** Los partidos (ya ordenados por `byTime`) agrupados por día, en la hora de Argentina. */
 const byDay = (games: PublicGame[]) => {
   const days: Array<{ day: string | null; games: PublicGame[] }> = []
   for (const game of games) {
@@ -44,17 +56,7 @@ const byDay = (games: PublicGame[]) => {
     if (last) last.games.push(game)
     else days.push({ day, games: [game] })
   }
-  return days.sort((a, b) =>
-    a.day === b.day
-      ? 0
-      : a.day === null
-        ? 1
-        : b.day === null
-          ? -1
-          : a.day < b.day
-            ? -1
-            : 1,
-  )
+  return days
 }
 
 const moreGames = (count: number) =>
@@ -352,7 +354,7 @@ export function RoundPreviewPlaca({
   image,
 }: RoundPreviewPlacaProps) {
   const post = format === "post"
-  const shown = games.slice(0, MAX_GAMES[format])
+  const shown = byTime(games).slice(0, MAX_GAMES[format])
   const hidden = games.length - shown.length
   const roomy = shown.length <= ROOMY_GAMES
   const days = byDay(shown)
@@ -536,10 +538,11 @@ interface RoundPreviewPlacaButtonProps {
 export function RoundPreviewPlacaButton({
   tournamentName,
   roundName,
-  games,
   byes,
   sponsor,
+  games: unordered,
 }: RoundPreviewPlacaButtonProps) {
+  const games = byTime(unordered)
   return (
     <SharePlacaButton
       label={`Compartir placa de la previa de ${roundName}`}
