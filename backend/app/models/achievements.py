@@ -9,6 +9,7 @@ from datetime import datetime
 from sqlmodel import Field, SQLModel
 
 from app.domain.achievements import AchievementKind
+from app.models.tournaments import SponsorPublic
 
 
 class AchievementLine(SQLModel):
@@ -47,6 +48,9 @@ class PublicAchievement(SQLModel):
     team_name: str
     opponent_name: str | None
     line: AchievementLine
+    # El sponsor del torneo del logro, para su placa (E12.4): solo si el plan de su
+    # organización lo incluye, como en la página del torneo.
+    sponsor: SponsorPublic | None = None
 
 
 class PersonAchievementsPublic(SQLModel):
