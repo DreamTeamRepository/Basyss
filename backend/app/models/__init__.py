@@ -164,6 +164,14 @@ from app.models.plays import (
     ScoringLease,
     TeamPlayStats,
 )
+from app.models.public_mvp import (
+    PublicMvpCloseUpdate,
+    PublicMvpPlayer,
+    PublicMvpPoll,
+    PublicMvpPollPublic,
+    PublicMvpVote,
+    PublicMvpVoteCreate,
+)
 from app.models.rosters import (
     RosterCandidate,
     RosterCandidatesPublic,
@@ -472,5 +480,11 @@ __all__ = [
     "StagePublic",
     "StagesPublic",
     "StageUpdate",
+    "PublicMvpCloseUpdate",
+    "PublicMvpPlayer",
+    "PublicMvpPoll",
+    "PublicMvpPollPublic",
+    "PublicMvpVote",
+    "PublicMvpVoteCreate",
     "get_datetime_utc",
 ]

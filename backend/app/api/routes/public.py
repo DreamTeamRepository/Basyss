@@ -10,7 +10,7 @@ from datetime import date
 from html import escape
 from typing import Annotated, Any, NamedTuple
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session, col, select
 
@@ -36,6 +36,8 @@ from app.models import (
     PersonAchievementsPublic,
     Plan,
     PlayerTournamentStats,
+    PublicMvpPollPublic,
+    PublicMvpVoteCreate,
     Registration,
     RosterEntry,
     Season,
@@ -74,6 +76,7 @@ from app.services import (
     live,
     people,
     player_stats,
+    public_mvp,
     round_awards,
     schedule,
     sponsors,
@@ -329,6 +332,64 @@ def read_public_game_achievements(
     publica estadísticas por jugador (sus partidos no cuentan para los logros)."""
     _, game = schedule.get_game(session, org.organization, tournament_id, game_id)
     return achievements.game_achievements(session, game)
+
+
+@router.get(
+    "/tournaments/{tournament_id}/games/{game_id}/public-mvp",
+    response_model=PublicMvpPollPublic,
+)
+def read_public_mvp_poll(
+    session: SessionDep,
+    org: PublicOrgDep,
+    request: Request,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    device_id: uuid.UUID | None = None,
+) -> Any:
+    """La votación del MVP del público (E12.6): los candidatos y, si se manda el
+    identificador del celular, a quién votó. Los votos y el ganador, solo cerrada. 404 si
+    el partido no tiene votación (sin planilla, W.O., sin estadísticas por jugador)."""
+    tournament, game = schedule.get_game(
+        session, org.organization, tournament_id, game_id
+    )
+    return public_mvp.read_poll(
+        session,
+        org.organization,
+        org.player_stats,
+        tournament,
+        game,
+        device_id,
+        request.headers.get("user-agent", ""),
+    )
+
+
+@router.post(
+    "/tournaments/{tournament_id}/games/{game_id}/public-mvp/votes",
+    response_model=PublicMvpPollPublic,
+)
+def vote_public_mvp(
+    session: SessionDep,
+    org: PublicOrgDep,
+    request: Request,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    vote_in: PublicMvpVoteCreate,
+) -> Any:
+    """Vota al MVP del público, sin cuenta: un voto por celular (409 el segundo), con un
+    límite de votos por conexión (429) y solo con la votación abierta (409)."""
+    tournament, game = schedule.get_game(
+        session, org.organization, tournament_id, game_id
+    )
+    return public_mvp.vote(
+        session,
+        org.organization,
+        org.player_stats,
+        tournament,
+        game,
+        vote_in,
+        request.headers.get("user-agent", ""),
+        request.client.host if request.client else "",
+    )
 
 
 @router.get(

@@ -39,6 +39,8 @@ const STAT_LABELS: Record<string, string> = {
   steals: "Robos",
   blocks: "Tapas",
   efficiency: "Valoración",
+  // Los del MVP del público (E12.6).
+  votes: "Votos",
 }
 
 /** Los premios (E12.3): MVP del partido, de la fecha y equipo ideal de la fecha. */

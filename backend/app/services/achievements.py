@@ -61,7 +61,7 @@ from app.models import (
     Team,
     Tournament,
 )
-from app.services import people, round_awards, sponsors
+from app.services import people, public_mvp, round_awards, sponsors
 
 COUNTED_STATUS = (GameStatus.FINAL, GameStatus.CLOSED)
 DETAILED = (DetailLevel.BOX_SCORE, DetailLevel.PLAY_BY_PLAY)
@@ -271,11 +271,15 @@ def _awards(session: Session, played: Iterable[_Played]) -> _Awards:
 
 
 def _detect(
-    played: list[_Played], awards: _Awards
+    played: list[_Played],
+    awards: _Awards,
+    public_mvps: dict[uuid.UUID, tuple[uuid.UUID, int]] | None = None,
 ) -> list[tuple[Achievement, _Played]]:
     """Los logros de UNA persona sobre sus partidos que cuentan, del más viejo al más
-    nuevo. Acá se suman las fuentes que no salen de su línea sola (E12.3 en adelante)."""
+    nuevo. Acá se suman las fuentes que no salen de su línea sola (E12.3 en adelante):
+    `public_mvps`, el MVP del público de cada partido (persona y votos, E12.6)."""
     by_game = {p.game.id: p for p in played}
+    public_mvps = public_mvps or {}
     found = detect(
         PersonGame(
             game=p.game.id,
@@ -284,6 +288,11 @@ def _detect(
             game_mvp=awards.game_mvps.get(p.game.id) == p.person_id,
             round_mvp=(p.person_id, p.game.id) in awards.round_mvps,
             round_ideal_team=(p.person_id, p.game.id) in awards.ideal_teams,
+            public_mvp_votes=(
+                public_mvps[p.game.id][1]
+                if public_mvps.get(p.game.id, (None,))[0] == p.person_id
+                else None
+            ),
         )
         for p in by_game.values()
     )
@@ -310,10 +319,13 @@ def people_achievements(
         counted[person_id] = [p for p in played if p.organization.id in shown]
     opponents = _opponents(session, [p for ps in counted.values() for p in ps])
     awards = _awards(session, (p for ps in counted.values() for p in ps))
+    public_mvps = public_mvp.winners(
+        session, {p.game.id for ps in counted.values() for p in ps}
+    )
     return {
         person_id: [
             _public(a, adults[person_id], p, opponents.get(p.line.id))
-            for a, p in _detect(played, awards)
+            for a, p in _detect(played, awards, public_mvps)
         ]
         for person_id, played in counted.items()
     }

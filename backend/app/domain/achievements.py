@@ -59,6 +59,7 @@ class AchievementKind(StrEnum):
     GAME_MVP = "game_mvp"
     ROUND_MVP = "round_mvp"
     ROUND_IDEAL_TEAM = "round_ideal_team"
+    PUBLIC_MVP = "public_mvp"
 
 
 # Las estadísticas con récord personal, en el orden en que se muestran.
@@ -83,6 +84,8 @@ class PersonGame:
     game_mvp: bool = False
     round_mvp: bool = False
     round_ideal_team: bool = False
+    # MVP del público (E12.6): sus votos, si lo ganó (lo calcula el servicio).
+    public_mvp_votes: int | None = None
 
 
 @dataclass(frozen=True)
@@ -194,6 +197,21 @@ def round_ideal_teams(games: Sequence[PersonGame]) -> list[Achievement]:
     )
 
 
+def public_mvps(games: Sequence[PersonGame]) -> list[Achievement]:
+    """MVP del público (E12.6): cada partido en que lo eligió el público, con sus votos
+    en `value` (y `stat` = "votes", para que la placa los rotule)."""
+    return [
+        Achievement(
+            kind=AchievementKind.PUBLIC_MVP,
+            game=g.game,
+            stat="votes",
+            value=g.public_mvp_votes,
+        )
+        for g in games
+        if g.public_mvp_votes is not None
+    ]
+
+
 # Cada detector recibe los partidos de la persona en orden cronológico.
 Detector = Callable[[Sequence[PersonGame]], list[Achievement]]
 DETECTORS: tuple[Detector, ...] = (
@@ -203,6 +221,7 @@ DETECTORS: tuple[Detector, ...] = (
     game_mvps,
     round_mvps,
     round_ideal_teams,
+    public_mvps,
 )
 KIND_ORDER = {kind: index for index, kind in enumerate(AchievementKind)}
 
