@@ -3,8 +3,8 @@
  * Cada formato reparte el alto en tres franjas fijas, para que todas las placas se vean
  * de la misma familia:
  * - `content`: donde va el protagonista de la placa (lo que arma cada placa). En la
- *   historia es la zona segura (de 270 a 1250 px): arriba y abajo Instagram pone el
- *   perfil, la barra de respuesta y los stickers.
+ *   historia deja libres ~250 px arriba (el perfil) y ~250 px abajo (la barra de
+ *   respuesta) de una historia común, y reparte el resto para que no quede un hueco.
  * - `band`: la banda del sponsor (o de Basyss).
  * - `footer`: el pie con el link y la marca chica.
  */
@@ -13,9 +13,9 @@ export const PLACA_FORMATS = {
     label: "Historia",
     width: 1080,
     height: 1920,
-    content: { top: 270, height: 980 },
-    band: { top: 1300 },
-    footer: { top: 1460 },
+    content: { top: 250, height: 1150 },
+    band: { top: 1450 },
+    footer: { top: 1610 },
   },
   post: {
     label: "Post",
