@@ -41,6 +41,8 @@ class PublicLiveGame(SQLModel):
 class PublicOrganization(SQLModel):
     name: str
     slug: str
+    # Organización de demo (E11.1): las páginas muestran "Datos de ejemplo".
+    is_demo: bool = False
     tournaments: list[PublicTournament]
     # Qué secciones se muestran, según el plan.
     player_stats: bool
@@ -156,9 +158,12 @@ class CareerTournament(SQLModel):
 
 
 class PublicCareer(SQLModel):
-    """E10.1: la carrera de una persona sumando todas sus organizaciones públicas."""
+    """E10.1: la carrera de una persona sumando todas sus organizaciones públicas. Nunca
+    mezcla organizaciones de demo con reales (E11.1, `app/domain/demo.py`)."""
 
     person_id: uuid.UUID
+    # Si sale de organizaciones de demo (la persona no jugó en ninguna real).
+    is_demo: bool = False
     name: str
     games: int
     points: int

@@ -18,6 +18,7 @@ from app.api.deps import ORG_NOT_FOUND, SessionDep
 from app.core.config import settings
 from app.core.db import engine
 from app.core.storage import Storage, get_storage
+from app.domain.demo import without_demo_mix
 from app.domain.game_status import GameStatus
 from app.domain.plays import Side
 from app.domain.roster import RosterRole
@@ -188,6 +189,7 @@ def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
     return PublicOrganization(
         name=org.organization.name,
         slug=org.organization.slug,
+        is_demo=org.organization.is_demo,
         tournaments=[
             _tournament(
                 t, seasons[t.season.id].starts_on if t.season.id in seasons else None
@@ -708,6 +710,9 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
         .join(Team, col(Team.id) == col(Registration.team_id))
         .where(OrgPerson.person_id == person_id, col(Organization.is_active))
     ).all()
+    # Las organizaciones de demo no se mezclan con las reales (E11.1). Va antes del
+    # filtro del plan: quien jugó en una real nunca ve su carrera armada con la demo.
+    rows = without_demo_mix(rows, lambda row: row[2].is_demo)
     # Solo las organizaciones que publican páginas y estadísticas por jugador.
     shown = {
         org.id
@@ -726,6 +731,7 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
     return PublicCareer(
         person_id=person.id,
         name=f"{person.first_name} {person.last_name}",
+        is_demo=all(org.is_demo for _, _, org, _ in lines),
         games=sum(s.games for s, *_ in lines),
         points=sum(points(s) for s, *_ in lines),
         rebounds=sum(s.offensive_rebounds + s.defensive_rebounds for s, *_ in lines),

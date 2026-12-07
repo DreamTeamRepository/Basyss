@@ -23,6 +23,8 @@ def test_pilot_league(client: TestClient, db: Session) -> None:
         select(Organization).where(Organization.slug == seed_pilot.SLUG)
     ).one()
     assert db.exec(select(func.count()).select_from(User)).one() == users_before
+    # La liga piloto es real: no es organización de demo (E11.1).
+    assert not organization.is_demo
     members = db.exec(
         select(Membership).where(Membership.organization_id == organization.id)
     ).all()

@@ -110,6 +110,9 @@ class Organization(OrganizationBase, table=True):
     slug: str = Field(unique=True, index=True, max_length=63)
     plan_id: uuid.UUID = Field(foreign_key="plan.id", nullable=False)
     is_active: bool = True
+    # Organización de demo (E11.1): datos de ejemplo. Solo la cambia el administrador de
+    # la plataforma; sus datos no cuentan para la carrera de nadie fuera de ella.
+    is_demo: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
     created_at: datetime = Field(default_factory=get_datetime_utc)
 
 
@@ -117,6 +120,7 @@ class OrganizationCreate(OrganizationBase):
     plan_code: str = "gratis"
     # Si se indica, se invita a esa persona como administradora de la organización.
     admin_email: EmailStr | None = None
+    is_demo: bool = False
 
     @field_validator("slug")
     @classmethod
@@ -131,11 +135,13 @@ class OrganizationUpdate(SQLModel):
 class OrganizationPlatformUpdate(OrganizationUpdate):
     plan_code: str | None = None
     is_active: bool | None = None
+    is_demo: bool | None = None
 
 
 class OrganizationPublic(OrganizationBase):
     id: uuid.UUID
     is_active: bool
+    is_demo: bool
     created_at: datetime
     plan: PlanPublic
 

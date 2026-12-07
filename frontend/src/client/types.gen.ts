@@ -1694,6 +1694,10 @@ export type MyOrganization = {
      */
     is_active: boolean;
     /**
+     * Is Demo
+     */
+    is_demo: boolean;
+    /**
      * Created At
      */
     created_at: string;
@@ -1946,6 +1950,10 @@ export type OrganizationCreate = {
      * Admin Email
      */
     admin_email?: string | null;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean;
 };
 
 /**
@@ -1964,6 +1972,10 @@ export type OrganizationPlatformUpdate = {
      * Is Active
      */
     is_active?: boolean | null;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean | null;
 };
 
 /**
@@ -1986,6 +1998,10 @@ export type OrganizationPublic = {
      * Is Active
      */
     is_active: boolean;
+    /**
+     * Is Demo
+     */
+    is_demo: boolean;
     /**
      * Created At
      */
@@ -2593,13 +2609,18 @@ export type PrivateUserCreate = {
 /**
  * PublicCareer
  *
- * E10.1: la carrera de una persona sumando todas sus organizaciones públicas.
+ * E10.1: la carrera de una persona sumando todas sus organizaciones públicas. Nunca
+ * mezcla organizaciones de demo con reales (E11.1, `app/domain/demo.py`).
  */
 export type PublicCareer = {
     /**
      * Person Id
      */
     person_id: string;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean;
     /**
      * Name
      */
@@ -2776,6 +2797,10 @@ export type PublicOrganization = {
      * Slug
      */
     slug: string;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean;
     /**
      * Tournaments
      */
@@ -5949,6 +5974,10 @@ export type organizationsReadOrganizationsData = {
          * Limit
          */
         limit?: number;
+        /**
+         * Q
+         */
+        q?: string | null;
     };
     url: '/api/v1/organizations/';
 };

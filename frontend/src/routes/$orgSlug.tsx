@@ -30,6 +30,7 @@ function PublicLayout() {
           <Logo variant="full" className="h-5 opacity-70" asLink={false} />
         </div>
       </header>
+      {data?.is_demo && <DemoNotice />}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         {isError ? (
           <div className="py-16 text-center">
@@ -45,5 +46,21 @@ function PublicLayout() {
         )}
       </main>
     </div>
+  )
+}
+
+/** El aviso de una organización de demo (E11.1), en todas sus páginas públicas: es una
+ * franja `warning` tintada (DESIGN.md), nunca naranja de marca. */
+function DemoNotice() {
+  return (
+    <aside
+      aria-label="Datos de ejemplo"
+      className="border-b bg-warning/18 text-[color-mix(in_oklch,var(--warning)_55%,var(--foreground))] dark:text-warning"
+    >
+      <p className="mx-auto max-w-5xl px-4 py-2 text-sm">
+        <strong className="font-semibold">Datos de ejemplo.</strong> Esta
+        organización es una demo de Basyss: lo que muestra no es oficial.
+      </p>
+    </aside>
   )
 }
