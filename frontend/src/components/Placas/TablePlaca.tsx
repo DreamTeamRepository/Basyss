@@ -95,10 +95,15 @@ export function TablePlaca({
   // La leyenda va de a dos zonas por línea.
   const zoneLines = Math.ceil(zones.length / 2)
   const row = rowHeight(format, rows.length, zoneLines)
-  const text = Math.round(row * 0.5)
-  const crest = Math.round(row * 0.74)
-  const stat = Math.round(text * 2)
-  const columns = `${Math.round(text * 1.5)}px ${crest}px minmax(0, 1fr) repeat(3, ${stat}px) ${Math.round(stat * 1.2)}px`
+  // Con pocos equipos las filas crecen, pero la letra tiene un tope: lo que sobra va
+  // al ancho del nombre.
+  const text = Math.min(42, Math.round(row * 0.5))
+  const crest = Math.min(80, Math.round(row * 0.74))
+  const stat = Math.round(text * 1.5)
+  // Con pocos equipos la fila tiene lugar para el nombre en dos líneas.
+  const name = Math.round(text * 1.04)
+  const nameLines = row >= name * 0.95 * 2 + 8 ? 2 : 1
+  const columns = `${Math.round(text * 1.3)}px ${crest}px minmax(0, 1fr) repeat(3, ${stat}px) ${Math.round(text * 1.8)}px`
   const chip = afterRound(standings)
   const label = {
     fontSize: Math.max(20, Math.round(text * 0.62)),
@@ -247,14 +252,18 @@ export function TablePlaca({
                   <FitText
                     text={r.team?.name ?? r.label}
                     fallback={r.team?.short_name}
-                    size={Math.round(text * 1.04)}
-                    minSize={Math.round(text * 0.8)}
+                    size={name}
+                    // Poco margen para achicar: antes que una letra mucho más chica
+                    // que la de las otras filas, la sigla.
+                    minSize={Math.round(text * 0.88)}
+                    lines={nameLines}
+                    lineHeight={0.95}
                     style={{
                       fontStretch: "68%",
                       fontWeight: 800,
                       letterSpacing: "0.02em",
                       textTransform: "uppercase",
-                      whiteSpace: "nowrap",
+                      whiteSpace: nameLines > 1 ? undefined : "nowrap",
                     }}
                   />
                 </div>

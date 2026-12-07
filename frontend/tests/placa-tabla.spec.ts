@@ -37,6 +37,11 @@ const TEAMS: Array<[string, string]> = [
   ["Club Deportivo Universitario de Villa María", "UNI"],
   ["Club Atlético Rivadavia de Villa Nueva", "RIV"],
   ["Balcap", "BAL"],
+  // Para la tabla de más de doce.
+  ["Club Atlético Unión de Arroyito", "UNA"],
+  ["Sport Club Cañadense", "SCC"],
+  ["Club Atlético General Paz Juniors", "GPJ"],
+  ["Asociación Atlética Estudiantes de Río Cuarto", "EST"],
 ]
 
 /** Un escudo de dos colores dibujado en el navegador. */
@@ -278,10 +283,26 @@ test("Placa de una tabla de doce equipos con zonas, en historia y post", async (
   await expect(story).toHaveAccessibleName(
     /Zonas: 1° a 4° · Copa de Oro; 5° a 8° · Copa de Plata; 11° y 12° · Descenso/,
   )
-  for (const [name] of TEAMS) {
+  for (const [name] of TEAMS.slice(0, 12)) {
     await expect(story).toHaveAccessibleName(new RegExp(`° ${name}, `))
   }
   await downloadPlaca(page, "Post", "tabla-12-post.png")
+})
+
+test("Con más de doce equipos, la tabla entra entera", async ({
+  page,
+  request,
+}) => {
+  const { url } = await createLeague(page, request, {
+    teams: 16,
+    complete: 1,
+  })
+  await openStandings(page, url)
+  const story = await downloadPlaca(page, "Historia", "tabla-16-historia.png")
+  for (const [name] of TEAMS) {
+    await expect(story).toHaveAccessibleName(new RegExp(`° ${name}, `))
+  }
+  await downloadPlaca(page, "Post", "tabla-16-post.png")
 })
 
 test("Placa de una tabla a mitad de una fecha y sin zonas", async ({
