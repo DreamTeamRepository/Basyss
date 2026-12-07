@@ -2767,6 +2767,7 @@ export type PublicAchievement = {
      */
     opponent_name: string | null;
     line: AchievementLine;
+    sponsor?: SponsorPublic | null;
 };
 
 /**
