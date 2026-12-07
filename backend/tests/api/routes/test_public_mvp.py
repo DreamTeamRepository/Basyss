@@ -269,9 +269,7 @@ def test_a_minor_can_win_without_achievement(client: TestClient, db: Session) ->
     r = p.a.save(p.a.away, lineup)
     assert r.status_code == 200, r.text
     p.box(p.a.away, [(p.away[0], 3), (minor, 2)])
-    [shown] = [
-        o for o in p.ok_poll()["others"] if o["person_id"] == minor["person_id"]
-    ]
+    [shown] = [o for o in p.ok_poll()["others"] if o["person_id"] == minor["person_id"]]
     assert (shown["first_name"], shown["last_name"]) == ("Tomás", "P.")
     assert shown["is_minor"] is True
     assert p.vote(minor["person_id"]).status_code == 200

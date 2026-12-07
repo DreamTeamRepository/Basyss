@@ -158,10 +158,13 @@ def first_triple_double(games: Sequence[PersonGame]) -> list[Achievement]:
 
 def public_mvps(games: Sequence[PersonGame]) -> list[Achievement]:
     """MVP del público (E12.6): cada partido en que lo eligió el público, con sus votos
-    en `value`."""
+    en `value` (y `stat` = "votes", para que la placa los rotule)."""
     return [
         Achievement(
-            kind=AchievementKind.PUBLIC_MVP, game=g.game, value=g.public_mvp_votes
+            kind=AchievementKind.PUBLIC_MVP,
+            game=g.game,
+            stat="votes",
+            value=g.public_mvp_votes,
         )
         for g in games
         if g.public_mvp_votes is not None

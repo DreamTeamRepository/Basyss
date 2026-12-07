@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 from sqlmodel import Session, col, select
 
+from app.core.storage import get_storage
 from app.domain.achievements import (
     KIND_ORDER,
     RECORD_STATS,
@@ -51,11 +52,12 @@ from app.models import (
     Registration,
     RosterEntry,
     Round,
+    SponsorPublic,
     Stage,
     Team,
     Tournament,
 )
-from app.services import people, public_mvp
+from app.services import people, public_mvp, sponsors
 
 COUNTED_STATUS = (GameStatus.FINAL, GameStatus.CLOSED)
 DETAILED = (DetailLevel.BOX_SCORE, DetailLevel.PLAY_BY_PLAY)
@@ -95,6 +97,8 @@ class _Played:
     tournament: Tournament
     organization: Organization
     team_name: str
+    # El sponsor del torneo (si el plan lo incluye), para la placa del logro (E12.4).
+    sponsor: SponsorPublic | None = None
 
 
 def _played(session: Session, person_ids: Collection[uuid.UUID]) -> list[_Played]:
@@ -138,6 +142,13 @@ def _played(session: Session, person_ids: Collection[uuid.UUID]) -> list[_Played
             )
         ).all()
     )
+    storage = get_storage()
+    tournament_sponsors = {}
+    for tournament in tournaments.values():
+        plan = session.get(Plan, organizations[tournament.organization_id].plan_id)
+        tournament_sponsors[tournament.id] = (
+            sponsors.public_sponsor(plan, tournament, storage) if plan else None
+        )
     teams = dict(
         session.exec(
             select(Registration.id, Team.name)
@@ -156,6 +167,7 @@ def _played(session: Session, person_ids: Collection[uuid.UUID]) -> list[_Played
             tournament=tournaments[tournament_id],
             organization=organizations[tournaments[tournament_id].organization_id],
             team_name=teams.get(line.registration_id, ""),
+            sponsor=tournament_sponsors[tournament_id],
         )
         for line, person_id, game, tournament_id in rows
     ]
@@ -225,6 +237,7 @@ def _public(
                 for stat in AchievementLine.model_fields
             }
         ),
+        sponsor=played.sponsor,
     )
 
 
