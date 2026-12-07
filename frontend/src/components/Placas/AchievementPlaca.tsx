@@ -24,7 +24,7 @@ export interface AchievementPlacaText {
    * texto alternativo. */
   line: string
   /** El rótulo debajo del número, si no es el de su estadística ("Partidos seguidos
-   * con 10 puntos o más" en una racha, E12.2). */
+   * con 10+ puntos" en una racha, E12.2). */
   heroLabel?: string
   /** La línea de abajo, si no es "Su anterior: …" (`null`, ninguna). */
   footnote?: string | null
@@ -44,6 +44,8 @@ const STAT_LABELS: Record<string, string> = {
   steals: "Robos",
   blocks: "Tapas",
   efficiency: "Valoración",
+  // Los del MVP del público (E12.6).
+  votes: "Votos",
 }
 
 const lineValue = (a: PublicAchievement, stat: string) =>

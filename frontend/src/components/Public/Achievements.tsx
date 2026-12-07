@@ -40,6 +40,10 @@ const doublesText = (a: PublicAchievement) => {
     : (parts[0] ?? "")
 }
 
+/** "12 votos": los del MVP del público (E12.6). */
+const votesText = (count: number) =>
+  `${count} ${count === 1 ? "voto" : "votos"}`
+
 const recordText = (a: PublicAchievement) =>
   `${a.value} ${STAT_UNITS[a.stat ?? ""] ?? ""}`.trim()
 
@@ -127,6 +131,13 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
     placaTitle: () => "Racha",
     placaHeroLabel: "Partidos seguidos con 10+ puntos",
     placaFootnote: (a) => (a.current ? "Sigue vigente" : null),
+  },
+  public_mvp: {
+    badge: () => "MVP",
+    title: () => "MVP del público",
+    line: (a) => `MVP del público: ${a.name}, con ${votesText(a.value ?? 0)}`,
+    detail: (a) => votesText(a.value ?? 0),
+    tone: "bg-primary text-primary-foreground",
   },
 }
 
