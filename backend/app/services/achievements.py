@@ -273,7 +273,10 @@ def people_achievements(
 
 def person_achievements(session: Session, person: Person) -> PersonAchievementsPublic:
     found = people_achievements(session, [person.id]).get(person.id, [])
-    return PersonAchievementsPublic(person_id=person.id, achievements=found[::-1])
+    # Del partido más nuevo al más viejo; dentro de un partido, en el orden de siempre.
+    order = {game_id: index for index, game_id in enumerate(a.game_id for a in found)}
+    newest_first = sorted(found, key=lambda a: -order[a.game_id])
+    return PersonAchievementsPublic(person_id=person.id, achievements=newest_first)
 
 
 def game_achievements(session: Session, game: Game) -> GameAchievementsPublic:
