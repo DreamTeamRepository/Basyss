@@ -124,6 +124,11 @@ class PublicPlayer(SQLModel):
     efficiency: int
     efficiency_average: float
     efficiency_explained: str
+    # Un menor no tiene placa individual (E11.6).
+    is_minor: bool
+    # Los partidos terminados en los que tiene planilla, del primero al último: de ahí
+    # sale la placa de su línea (E11.6).
+    game_ids: list[uuid.UUID]
 
 
 class PublicLineup(SQLModel):

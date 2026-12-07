@@ -329,3 +329,31 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
     return TournamentLeadersPublic(
         tournament_id=tournament.id, min_games_percent=percent, stats=stats
     )
+
+
+def player_game_ids(
+    session: Session, tournament: Tournament, person_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Los partidos terminados del torneo en los que la persona tiene planilla, del
+    primero al último (fase, fecha y hora). De ahí sale la placa de su línea (E11.6)."""
+    rows = session.exec(
+        select(BoxScoreLine.game_id)
+        .join(Game, col(Game.id) == col(BoxScoreLine.game_id))
+        .join(Round, col(Round.id) == col(Game.round_id))
+        .join(Group, col(Group.id) == col(Game.group_id))
+        .join(Stage, col(Stage.id) == col(Group.stage_id))
+        .join(RosterEntry, col(RosterEntry.id) == col(BoxScoreLine.roster_entry_id))
+        .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
+        .where(
+            Stage.tournament_id == tournament.id,
+            OrgPerson.person_id == person_id,
+            col(Game.status).in_(COUNTED_STATUS),
+        )
+        .order_by(
+            col(Stage.order),
+            col(Round.number),
+            col(Game.scheduled_at).asc().nulls_last(),
+            col(Game.game_number),
+        )
+    ).all()
+    return list(dict.fromkeys(rows))

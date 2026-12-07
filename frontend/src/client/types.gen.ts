@@ -234,6 +234,10 @@ export type BoxScoreLinePublic = {
      * Efficiency
      */
     efficiency?: number;
+    /**
+     * Is Minor
+     */
+    is_minor?: boolean;
 };
 
 /**
@@ -2879,6 +2883,14 @@ export type PublicPlayer = {
      * Efficiency Explained
      */
     efficiency_explained: string;
+    /**
+     * Is Minor
+     */
+    is_minor: boolean;
+    /**
+     * Game Ids
+     */
+    game_ids: Array<string>;
 };
 
 /**
