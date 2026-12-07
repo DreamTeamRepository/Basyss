@@ -216,9 +216,16 @@ def create_play(
     user: User,
     actor: Actor,
     data: PlayCreate,
+    *,
+    sides: tuple[uuid.UUID | None, uuid.UUID | None] | None = None,
+    refresh: bool = True,
 ) -> tuple[Play, bool]:
     """Carga una jugada. Devuelve la jugada y si es nueva: mandar la misma de nuevo (mismo
-    id y mismos datos) devuelve la que ya estaba; con otros datos, 409."""
+    id y mismos datos) devuelve la que ya estaba; con otros datos, 409.
+
+    Un lote (`create_batch`) pasa los equipos del partido (`sides`, que no cambian entre
+    jugadas) y `refresh=False`: la planilla y el aviso en vivo se rehacen una vez al
+    final del lote, no en cada jugada."""
     if data.id.version != 7:
         raise UnprocessableError(
             "El id de la jugada tiene que ser un UUIDv7 generado en el dispositivo"
@@ -266,7 +273,7 @@ def create_play(
     stale = lease.check_play(
         session, game, actor, data.device_id, data.lease_epoch, data.id
     )
-    home, away = lineups.sides(session, organization, tournament, game)
+    home, away = sides or lineups.sides(session, organization, tournament, game)
     _check_people(session, data, {Side.HOME: home, Side.AWAY: away})
 
     # Un número de secuencia por partido, sin huecos: se bloquea el partido.
@@ -300,8 +307,9 @@ def create_play(
     game.detail_level = DetailLevel.PLAY_BY_PLAY
     session.add_all([play, game])
     session.flush()
-    rebuild(session, organization, tournament, game)
-    live.notify(session, game.id)
+    if refresh:
+        rebuild(session, organization, tournament, game)
+        live.notify(session, game.id)
     session.commit()
     session.refresh(play)
     return play, True
@@ -470,12 +478,24 @@ def create_batch(
 ) -> PlayBatchPublic:
     """Carga un lote de la cola de salida, en orden, una jugada por vez y por el mismo
     camino que la carga de a una: reenviar el lote entero deja la base igual. Una jugada
-    que no entra no corta el lote: vuelve con su motivo para que la revise el planillero."""
+    que no entra no corta el lote: vuelve con su motivo para que la revise el planillero.
+
+    La planilla y el aviso en vivo se rehacen una sola vez, al final del lote (rehacerlos
+    en cada jugada hacía que un lote de 200 tardara minutos)."""
     results = []
+    sides = lineups.sides(session, organization, tournament, game)
     for data in batch.plays:
         try:
             play, created = create_play(
-                session, organization, tournament, game, user, actor, data
+                session,
+                organization,
+                tournament,
+                game,
+                user,
+                actor,
+                data,
+                sides=sides,
+                refresh=False,
             )
         except DomainError as e:
             session.rollback()
@@ -491,6 +511,10 @@ def create_batch(
                 stale_lease=play.stale_lease,
             )
         )
+    if any(r.status == "created" for r in results):
+        rebuild(session, organization, tournament, game)
+        live.notify(session, game.id)
+        session.commit()
     return PlayBatchPublic(results=results)
 
 
