@@ -78,7 +78,10 @@ function PublicLeaders({
   return (
     <div className="flex flex-col gap-4">
       {withLeaders.size > 0 && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          <p className="text-sm text-muted-foreground">
+            El líder de cada estadística en una placa
+          </p>
           <LeadersPlacaButton variant={{ kind: "all" }} {...placa} />
         </div>
       )}

@@ -46,10 +46,10 @@ const shortName = (name: string) => {
   return rest.length > 0 ? `${first.slice(0, 1)}. ${rest.join(" ")}` : name
 }
 
-/** "Con al menos el 50 % de los partidos de su equipo". */
+/** El mínimo de partidos del reglamento, que ya aplicó la API. */
 const minGamesNote = (percent: number) =>
   percent > 0
-    ? `Con al menos el ${percent} % de los partidos de su equipo`
+    ? `Entre los que jugaron al menos el ${percent} % de los partidos de su equipo`
     : null
 
 export type LeadersPlacaVariant =
@@ -95,15 +95,25 @@ function Header({
   tournamentName,
   context,
   post,
+  onTeamColor,
 }: {
   label: string
   tournamentName: string
   context: string
   post: boolean
+  /** Sobre el color de un equipo el naranja puede no leerse (un rojo): va en blanco. */
+  onTeamColor: boolean
 }) {
   return (
     <div style={{ width: "100%" }}>
-      <div style={eyebrow}>{label}</div>
+      <div
+        style={{
+          ...eyebrow,
+          color: onTeamColor ? PLACA_COLORS.white : eyebrow.color,
+        }}
+      >
+        {label}
+      </div>
       <div style={{ marginTop: 10 }}>
         <FitText
           text={tournamentName}
@@ -162,7 +172,7 @@ function Who({
           text={leader.team_name}
           fallback={leader.team_short_name}
           size={teamSize}
-          minSize={Math.round(teamSize * 0.8)}
+          minSize={Math.round(teamSize * 0.92)}
           lineHeight={1.15}
           style={{ fontWeight: 600, color: PLACA_COLORS.soft }}
         />
@@ -272,7 +282,7 @@ function OneStat({
             data-leader-average
             style={{
               ...numbers,
-              fontSize: post ? 250 : 290,
+              fontSize: post ? 230 : 330,
               lineHeight: 0.82,
             }}
           >
@@ -293,14 +303,14 @@ function OneStat({
         <div style={{ minWidth: 0 }}>
           {crestOf(first, image, post ? 110 : 130)}
           <div style={{ marginTop: 20 }}>
-            <Who leader={first} size={post ? 58 : 66} teamSize={28} lines={2} />
+            <Who leader={first} size={post ? 58 : 72} teamSize={28} lines={2} />
           </div>
         </div>
       </div>
       {rest.length > 0 && (
         <div
           style={{
-            marginTop: post ? 28 : 48,
+            marginTop: post ? 24 : 52,
             borderTop: `3px solid ${PLACA_COLORS.line}`,
           }}
         >
@@ -312,7 +322,7 @@ function OneStat({
                 gridTemplateColumns: "56px 64px minmax(0, 1fr) auto",
                 alignItems: "center",
                 columnGap: 24,
-                padding: post ? "12px 0" : "16px 0",
+                padding: post ? "10px 0" : "16px 0",
                 borderBottom: `2px solid ${PLACA_COLORS.line}`,
               }}
             >
@@ -385,6 +395,7 @@ export function LeadersPlaca({
           tournamentName={tournamentName}
           context={context}
           post={post}
+          onTeamColor={Boolean(hero)}
         />
         {single ? (
           <OneStat stat={single} image={image} post={post} />
