@@ -77,6 +77,13 @@ export const canPlacaLine = (
       game.away_score !== null,
   )
 
+/** Si el apellido no entra en la banda, el primero de un apellido compuesto
+ * ("Fernández" de "Fernández Rodríguez"); nunca una partícula suelta ("de"). */
+const firstSurname = (lastName: string) => {
+  const [first, ...rest] = lastName.split(" ")
+  return rest.length > 0 && first.length > 3 ? first : null
+}
+
 /** "7/3/2026", en la hora de Argentina. */
 const shortDate = (iso: string) => {
   const [year, month, day] = localParts(iso).day.split("-").map(Number)
@@ -98,8 +105,7 @@ const SIZES = {
     name: 92,
     number: 196,
     label: 36,
-    jersey: 1300,
-    jerseyTop: 150,
+    jersey: 1000,
   },
   post: {
     header: 96,
@@ -108,8 +114,7 @@ const SIZES = {
     name: 84,
     number: 148,
     label: 30,
-    jersey: 1000,
-    jerseyTop: 20,
+    jersey: 800,
   },
 } as const
 
@@ -166,26 +171,6 @@ export function PlayerLinePlaca({
     <PlacaCanvas
       format={format}
       background={background}
-      backdrop={
-        <div
-          aria-hidden
-          style={{
-            position: "absolute",
-            right: -60,
-            top: s.jerseyTop,
-            fontStretch: "62%",
-            fontWeight: 900,
-            fontSize: s.jersey,
-            lineHeight: 0.8,
-            letterSpacing: "-0.02em",
-            fontVariantNumeric: "tabular-nums lining-nums",
-            color: "rgba(0, 0, 0, 0.16)",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {jersey}
-        </div>
-      }
       sponsor={
         sponsor ? { name: sponsor.name, logo: image(sponsor.logo_url) } : null
       }
@@ -294,7 +279,7 @@ export function PlayerLinePlaca({
                 boxSizing: "border-box",
               }}
             >
-              <div style={{ width: "42%", flexShrink: 0 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <FitText
                   text={`vs. ${rival}`}
                   fallback={rivalShort ? `vs. ${rivalShort}` : null}
@@ -310,7 +295,9 @@ export function PlayerLinePlaca({
                   }}
                 />
               </div>
-              <div style={{ flex: 1, minWidth: 0, textAlign: "right" }}>
+              <div
+                style={{ flexShrink: 0, maxWidth: "64%", textAlign: "right" }}
+              >
                 <FitText
                   text={line.first_name}
                   size={30}
@@ -326,8 +313,9 @@ export function PlayerLinePlaca({
                 />
                 <FitText
                   text={line.last_name}
+                  fallback={firstSurname(line.last_name)}
                   size={s.name}
-                  minSize={44}
+                  minSize={40}
                   lineHeight={0.95}
                   style={{
                     fontStretch: "68%",
@@ -342,6 +330,8 @@ export function PlayerLinePlaca({
           </div>
           <div
             style={{
+              position: "relative",
+              overflow: "hidden",
               flex: 1,
               minWidth: 0,
               background: PLACA_COLORS.white,
@@ -352,10 +342,31 @@ export function PlayerLinePlaca({
               flexDirection: "column",
             }}
           >
+            {/* El dorsal gigante en lugar de la foto: una marca de agua del color del
+                equipo, detrás de los números. */}
+            <div
+              aria-hidden
+              style={{
+                position: "absolute",
+                right: -24,
+                bottom: -Math.round(s.jersey * 0.08),
+                fontStretch: "62%",
+                fontWeight: 900,
+                fontSize: s.jersey,
+                lineHeight: 0.8,
+                letterSpacing: "-0.03em",
+                fontVariantNumeric: "tabular-nums lining-nums",
+                color: `color-mix(in oklab, ${background} 12%, ${PLACA_COLORS.white})`,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {jersey}
+            </div>
             {stats.map((stat, index) => (
               <div
                 key={stat.label}
                 style={{
+                  position: "relative",
                   flex: 1,
                   display: "flex",
                   flexDirection: "column",
