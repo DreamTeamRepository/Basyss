@@ -1,7 +1,9 @@
+import { writeFile } from "node:fs/promises"
 import path from "node:path"
 import {
   type APIRequestContext,
   expect,
+  type Locator,
   type Page,
   test,
 } from "@playwright/test"
@@ -137,6 +139,17 @@ async function crestPng(page: Page) {
   return Buffer.from(base64, "base64")
 }
 
+/** Una captura para revisar el diseño: va al reporte de Playwright (también el del CI)
+ * y, si se define EVIDENCE_DIR, a esa carpeta. */
+async function capture(name: string, target: Page | Locator) {
+  const body =
+    "goto" in target
+      ? await target.screenshot({ fullPage: true })
+      : await target.screenshot()
+  await test.info().attach(name, { body, contentType: "image/png" })
+  if (evidenceDir) await writeFile(path.join(evidenceDir, name), body)
+}
+
 /** Que la imagen del escudo cargó (no es un ícono roto). */
 async function expectLoaded(page: Page, name: string) {
   const crest = page.getByRole("img", { name, exact: true }).first()
@@ -244,9 +257,7 @@ test("El administrador carga colores y escudo, y se ven en las páginas pública
     table.getByRole("img", { name: "Maxikiosco Tato" }),
   ).toBeVisible()
   await expect(table.getByRole("img", { name: "Balcap" })).toBeVisible()
-  if (evidenceDir) {
-    await table.screenshot({ path: path.join(evidenceDir, "tabla.png") })
-  }
+  await capture("tabla.png", table)
 
   // La cabecera del partido.
   await pub.getByRole("tab", { name: "Partidos" }).click()
@@ -254,24 +265,11 @@ test("El administrador carga colores y escudo, y se ven en las páginas pública
   await expect(pub.getByRole("heading", { level: 1 })).toContainText("70 a 61")
   await expectLoaded(pub, "Maxikiosco Tato")
   await expect(pub.getByRole("img", { name: rival })).toBeVisible()
-  if (evidenceDir) {
-    await pub.screenshot({
-      path: path.join(evidenceDir, "partido.png"),
-      fullPage: true,
-    })
-    await pub.goto(`/${slug}/torneos/${tournamentId}`)
-    await expect(gameRow).toBeVisible()
-    await pub.screenshot({
-      path: path.join(evidenceDir, "fixture.png"),
-      fullPage: true,
-    })
-    await pub.goto(`/${slug}/torneos/${tournamentId}/equipos/${tato}`)
-    await expectLoaded(pub, "Maxikiosco Tato")
-    await pub.screenshot({
-      path: path.join(evidenceDir, "equipo.png"),
-      fullPage: true,
-    })
-  }
+  await capture("partido.png", pub)
+
+  await pub.goto(`/${slug}/torneos/${tournamentId}`)
+  await expect(gameRow).toBeVisible()
+  await capture("fixture.png", pub)
   await visitor.close()
 })
 

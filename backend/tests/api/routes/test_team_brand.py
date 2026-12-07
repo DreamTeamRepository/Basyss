@@ -80,6 +80,23 @@ def test_without_colors_each_team_has_its_own_default_pair(liga: Liga) -> None:
     assert len(set(DEFAULT_BRAND_COLORS)) == len(DEFAULT_BRAND_COLORS) >= 12
 
 
+def _luminance(hex_color: str) -> float:
+    """Luminancia relativa de WCAG 2."""
+    linear: list[float] = []
+    for i in (1, 3, 5):
+        c = int(hex_color[i : i + 2], 16) / 255
+        linear.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+@pytest.mark.parametrize("primary,secondary", DEFAULT_BRAND_COLORS)
+def test_default_pairs_take_white_text(primary: str, secondary: str) -> None:
+    # La sigla va en blanco sobre el principal: contraste AA (4,5:1) en todos los pares,
+    # y el secundario distinto del principal (es el borde).
+    assert 1.05 / (_luminance(primary) + 0.05) >= 4.5, primary
+    assert primary != secondary
+
+
 def test_admin_changes_colors(liga: Liga) -> None:
     r = brand(
         liga, {"primary_color": "#a1b2c3", "secondary_color": "ffffff"}, liga.admin
