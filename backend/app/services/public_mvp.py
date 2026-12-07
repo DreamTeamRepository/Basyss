@@ -106,7 +106,7 @@ def _open_poll(session: Session, game: Game) -> PublicMvpPoll | None:
     if not lines:
         return None
     # Dos lecturas a la vez: la segunda no hace nada (una votación por partido).
-    session.execute(
+    session.exec(
         insert(PublicMvpPoll)
         .values(
             id=uuid.uuid4(),
@@ -230,7 +230,7 @@ def _box_players(
                 last_name=f"{line.last_name[:1]}." if minor else line.last_name,
                 is_minor=minor,
                 jersey_number=line.jersey_number,
-                side=side,  # type: ignore[arg-type]
+                side="home" if side == "home" else "away",
                 team_name=team.team_name,
                 points=line.points,
                 rebounds=line.rebounds,
