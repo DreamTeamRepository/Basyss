@@ -54,6 +54,8 @@ def test_public_pages_without_login(client: TestClient, tabla: Tabla) -> None:
     )
     assert status == 200 and isinstance(standings, dict)
     assert sum(r["played"] for r in standings["rows"]) == 2
+    # Para la placa de la tabla (E11.7): las zonas y la fecha (a medias: ninguna).
+    assert standings["zones"] == [] and standings["last_round"] is None
 
     game = tabla.games[0]["id"]
     status, one = public(client, slug, f"/tournaments/{liga.tournament}/games/{game}")
@@ -64,6 +66,27 @@ def test_public_pages_without_login(client: TestClient, tabla: Tabla) -> None:
     assert status == 200
     status, _ = public(client, slug, f"/tournaments/{liga.tournament}/leaders")
     assert status == 200
+
+
+def test_public_byes(client: TestClient, tabla: Tabla) -> None:
+    """La fecha libre de cada fecha (E11.9), para el fixture público y la placa de la
+    previa: con siete equipos, uno por fecha y cada equipo una vez."""
+    liga = tabla.liga
+    status, detail = public(
+        client, liga.organization.slug, f"/tournaments/{liga.tournament}"
+    )
+    assert status == 200 and isinstance(detail, dict)
+    byes = detail["byes"]
+    group = tabla.group["id"]
+    expected = [
+        (group, r["name"], bye["label"])
+        for r in tabla.fixture["rounds"]
+        for bye in r["byes"]
+    ]
+    assert [(b["group_id"], b["round_name"], b["label"]) for b in byes] == expected
+    assert len(byes) == 7 and byes[0]["round_name"] == "Fecha 1"
+    assert byes[0]["label"] == "Maxikiosco Tato"
+    assert len({b["label"] for b in byes}) == 7
 
 
 def test_not_public(client: TestClient, db: Session, tabla: Tabla) -> None:

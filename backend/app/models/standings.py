@@ -58,6 +58,23 @@ class StandingRowPublic(SQLModel):
     criterion_name: str
 
 
+class StandingZonePublic(SQLModel):
+    """Una zona de la tabla: los puestos que clasifican a un cuadro de una fase
+    siguiente ("1° a 4° → Copa de Oro")."""
+
+    group_id: uuid.UUID
+    # Cómo se nombra el cuadro de destino: el de su fase si es el único ("Playoffs") o
+    # el suyo ("Copa de Oro").
+    name: str
+    positions: list[int]
+
+
 class StandingsPublic(SQLModel):
     group_id: uuid.UUID
     rows: list[StandingRowPublic]
+    # A qué cuadro va cada puesto, ordenadas por el primer puesto de cada una.
+    zones: list[StandingZonePublic] = []
+    # La última fecha con resultados, si está completa: la tabla es "después de la
+    # Fecha 5". Null si todavía no hay resultados o si esa fecha tiene partidos sin
+    # terminar (la tabla está a mitad de una fecha).
+    last_round: str | None = None

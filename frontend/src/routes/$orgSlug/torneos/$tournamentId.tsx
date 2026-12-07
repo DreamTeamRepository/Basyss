@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { PublicService, type SponsorPublic } from "@/client"
+import { RoundPreviewPlacaButton } from "@/components/Placas"
 import {
   LeadersPlacaButton,
   statsWithLeaders,
 } from "@/components/Placas/LeadersPlaca"
+import { TablePlacaButton } from "@/components/Placas/TablePlaca"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import {
   publicKey,
@@ -26,11 +28,17 @@ function PublicStandings({
   tournamentId,
   groupId,
   groupName,
+  stageName,
+  tournamentName,
+  sponsor,
 }: {
   orgSlug: string
   tournamentId: string
   groupId: string
   groupName: string
+  stageName: string
+  tournamentName: string
+  sponsor: SponsorPublic | null | undefined
 }) {
   const { data } = useQuery({
     queryKey: [...publicKey(orgSlug), tournamentId, "standings", groupId],
@@ -46,7 +54,23 @@ function PublicStandings({
       ).data,
   })
   if (!data) return <Skeleton className="h-40 w-full" />
-  return <StandingsView data={data} groupName={groupName} />
+  return (
+    <div className="flex flex-col gap-2">
+      <StandingsView data={data} groupName={groupName} />
+      {/* Con al menos un partido jugado: una tabla en cero no se comparte. */}
+      {data.rows.some((row) => row.played > 0) && (
+        <div>
+          <TablePlacaButton
+            tournamentName={tournamentName}
+            stageName={stageName}
+            groupName={groupName}
+            standings={data}
+            sponsor={sponsor}
+          />
+        </div>
+      )}
+    </div>
+  )
 }
 
 function PublicLeaders({
@@ -190,15 +214,35 @@ function PublicTournament() {
                     ? group.name
                     : `${group.stage_name} · ${group.name}`}
                 </h2>
-                {rounds.map((round) => (
-                  <div key={round} className="rounded-lg border bg-card">
-                    <h3 className="border-b px-3 py-2 text-sm font-medium text-muted-foreground">
-                      {round}
-                    </h3>
-                    <ul aria-label={`${group.name}, ${round}`}>
-                      {games
-                        .filter((g) => g.round_name === round)
-                        .map((game) => (
+                {rounds.map((round) => {
+                  const roundGames = games.filter((g) => g.round_name === round)
+                  // La previa (E11.9): los partidos que todavía no se jugaron.
+                  const upcoming = roundGames.filter(
+                    (g) => g.status === "scheduled",
+                  )
+                  const byes = (data.byes ?? [])
+                    .filter(
+                      (b) => b.group_id === group.id && b.round_name === round,
+                    )
+                    .map((b) => b.label)
+                  return (
+                    <div key={round} className="rounded-lg border bg-card">
+                      <div className="flex min-h-11 items-center justify-between gap-2 border-b px-3 py-1">
+                        <h3 className="text-sm font-medium text-muted-foreground">
+                          {round}
+                        </h3>
+                        {upcoming.length > 0 && (
+                          <RoundPreviewPlacaButton
+                            tournamentName={data.name}
+                            roundName={round}
+                            games={upcoming}
+                            byes={byes}
+                            sponsor={data.sponsor}
+                          />
+                        )}
+                      </div>
+                      <ul aria-label={`${group.name}, ${round}`}>
+                        {roundGames.map((game) => (
                           <PublicGameRow
                             key={game.id}
                             game={game}
@@ -206,9 +250,16 @@ function PublicTournament() {
                             tournamentId={tournamentId}
                           />
                         ))}
-                    </ul>
-                  </div>
-                ))}
+                      </ul>
+                      {byes.length > 0 && (
+                        <p className="border-t px-3 py-2 text-sm">
+                          <span className="text-muted-foreground">Libre:</span>{" "}
+                          {byes.join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
               </section>
             )
           })}
@@ -226,6 +277,9 @@ function PublicTournament() {
                 tournamentId={tournamentId}
                 groupId={group.id}
                 groupName={group.name}
+                stageName={group.stage_name}
+                tournamentName={data.name}
+                sponsor={data.sponsor}
               />
             ))
           )}

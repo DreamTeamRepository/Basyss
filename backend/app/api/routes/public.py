@@ -47,6 +47,7 @@ from app.models import (
 )
 from app.models.public import (
     CareerTournament,
+    PublicBye,
     PublicCareer,
     PublicGame,
     PublicGroup,
@@ -235,6 +236,12 @@ def read_public_tournament(
             for g, s in groups
         ],
         games=[_game(g, teams) for g in games],
+        byes=[
+            PublicBye(group_id=group_id, round_name=round_name, label=label)
+            for group_id, round_name, label in schedule.tournament_byes(
+                session, org.organization, tournament.id
+            )
+        ],
         sponsor=sponsors.public_sponsor(org.plan, tournament, storage),
     )
 

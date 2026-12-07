@@ -195,6 +195,7 @@ from app.models.standings import (
     StandingRow,
     StandingRowPublic,
     StandingsPublic,
+    StandingZonePublic,
 )
 from app.models.teams import (
     Registration,
@@ -428,6 +429,7 @@ __all__ = [
     "PlaysPublic",
     "StandingRowPublic",
     "StandingsPublic",
+    "StandingZonePublic",
     "GameCorrection",
     "GameCorrectionPublic",
     "GameCorrectionsPublic",
