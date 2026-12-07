@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query"
 
 import { type StandingsPublic, StandingsService } from "@/client"
 import { stagesKey } from "@/components/Formats/queries"
+import TeamCrest from "@/components/Public/TeamCrest"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -102,11 +103,18 @@ export const StandingsView = ({
                 <TableCell className="text-right tabular">
                   {row.position}
                 </TableCell>
-                <TableCell
-                  className="max-w-48 truncate font-medium"
-                  title={row.label}
-                >
-                  {row.label}
+                <TableCell className="max-w-56 font-medium" title={row.label}>
+                  <span className="flex items-center gap-2">
+                    {row.team && (
+                      <TeamCrest
+                        name={row.team.name}
+                        shortName={row.team.short_name}
+                        brand={row.team.brand}
+                        size="sm"
+                      />
+                    )}
+                    <span className="min-w-0 truncate">{row.label}</span>
+                  </span>
                 </TableCell>
                 {[
                   row.played,

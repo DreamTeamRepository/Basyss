@@ -6,7 +6,10 @@ import { useMemo } from "react"
 import { DataTable } from "@/components/Common/DataTable"
 import { PendingRows } from "@/components/People/PageStates"
 import { getTeamColumns } from "@/components/Teams/columns"
-import { teamsQueryOptions } from "@/components/Teams/queries"
+import {
+  myTeamsQueryOptions,
+  teamsQueryOptions,
+} from "@/components/Teams/queries"
 import TeamDialog from "@/components/Teams/TeamDialog"
 import useAuth from "@/hooks/useAuth"
 import { organizationQueryOptions } from "@/hooks/useOrganizations"
@@ -45,7 +48,11 @@ function Teams() {
         {canManage && <TeamDialog orgSlug={orgSlug} />}
       </div>
 
-      <TeamsTable orgSlug={orgSlug} canManage={canManage} />
+      <TeamsTable
+        orgSlug={orgSlug}
+        canManage={canManage}
+        isDelegate={organization.roles.includes("delegate")}
+      />
     </div>
   )
 }
@@ -53,14 +60,26 @@ function Teams() {
 function TeamsTable({
   orgSlug,
   canManage,
+  isDelegate,
 }: {
   orgSlug: string
   canManage: boolean
+  isDelegate: boolean
 }) {
   const { data, isPending } = useQuery(teamsQueryOptions(orgSlug))
+  // El delegado cambia el escudo de sus equipos (E11.2).
+  const { data: mine } = useQuery({
+    ...myTeamsQueryOptions(orgSlug),
+    enabled: isDelegate && !canManage,
+  })
   const columns = useMemo(
-    () => getTeamColumns(orgSlug, canManage),
-    [orgSlug, canManage],
+    () =>
+      getTeamColumns(
+        orgSlug,
+        canManage,
+        new Set((mine?.data ?? []).map((team) => team.id)),
+      ),
+    [orgSlug, canManage, mine],
   )
 
   if (isPending) return <PendingRows />

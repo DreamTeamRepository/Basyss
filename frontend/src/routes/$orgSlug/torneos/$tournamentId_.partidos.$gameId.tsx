@@ -6,6 +6,7 @@ import { PublicService, type TeamBoxScorePublic } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
 import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
 import { publicKey } from "@/components/Public/queries"
+import TeamCrest from "@/components/Public/TeamCrest"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -156,17 +157,21 @@ function PublicGamePage() {
         <p className="text-sm text-muted-foreground">
           {game.stage_name} · {game.group_name} · {game.round_name}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {game.home}{" "}
-          {played ? (
-            <span className="tabular">
-              {homeScore} a {awayScore}
-            </span>
-          ) : (
-            "vs."
-          )}{" "}
-          {game.away}
-        </h1>
+        <div className="flex items-center gap-3">
+          <TeamCrest name={game.home} brand={game.home_brand} size="md" />
+          <h1 className="text-2xl font-bold tracking-tight">
+            {game.home}{" "}
+            {played ? (
+              <span className="tabular">
+                {homeScore} a {awayScore}
+              </span>
+            ) : (
+              "vs."
+            )}{" "}
+            {game.away}
+          </h1>
+          <TeamCrest name={game.away} brand={game.away_brand} size="md" />
+        </div>
         <p className="text-sm text-muted-foreground">
           {isLive ? (
             <span className="font-semibold text-destructive">En vivo</span>
