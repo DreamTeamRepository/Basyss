@@ -132,6 +132,8 @@ def test_register_teams_and_list_them(
         "id": by_short["AM"]["id"],
         "name": "Aberturas Martoglio",
         "short_name": "AM",
+        # El escudo (E11.2), el mismo que en el equipo.
+        "brand": by_short["AM"]["brand"],
     }
 
     r = client.get(url, headers=admin.headers)

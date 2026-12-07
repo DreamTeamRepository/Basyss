@@ -22,19 +22,31 @@ from app.models import (
     RegistrationPublic,
     RegistrationTeam,
     Team,
+    TeamBrand,
     Tournament,
 )
-from app.services.teams import get_team
+from app.services.teams import get_team, team_brands
 from app.services.tournaments import get_tournament
 
 NOT_FOUND = "Esa inscripción no está en el torneo"
 
 
-def _to_public(registration: Registration, team: Team) -> RegistrationPublic:
+def registration_team(
+    team: Team, brands: dict[uuid.UUID, TeamBrand]
+) -> RegistrationTeam:
+    """El equipo de una inscripción, con su escudo (`brands`, de `team_brands`)."""
+    return RegistrationTeam(
+        id=team.id, name=team.name, short_name=team.short_name, brand=brands[team.id]
+    )
+
+
+def _to_public(
+    registration: Registration, team: Team, brands: dict[uuid.UUID, TeamBrand]
+) -> RegistrationPublic:
     return RegistrationPublic(
         id=registration.id,
         tournament_id=registration.tournament_id,
-        team=RegistrationTeam(id=team.id, name=team.name, short_name=team.short_name),
+        team=registration_team(team, brands),
         created_at=registration.created_at,
     )
 
@@ -44,7 +56,7 @@ def registration_public(
 ) -> RegistrationPublic:
     team = session.get(Team, registration.team_id)
     assert team  # Clave foránea: no puede faltar.
-    return _to_public(registration, team)
+    return _to_public(registration, team, team_brands(session, team.organization_id))
 
 
 def list_registrations(
@@ -58,7 +70,8 @@ def list_registrations(
         .where(Registration.tournament_id == tournament.id)
         .order_by(func.lower(Team.name))
     ).all()
-    return [_to_public(registration, team) for registration, team in rows]
+    brands = team_brands(session, organization.id)
+    return [_to_public(registration, team, brands) for registration, team in rows]
 
 
 def get_registration(
@@ -125,8 +138,9 @@ def register_teams(
     for registration in registrations:
         session.refresh(registration)
     by_id = {team.id: team for team in teams}
+    brands = team_brands(session, organization.id)
     return sorted(
-        (_to_public(r, by_id[r.team_id]) for r in registrations),
+        (_to_public(r, by_id[r.team_id], brands) for r in registrations),
         key=lambda public: public.team.name.lower(),
     )
 

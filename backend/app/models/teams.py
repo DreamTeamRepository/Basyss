@@ -1,5 +1,6 @@
 """Equipos de una organización, sus delegados y su inscripción en torneos."""
 
+import re
 import uuid
 from datetime import datetime
 
@@ -26,6 +27,24 @@ def clean_short_name(value: str | None) -> str | None:
     return cleaned
 
 
+HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def clean_color(value: str | None) -> str | None:
+    """Un color como `#RRGGBB`, en mayúsculas. Vacío (o null) borra el color: el equipo
+    vuelve al par por defecto."""
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if not cleaned.startswith("#"):
+        cleaned = f"#{cleaned}"
+    if not HEX_COLOR.match(cleaned):
+        raise ValueError("El color tiene que ser como #1D4ED8 (# y seis dígitos hex)")
+    return cleaned.upper()
+
+
 # --- Tablas ---------------------------------------------------------------------
 
 
@@ -45,6 +64,11 @@ class Team(SQLModel, table=True):
     name: str = Field(max_length=100)
     # La sigla, como en el marcador: "MKT", "TyG", "RN19".
     short_name: str = Field(max_length=SHORT_NAME_MAX)
+    # El escudo (E11.2): dos colores (`#RRGGBB`) y la imagen, en el almacenamiento de
+    # siempre (app/core/storage.py). Sin colores, un par por defecto (`team_brands`).
+    primary_color: str | None = Field(default=None, max_length=7)
+    secondary_color: str | None = Field(default=None, max_length=7)
+    crest_key: str | None = Field(default=None, max_length=255)
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
@@ -103,6 +127,28 @@ class TeamUpdate(ShortNamedInput):
     short_name: str | None = Field(default=None, min_length=1)
 
 
+class TeamBrandUpdate(SQLModel):
+    """Los colores del escudo. Solo cambia lo que se manda; null o vacío borra el color
+    (el equipo vuelve al par por defecto). La imagen va aparte (PUT .../crest)."""
+
+    primary_color: str | None = None
+    secondary_color: str | None = None
+
+    @field_validator("primary_color", "secondary_color")
+    @classmethod
+    def _color(cls, value: str | None) -> str | None:
+        return clean_color(value)
+
+
+class TeamBrand(SQLModel):
+    """Cómo se ve un equipo: sus colores ya resueltos (los suyos o el par por defecto)
+    y la URL de su escudo, si tiene. Sin escudo se muestra la sigla sobre el principal."""
+
+    primary_color: str
+    secondary_color: str
+    crest_url: str | None = None
+
+
 class TeamDelegateCreate(SQLModel):
     user_id: uuid.UUID
 
@@ -117,6 +163,10 @@ class TeamPublic(SQLModel):
     id: uuid.UUID
     name: str
     short_name: str
+    # Los cargados (null si no tiene): los del formulario. Los que se muestran, en `brand`.
+    primary_color: str | None
+    secondary_color: str | None
+    brand: TeamBrand
     delegates: list[TeamDelegatePublic]
     created_at: datetime
 
@@ -143,6 +193,7 @@ class RegistrationTeam(SQLModel):
     id: uuid.UUID
     name: str
     short_name: str
+    brand: TeamBrand
 
 
 class RegistrationCreate(SQLModel):

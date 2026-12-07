@@ -1,19 +1,25 @@
 """Equipos de una organización, sus delegados y su inscripción en torneos.
 
-Los lee cualquier miembro de la organización; los gestiona su administrador.
+Los lee cualquier miembro de la organización; los gestiona su administrador. El escudo
+(colores e imagen) lo cambian también los delegados del equipo.
 """
 
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, UploadFile
 
-from app.api.deps import OrgAdminDep, OrgContextDep, SessionDep
+from app.api.deps import OrgAdminDep, OrgContext, OrgContextDep, SessionDep
+from app.core.storage import MAX_IMAGE_BYTES, Storage, get_storage
+from app.errors import ForbiddenError
 from app.models import (
     Message,
+    OrgRole,
     RegistrationCreate,
     RegistrationPublic,
     RegistrationsPublic,
+    Team,
+    TeamBrandUpdate,
     TeamCreate,
     TeamDelegateCreate,
     TeamDelegateInvite,
@@ -27,6 +33,21 @@ from app.services import registrations as registrations_service
 from app.services import teams as service
 
 router = APIRouter(prefix="/orgs/{org_slug}/teams", tags=["teams"])
+
+StorageDep = Annotated[Storage, Depends(get_storage)]
+
+
+def _brand_team(session: SessionDep, ctx: OrgContext, team_id: uuid.UUID) -> Team:
+    """El equipo, si el usuario puede cambiar su escudo: el administrador o un delegado
+    del equipo (si no, 403)."""
+    team = service.get_team(session, ctx.organization, team_id)
+    if not ctx.has_role(OrgRole.ORG_ADMIN) and not service.is_team_delegate(
+        session, team, ctx.user
+    ):
+        raise ForbiddenError(
+            f"Solo el administrador o un delegado de {team.name} pueden cambiar su escudo"
+        )
+    return team
 
 
 @router.get("", response_model=TeamsPublic)
@@ -59,9 +80,45 @@ def update_team(
 
 
 @router.delete("/{team_id}", response_model=Message)
-def delete_team(session: SessionDep, ctx: OrgAdminDep, team_id: uuid.UUID) -> Any:
-    service.delete_team(session, ctx.organization, team_id)
+def delete_team(
+    session: SessionDep, ctx: OrgAdminDep, storage: StorageDep, team_id: uuid.UUID
+) -> Any:
+    service.delete_team(session, ctx.organization, team_id, storage)
     return Message(message="Equipo borrado")
+
+
+@router.patch("/{team_id}/brand", response_model=TeamPublic)
+def update_team_brand(
+    session: SessionDep, ctx: OrgContextDep, team_id: uuid.UUID, data: TeamBrandUpdate
+) -> Any:
+    """Los colores del escudo. Solo cambia lo que se manda; null o "" borra el color."""
+    team = _brand_team(session, ctx, team_id)
+    team = service.update_brand(session, ctx.organization, team.id, data)
+    return service.team_public(session, team)
+
+
+@router.put("/{team_id}/crest", response_model=TeamPublic)
+def upload_team_crest(
+    session: SessionDep,
+    ctx: OrgContextDep,
+    storage: StorageDep,
+    team_id: uuid.UUID,
+    file: UploadFile,
+) -> Any:
+    """La imagen del escudo: JPG, PNG o WebP de hasta 5 MB. Reemplaza la anterior."""
+    team = _brand_team(session, ctx, team_id)
+    data = file.file.read(MAX_IMAGE_BYTES + 1)
+    team = service.set_crest(session, ctx.organization, team.id, data, storage)
+    return service.team_public(session, team)
+
+
+@router.delete("/{team_id}/crest", response_model=TeamPublic)
+def delete_team_crest(
+    session: SessionDep, ctx: OrgContextDep, storage: StorageDep, team_id: uuid.UUID
+) -> Any:
+    team = _brand_team(session, ctx, team_id)
+    team = service.remove_crest(session, ctx.organization, team.id, storage)
+    return service.team_public(session, team)
 
 
 @router.post("/{team_id}/delegates", response_model=TeamPublic)
