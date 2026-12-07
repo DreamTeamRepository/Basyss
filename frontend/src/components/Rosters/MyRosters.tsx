@@ -3,8 +3,10 @@ import { Link as RouterLink } from "@tanstack/react-router"
 import { ChevronRight } from "lucide-react"
 
 import type { TeamPublic, TeamRostersPublic } from "@/client"
+import TeamCrest from "@/components/Public/TeamCrest"
 import { Skeleton } from "@/components/ui/skeleton"
 import { myTeamsQueryOptions } from "../Teams/queries"
+import TeamBrandDialog from "../Teams/TeamBrandDialog"
 import { playersLabel, teamRostersQueryOptions } from "./queries"
 
 const TeamRosters = ({
@@ -19,10 +21,19 @@ const TeamRosters = ({
   const list = rosters?.data
   return (
     <li className="flex flex-col">
-      <div className="flex items-baseline gap-2 px-3 pt-3 pb-1">
+      <div className="flex items-center gap-2 px-3 pt-3 pb-1">
+        <TeamCrest
+          name={team.name}
+          shortName={team.short_name}
+          brand={team.brand}
+          size="sm"
+        />
         <h3 className="font-semibold">{team.name}</h3>
         <span className="text-xs font-semibold text-muted-foreground tabular">
           {team.short_name}
+        </span>
+        <span className="ml-auto">
+          <TeamBrandDialog orgSlug={orgSlug} team={team} />
         </span>
       </div>
       {list === undefined ? (
@@ -89,7 +100,8 @@ const MyRosters = ({ orgSlug }: { orgSlug: string }) => {
           Tus equipos
         </h2>
         <p className="text-sm text-muted-foreground">
-          Los planteles que cargás como delegado, uno por torneo.
+          Los planteles que cargás como delegado, uno por torneo, y el escudo de
+          cada equipo.
         </p>
       </div>
       {teamList.length === 0 ? (

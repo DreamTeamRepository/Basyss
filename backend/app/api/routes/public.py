@@ -38,6 +38,7 @@ from app.models import (
     Stage,
     StandingsPublic,
     Team,
+    TeamBrand,
     Tournament,
     TournamentGamePublic,
     TournamentLeadersPublic,
@@ -70,6 +71,7 @@ from app.services import (
     standings,
 )
 from app.services import plays as plays_service
+from app.services import teams as teams_service
 from app.services import tournaments as tournaments_service
 
 router = APIRouter(prefix="/public/orgs/{org_slug}", tags=["public"])
@@ -111,7 +113,22 @@ def _tournament(t: TournamentPublic, starts_on: date | None = None) -> PublicTou
     )
 
 
-def _game(g: TournamentGamePublic) -> PublicGame:
+def _registration_brands(
+    session: Session, organization: Organization, tournament_id: uuid.UUID
+) -> dict[uuid.UUID, TeamBrand]:
+    """El escudo de cada inscripción del torneo (E11.2). Inscripción -> escudo."""
+    brands = teams_service.team_brands(session, organization.id)
+    return {
+        registration_id: brands[team_id]
+        for registration_id, team_id in session.exec(
+            select(Registration.id, Registration.team_id).where(
+                Registration.tournament_id == tournament_id
+            )
+        ).all()
+    }
+
+
+def _game(g: TournamentGamePublic, brands: dict[uuid.UUID, TeamBrand]) -> PublicGame:
     return PublicGame(
         id=g.id,
         group_id=g.group_id,
@@ -128,6 +145,12 @@ def _game(g: TournamentGamePublic) -> PublicGame:
         periods=g.periods,
         outcome=g.outcome,
         referees=[r.name for r in g.referees],
+        home_brand=brands.get(g.home.registration_id)
+        if g.home.registration_id
+        else None,
+        away_brand=brands.get(g.away.registration_id)
+        if g.away.registration_id
+        else None,
     )
 
 
@@ -195,6 +218,7 @@ def read_public_tournament(
         .order_by(col(Stage.order), col(Group.order))
     ).all()
     games = schedule.tournament_games(session, org.organization, tournament.id)
+    brands = _registration_brands(session, org.organization, tournament.id)
     return PublicTournamentDetail(
         **_tournament(public).model_dump(),
         organization_name=org.organization.name,
@@ -203,7 +227,7 @@ def read_public_tournament(
             PublicGroup(id=g.id, stage_name=s.name, name=g.name, format=g.format)
             for g, s in groups
         ],
-        games=[_game(g) for g in games],
+        games=[_game(g, brands) for g in games],
         sponsor=sponsors.public_sponsor(org.plan, tournament, storage),
     )
 
@@ -234,7 +258,7 @@ def read_public_game(
         for g in schedule.tournament_games(session, org.organization, tournament_id)
         if g.id == game_id
     ]
-    return _game(game)
+    return _game(game, _registration_brands(session, org.organization, tournament_id))
 
 
 @router.get(
@@ -347,8 +371,9 @@ def read_public_team(
         )
         .order_by(col(RosterEntry.jersey_number))
     ).all()
+    brands = _registration_brands(session, org.organization, tournament.id)
     games = [
-        _game(g)
+        _game(g, brands)
         for g in schedule.tournament_games(session, org.organization, tournament.id)
         if registration.id in (g.home.registration_id, g.away.registration_id)
     ]
@@ -379,6 +404,8 @@ def read_public_team(
         if stats
         else None,
         player_stats=org.player_stats,
+        short_name=team.short_name,
+        brand=brands[registration.id],
     )
 
 

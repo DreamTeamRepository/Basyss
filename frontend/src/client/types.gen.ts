@@ -45,6 +45,16 @@ export type Body_people_upload_photo = {
 };
 
 /**
+ * Body_teams-upload_team_crest
+ */
+export type Body_teams_upload_team_crest = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_tournaments-upload_sponsor_logo
  */
 export type Body_tournaments_upload_sponsor_logo = {
@@ -2674,6 +2684,8 @@ export type PublicGame = {
      * Referees
      */
     referees: Array<string>;
+    home_brand?: TeamBrand | null;
+    away_brand?: TeamBrand | null;
 };
 
 /**
@@ -2900,6 +2912,11 @@ export type PublicTeam = {
      * Player Stats
      */
     player_stats: boolean;
+    /**
+     * Short Name
+     */
+    short_name: string;
+    brand: TeamBrand;
 };
 
 /**
@@ -3073,6 +3090,7 @@ export type RegistrationTeam = {
      * Short Name
      */
     short_name: string;
+    brand: TeamBrand;
 };
 
 /**
@@ -4010,6 +4028,44 @@ export type TeamBoxScorePublic = {
 };
 
 /**
+ * TeamBrand
+ *
+ * Cómo se ve un equipo: sus colores ya resueltos (los suyos o el par por defecto)
+ * y la URL de su escudo, si tiene. Sin escudo se muestra la sigla sobre el principal.
+ */
+export type TeamBrand = {
+    /**
+     * Primary Color
+     */
+    primary_color: string;
+    /**
+     * Secondary Color
+     */
+    secondary_color: string;
+    /**
+     * Crest Url
+     */
+    crest_url?: string | null;
+};
+
+/**
+ * TeamBrandUpdate
+ *
+ * Los colores del escudo. Solo cambia lo que se manda; null o vacío borra el color
+ * (el equipo vuelve al par por defecto). La imagen va aparte (PUT .../crest).
+ */
+export type TeamBrandUpdate = {
+    /**
+     * Primary Color
+     */
+    primary_color?: string | null;
+    /**
+     * Secondary Color
+     */
+    secondary_color?: string | null;
+};
+
+/**
  * TeamCreate
  */
 export type TeamCreate = {
@@ -4107,6 +4163,15 @@ export type TeamPublic = {
      * Short Name
      */
     short_name: string;
+    /**
+     * Primary Color
+     */
+    primary_color: string | null;
+    /**
+     * Secondary Color
+     */
+    secondary_color: string | null;
+    brand: TeamBrand;
     /**
      * Delegates
      */
@@ -7937,6 +8002,108 @@ export type teamsUpdateTeamResponses = {
 };
 
 export type teamsUpdateTeamResponse = teamsUpdateTeamResponses[keyof teamsUpdateTeamResponses];
+
+export type teamsUpdateTeamBrandData = {
+    body: TeamBrandUpdate;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/brand';
+};
+
+export type teamsUpdateTeamBrandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsUpdateTeamBrandError = teamsUpdateTeamBrandErrors[keyof teamsUpdateTeamBrandErrors];
+
+export type teamsUpdateTeamBrandResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsUpdateTeamBrandResponse = teamsUpdateTeamBrandResponses[keyof teamsUpdateTeamBrandResponses];
+
+export type teamsDeleteTeamCrestData = {
+    body?: never;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/crest';
+};
+
+export type teamsDeleteTeamCrestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsDeleteTeamCrestError = teamsDeleteTeamCrestErrors[keyof teamsDeleteTeamCrestErrors];
+
+export type teamsDeleteTeamCrestResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsDeleteTeamCrestResponse = teamsDeleteTeamCrestResponses[keyof teamsDeleteTeamCrestResponses];
+
+export type teamsUploadTeamCrestData = {
+    body: Body_teams_upload_team_crest;
+    path: {
+        /**
+         * Team Id
+         */
+        team_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/teams/{team_id}/crest';
+};
+
+export type teamsUploadTeamCrestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type teamsUploadTeamCrestError = teamsUploadTeamCrestErrors[keyof teamsUploadTeamCrestErrors];
+
+export type teamsUploadTeamCrestResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamPublic;
+};
+
+export type teamsUploadTeamCrestResponse = teamsUploadTeamCrestResponses[keyof teamsUploadTeamCrestResponses];
 
 export type teamsAddTeamDelegateData = {
     body: TeamDelegateCreate;

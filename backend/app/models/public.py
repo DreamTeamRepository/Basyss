@@ -12,6 +12,7 @@ from sqlmodel import SQLModel
 
 from app.domain.game_status import GameStatus
 from app.domain.results import Outcome
+from app.models.teams import TeamBrand
 from app.models.tournaments import SponsorPublic
 
 
@@ -62,6 +63,9 @@ class PublicGame(SQLModel):
     periods: list[list[int]] | None
     outcome: Outcome | None
     referees: list[str]
+    # El escudo de cada lado (E11.2); null si el cupo todavía no tiene equipo.
+    home_brand: TeamBrand | None = None
+    away_brand: TeamBrand | None = None
 
 
 class PublicGroup(SQLModel):
@@ -95,6 +99,9 @@ class PublicTeam(SQLModel):
     games: list[PublicGame]
     points: int | None
     player_stats: bool
+    # E11.2: la sigla y el escudo, para la cabecera.
+    short_name: str
+    brand: TeamBrand
 
 
 class PublicPlayer(SQLModel):
