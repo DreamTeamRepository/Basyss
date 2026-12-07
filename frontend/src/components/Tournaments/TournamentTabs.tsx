@@ -15,18 +15,28 @@ const TABS = [
   { label: "Fixture", to: "/$orgSlug/admin/torneos/$tournamentId/fixture" },
 ] as const
 
+/** Solo para quien administra la organización. */
+const MANAGER_TABS = [
+  { label: "Sponsor", to: "/$orgSlug/admin/torneos/$tournamentId/sponsor" },
+] as const
+
 interface TournamentTabsProps {
   orgSlug: string
   tournamentId: string
+  canManage?: boolean
 }
 
-const TournamentTabs = ({ orgSlug, tournamentId }: TournamentTabsProps) => (
+const TournamentTabs = ({
+  orgSlug,
+  tournamentId,
+  canManage = false,
+}: TournamentTabsProps) => (
   <nav
     aria-label="Secciones del torneo"
     className="-mx-4 overflow-x-auto border-b px-4 md:mx-0 md:px-0"
   >
     <ul className="flex gap-1">
-      {TABS.map((tab) => (
+      {[...TABS, ...(canManage ? MANAGER_TABS : [])].map((tab) => (
         <li key={tab.to}>
           <RouterLink
             to={tab.to}

@@ -4,13 +4,22 @@ Los lee cualquier miembro de la organización; los gestiona su administrador.
 """
 
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, UploadFile
 
-from app.api.deps import OrgAdminDep, OrgContextDep, PlayerStatsDep, SessionDep
+from app.api.deps import (
+    OrgAdminDep,
+    OrgContextDep,
+    PlayerStatsDep,
+    SessionDep,
+    SponsorFeatureDep,
+)
+from app.core.storage import MAX_IMAGE_BYTES, Storage, get_storage
 from app.models import (
     Message,
+    SponsorPublic,
+    SponsorUpdate,
     TournamentCreate,
     TournamentDetail,
     TournamentLeadersPublic,
@@ -18,10 +27,12 @@ from app.models import (
     TournamentStatsPublic,
     TournamentUpdate,
 )
-from app.services import player_stats
+from app.services import player_stats, sponsors
 from app.services import tournaments as service
 
 router = APIRouter(prefix="/orgs/{org_slug}/tournaments", tags=["tournaments"])
+
+StorageDep = Annotated[Storage, Depends(get_storage)]
 
 
 @router.get("", response_model=TournamentsPublic)
@@ -88,7 +99,84 @@ def update_tournament(
 
 @router.delete("/{tournament_id}", response_model=Message)
 def delete_tournament(
-    session: SessionDep, ctx: OrgAdminDep, tournament_id: uuid.UUID
+    session: SessionDep, ctx: OrgAdminDep, storage: StorageDep, tournament_id: uuid.UUID
 ) -> Any:
+    tournament = service.get_tournament(session, ctx.organization, tournament_id)
+    logo_key = tournament.sponsor_logo_key
     service.delete_tournament(session, ctx.organization, tournament_id)
+    # Que el logo del sponsor no quede huérfano en el almacenamiento.
+    if logo_key:
+        storage.delete(logo_key)
     return Message(message="Torneo borrado")
+
+
+# --- Sponsor (E11.3) ---------------------------------------------------------------
+# Lo gestiona el administrador, si el plan de la organización incluye la función.
+
+
+@router.get("/{tournament_id}/sponsor", response_model=SponsorPublic | None)
+def read_sponsor(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    _: SponsorFeatureDep,
+    storage: StorageDep,
+    tournament_id: uuid.UUID,
+) -> Any:
+    """El sponsor del torneo, o null si no tiene."""
+    tournament = service.get_tournament(session, ctx.organization, tournament_id)
+    return sponsors.sponsor_public(tournament, storage)
+
+
+@router.put("/{tournament_id}/sponsor", response_model=SponsorPublic)
+def update_sponsor(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    _: SponsorFeatureDep,
+    storage: StorageDep,
+    tournament_id: uuid.UUID,
+    data: SponsorUpdate,
+) -> Any:
+    """Carga o cambia el nombre del sponsor."""
+    tournament = sponsors.set_sponsor(session, ctx.organization, tournament_id, data)
+    return sponsors.sponsor_public(tournament, storage)
+
+
+@router.delete("/{tournament_id}/sponsor", response_model=Message)
+def delete_sponsor(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    _: SponsorFeatureDep,
+    storage: StorageDep,
+    tournament_id: uuid.UUID,
+) -> Any:
+    """Saca el sponsor del torneo, con su logo."""
+    sponsors.remove_sponsor(session, ctx.organization, tournament_id, storage)
+    return Message(message="Sponsor sacado")
+
+
+@router.put("/{tournament_id}/sponsor/logo", response_model=SponsorPublic)
+def upload_sponsor_logo(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    _: SponsorFeatureDep,
+    storage: StorageDep,
+    tournament_id: uuid.UUID,
+    file: UploadFile,
+) -> Any:
+    data = file.file.read(MAX_IMAGE_BYTES + 1)
+    tournament = sponsors.set_logo(
+        session, ctx.organization, tournament_id, data, storage
+    )
+    return sponsors.sponsor_public(tournament, storage)
+
+
+@router.delete("/{tournament_id}/sponsor/logo", response_model=SponsorPublic | None)
+def delete_sponsor_logo(
+    session: SessionDep,
+    ctx: OrgAdminDep,
+    _: SponsorFeatureDep,
+    storage: StorageDep,
+    tournament_id: uuid.UUID,
+) -> Any:
+    tournament = sponsors.remove_logo(session, ctx.organization, tournament_id, storage)
+    return sponsors.sponsor_public(tournament, storage)

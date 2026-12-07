@@ -40,6 +40,8 @@ class Feature(StrEnum):
     PLAYER_STATS = "player_stats"
     LIVE = "live"
     ADVANCED_STATS = "advanced_stats"
+    # El sponsor del torneo (E11.3): su nombre y logo en las páginas públicas y las placas.
+    SPONSOR = "sponsor"
 
 
 class OrgRole(StrEnum):

@@ -45,6 +45,16 @@ export type Body_people_upload_photo = {
 };
 
 /**
+ * Body_tournaments-upload_sponsor_logo
+ */
+export type Body_tournaments_upload_sponsor_logo = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * BoxScoreLineIn
  */
 export type BoxScoreLineIn = {
@@ -519,7 +529,7 @@ export type DocumentType = 'dni' | 'passport' | 'other';
  *
  * Funciones que un plan puede habilitar.
  */
-export type Feature = 'public_site' | 'player_stats' | 'live' | 'advanced_stats';
+export type Feature = 'public_site' | 'player_stats' | 'live' | 'advanced_stats' | 'sponsor';
 
 /**
  * FixturePublic
@@ -3008,6 +3018,7 @@ export type PublicTournamentDetail = {
      * Games
      */
     games: Array<PublicGame>;
+    sponsor?: SponsorPublic | null;
 };
 
 /**
@@ -3788,6 +3799,32 @@ export type SlotsCreate = {
      * To Position
      */
     to_position?: number | null;
+};
+
+/**
+ * SponsorPublic
+ *
+ * El sponsor de un torneo. Sin logo, `logo_url` en null.
+ */
+export type SponsorPublic = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Logo Url
+     */
+    logo_url: string | null;
+};
+
+/**
+ * SponsorUpdate
+ */
+export type SponsorUpdate = {
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -7559,6 +7596,180 @@ export type tournamentsReadTournamentLeadersResponses = {
 };
 
 export type tournamentsReadTournamentLeadersResponse = tournamentsReadTournamentLeadersResponses[keyof tournamentsReadTournamentLeadersResponses];
+
+export type tournamentsDeleteSponsorData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor';
+};
+
+export type tournamentsDeleteSponsorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsDeleteSponsorError = tournamentsDeleteSponsorErrors[keyof tournamentsDeleteSponsorErrors];
+
+export type tournamentsDeleteSponsorResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type tournamentsDeleteSponsorResponse = tournamentsDeleteSponsorResponses[keyof tournamentsDeleteSponsorResponses];
+
+export type tournamentsReadSponsorData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor';
+};
+
+export type tournamentsReadSponsorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsReadSponsorError = tournamentsReadSponsorErrors[keyof tournamentsReadSponsorErrors];
+
+export type tournamentsReadSponsorResponses = {
+    /**
+     * Response Tournaments-Read Sponsor
+     *
+     * Successful Response
+     */
+    200: SponsorPublic | null;
+};
+
+export type tournamentsReadSponsorResponse = tournamentsReadSponsorResponses[keyof tournamentsReadSponsorResponses];
+
+export type tournamentsUpdateSponsorData = {
+    body: SponsorUpdate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor';
+};
+
+export type tournamentsUpdateSponsorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsUpdateSponsorError = tournamentsUpdateSponsorErrors[keyof tournamentsUpdateSponsorErrors];
+
+export type tournamentsUpdateSponsorResponses = {
+    /**
+     * Successful Response
+     */
+    200: SponsorPublic;
+};
+
+export type tournamentsUpdateSponsorResponse = tournamentsUpdateSponsorResponses[keyof tournamentsUpdateSponsorResponses];
+
+export type tournamentsDeleteSponsorLogoData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor/logo';
+};
+
+export type tournamentsDeleteSponsorLogoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsDeleteSponsorLogoError = tournamentsDeleteSponsorLogoErrors[keyof tournamentsDeleteSponsorLogoErrors];
+
+export type tournamentsDeleteSponsorLogoResponses = {
+    /**
+     * Response Tournaments-Delete Sponsor Logo
+     *
+     * Successful Response
+     */
+    200: SponsorPublic | null;
+};
+
+export type tournamentsDeleteSponsorLogoResponse = tournamentsDeleteSponsorLogoResponses[keyof tournamentsDeleteSponsorLogoResponses];
+
+export type tournamentsUploadSponsorLogoData = {
+    body: Body_tournaments_upload_sponsor_logo;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/orgs/{org_slug}/tournaments/{tournament_id}/sponsor/logo';
+};
+
+export type tournamentsUploadSponsorLogoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tournamentsUploadSponsorLogoError = tournamentsUploadSponsorLogoErrors[keyof tournamentsUploadSponsorLogoErrors];
+
+export type tournamentsUploadSponsorLogoResponses = {
+    /**
+     * Successful Response
+     */
+    200: SponsorPublic;
+};
+
+export type tournamentsUploadSponsorLogoResponse = tournamentsUploadSponsorLogoResponses[keyof tournamentsUploadSponsorLogoResponses];
 
 export type teamsReadTeamsData = {
     body?: never;
