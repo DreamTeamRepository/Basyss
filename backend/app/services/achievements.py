@@ -57,7 +57,7 @@ from app.models import (
     Team,
     Tournament,
 )
-from app.services import people, sponsors
+from app.services import people, public_mvp, sponsors
 
 COUNTED_STATUS = (GameStatus.FINAL, GameStatus.CLOSED)
 DETAILED = (DetailLevel.BOX_SCORE, DetailLevel.PLAY_BY_PLAY)
@@ -241,15 +241,25 @@ def _public(
     )
 
 
-def _detect(played: list[_Played]) -> list[tuple[Achievement, _Played]]:
+def _detect(
+    played: list[_Played],
+    public_mvps: dict[uuid.UUID, tuple[uuid.UUID, int]] | None = None,
+) -> list[tuple[Achievement, _Played]]:
     """Los logros de UNA persona sobre sus partidos que cuentan, del más viejo al más
-    nuevo. Acá se suman las fuentes que no salen de su línea sola (E12.3 en adelante)."""
+    nuevo. Acá se suman las fuentes que no salen de su línea sola (E12.3 en adelante):
+    `public_mvps`, el MVP del público de cada partido (persona y votos, E12.6)."""
     by_game = {p.game.id: p for p in played}
+    public_mvps = public_mvps or {}
     found = detect(
         PersonGame(
             game=p.game.id,
             played_at=p.game.scheduled_at or p.game.created_at,
             line=_stat_line(p.line),
+            public_mvp_votes=(
+                public_mvps[p.game.id][1]
+                if public_mvps.get(p.game.id, (None,))[0] == p.person_id
+                else None
+            ),
         )
         for p in by_game.values()
     )
@@ -275,10 +285,13 @@ def people_achievements(
         shown = career_organizations(session, (p.organization for p in played))
         counted[person_id] = [p for p in played if p.organization.id in shown]
     opponents = _opponents(session, [p for ps in counted.values() for p in ps])
+    public_mvps = public_mvp.winners(
+        session, {p.game.id for ps in counted.values() for p in ps}
+    )
     return {
         person_id: [
             _public(a, adults[person_id], p, opponents.get(p.line.id))
-            for a, p in _detect(played)
+            for a, p in _detect(played, public_mvps)
         ]
         for person_id, played in counted.items()
     }

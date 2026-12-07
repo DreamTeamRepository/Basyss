@@ -39,6 +39,8 @@ const STAT_LABELS: Record<string, string> = {
   steals: "Robos",
   blocks: "Tapas",
   efficiency: "Valoración",
+  // Los del MVP del público (E12.6).
+  votes: "Votos",
 }
 
 const lineValue = (a: PublicAchievement, stat: string) =>

@@ -7,6 +7,7 @@ import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
 import { PlayerLinePlacaButton, ResultPlacaButton } from "@/components/Placas"
 import { GameAchievements } from "@/components/Public/Achievements"
 import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
+import PublicMvpPoll from "@/components/Public/PublicMvpPoll"
 import {
   publicKey,
   publicTournamentQueryOptions,
@@ -258,6 +259,17 @@ function PublicGamePage() {
           achievements={achievements?.achievements ?? []}
           orgSlug={orgSlug}
           tournamentId={tournamentId}
+        />
+      )}
+      {/* El MVP del público (E12.6): la votación, si el partido la tiene (con planilla
+          y terminado; la API dice si no). */}
+      {finished && (
+        <PublicMvpPoll
+          orgSlug={orgSlug}
+          tournamentId={tournamentId}
+          game={game}
+          tournamentName={tournament?.name}
+          sponsor={tournament?.sponsor}
         />
       )}
       {game.periods && game.periods.length > 0 && (
