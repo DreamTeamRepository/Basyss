@@ -31,8 +31,8 @@ const plural = (count: number, one: string, many: string) =>
 
 /** Lo que cambia entre la historia y el post. */
 const SIZES = {
-  story: { gap: 56, kicker: 64, first: 52, last: 168, votes: 300, line: 40 },
-  post: { gap: 36, kicker: 56, first: 44, last: 140, votes: 220, line: 34 },
+  story: { gap: 72, kicker: 84, first: 64, last: 220, votes: 440, line: 48 },
+  post: { gap: 36, kicker: 60, first: 46, last: 160, votes: 260, line: 36 },
 } as const
 
 interface PublicMvpPlacaProps {
@@ -79,7 +79,7 @@ export function PublicMvpPlaca({
       sponsor={
         sponsor ? { name: sponsor.name, logo: image(sponsor.logo_url) } : null
       }
-      link={`Votá en ${PLACA_HOST}`}
+      link={`Mirá el partido en ${PLACA_HOST}`}
     >
       <div
         style={{
