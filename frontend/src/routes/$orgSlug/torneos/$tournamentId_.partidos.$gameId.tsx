@@ -4,8 +4,12 @@ import { useEffect } from "react"
 
 import { PublicService, type TeamBoxScorePublic } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
+import { ResultPlacaButton } from "@/components/Placas"
 import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
-import { publicKey } from "@/components/Public/queries"
+import {
+  publicKey,
+  publicTournamentQueryOptions,
+} from "@/components/Public/queries"
 import TeamCrest from "@/components/Public/TeamCrest"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -124,6 +128,11 @@ function PublicGamePage() {
       (await PublicService.readPublicBoxScore({ path })).data,
     retry: false,
   })
+  // El nombre y el sponsor del torneo, para la placa (la misma consulta de la página
+  // del torneo).
+  const { data: tournament } = useQuery(
+    publicTournamentQueryOptions(orgSlug, tournamentId),
+  )
   const isLive = game?.status === "live"
   const snapshot = useLivePlays(orgSlug, tournamentId, gameId, isLive)
   // La planilla parcial se rehace con cada jugada (E7.4): se relee cuando llega una.
@@ -137,6 +146,11 @@ function PublicGamePage() {
   const homeScore = fromPlays ? snapshot.home_score : game.home_score
   const awayScore = fromPlays ? snapshot.away_score : game.away_score
   const played = homeScore !== null && awayScore !== null
+  // La placa del resultado, solo con el partido terminado (E11.5).
+  const finished =
+    (game.status === "final" || game.status === "closed") &&
+    game.home_score !== null &&
+    game.away_score !== null
   const last = fromPlays ? snapshot.plays[snapshot.plays.length - 1] : null
   const names = new Map(
     [...(box?.home?.lines ?? []), ...(box?.away?.lines ?? [])].map((l) => [
@@ -188,6 +202,16 @@ function PublicGamePage() {
           <p className="text-sm text-muted-foreground">
             Árbitros: {game.referees.join(", ")}
           </p>
+        )}
+        {finished && tournament && (
+          <div className="mt-2">
+            <ResultPlacaButton
+              tournamentName={tournament.name}
+              game={game}
+              box={box}
+              sponsor={tournament.sponsor}
+            />
+          </div>
         )}
       </section>
       {game.periods && game.periods.length > 0 && (
