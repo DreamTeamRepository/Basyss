@@ -39,18 +39,19 @@ from app.models import (
     GroupUpdate,
     Organization,
     Registration,
-    RegistrationTeam,
     SlotsCreate,
     Stage,
     StagePublic,
     StandingRow,
     Team,
+    TeamBrand,
     Tournament,
     get_datetime_utc,
 )
 from app.models.stages import MAX_SLOTS
 from app.services import fixtures
-from app.services.registrations import get_registration
+from app.services.registrations import get_registration, registration_team
+from app.services.teams import team_brands
 from app.services.tournaments import get_tournament
 
 STAGE_NOT_FOUND = "Esa fase no está en el torneo"
@@ -73,6 +74,8 @@ class TournamentFormat:
     slots: dict[uuid.UUID, list[GroupSlot]]
     teams: dict[uuid.UUID, Team]
     with_fixture: set[uuid.UUID]
+    # El escudo de cada equipo de la organización (E11.2). Equipo -> escudo.
+    brands: dict[uuid.UUID, TeamBrand] = field(default_factory=dict)
     # Cupos de posición ya resueltos (E4.5): el cuadro de origen terminó y la tabla dice
     # qué equipo quedó en esa posición. Cupo -> inscripción.
     resolved: dict[uuid.UUID, uuid.UUID] = field(default_factory=dict)
@@ -124,11 +127,7 @@ class TournamentFormat:
             group_id=slot.group_id,
             seed=slot.seed,
             registration_id=slot.registration_id,
-            team=RegistrationTeam(
-                id=team.id, name=team.name, short_name=team.short_name
-            )
-            if team
-            else None,
+            team=registration_team(team, self.brands) if team else None,
             source_group_id=slot.source_group_id,
             source_position=slot.source_position,
             label=self.slot_label(slot),
@@ -204,6 +203,7 @@ def load_format(session: Session, tournament: Tournament) -> TournamentFormat:
             session, [group.id for group in groups]
         ),
         resolved=_resolve_positions(session, groups, slots),
+        brands=team_brands(session, tournament.organization_id),
     )
 
 
