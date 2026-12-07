@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 from sqlmodel import Session, col, select
 
+from app.core.storage import get_storage
 from app.domain.achievements import (
     KIND_ORDER,
     RECORD_STATS,
@@ -31,7 +32,6 @@ from app.domain.achievements import (
     stat_value,
 )
 from app.domain.box_score import COUNTED, StatLine
-from app.core.storage import get_storage
 from app.domain.demo import without_demo_mix
 from app.models import (
     AchievementLine,
