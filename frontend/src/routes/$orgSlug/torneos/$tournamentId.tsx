@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
-import { PublicService } from "@/client"
+import { PublicService, type SponsorPublic } from "@/client"
 import { RoundPreviewPlacaButton } from "@/components/Placas"
+import { TablePlacaButton } from "@/components/Placas/TablePlaca"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import {
   publicKey,
@@ -23,11 +24,17 @@ function PublicStandings({
   tournamentId,
   groupId,
   groupName,
+  stageName,
+  tournamentName,
+  sponsor,
 }: {
   orgSlug: string
   tournamentId: string
   groupId: string
   groupName: string
+  stageName: string
+  tournamentName: string
+  sponsor: SponsorPublic | null | undefined
 }) {
   const { data } = useQuery({
     queryKey: [...publicKey(orgSlug), tournamentId, "standings", groupId],
@@ -43,7 +50,23 @@ function PublicStandings({
       ).data,
   })
   if (!data) return <Skeleton className="h-40 w-full" />
-  return <StandingsView data={data} groupName={groupName} />
+  return (
+    <div className="flex flex-col gap-2">
+      <StandingsView data={data} groupName={groupName} />
+      {/* Con al menos un partido jugado: una tabla en cero no se comparte. */}
+      {data.rows.some((row) => row.played > 0) && (
+        <div>
+          <TablePlacaButton
+            tournamentName={tournamentName}
+            stageName={stageName}
+            groupName={groupName}
+            standings={data}
+            sponsor={sponsor}
+          />
+        </div>
+      )}
+    </div>
+  )
 }
 
 function PublicLeaders({
@@ -220,6 +243,9 @@ function PublicTournament() {
                 tournamentId={tournamentId}
                 groupId={group.id}
                 groupName={group.name}
+                stageName={group.stage_name}
+                tournamentName={data.name}
+                sponsor={data.sponsor}
               />
             ))
           )}

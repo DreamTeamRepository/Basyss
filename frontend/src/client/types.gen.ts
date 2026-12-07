@@ -4032,6 +4032,27 @@ export type StandingRowPublic = {
 };
 
 /**
+ * StandingZonePublic
+ *
+ * Una zona de la tabla: los puestos que clasifican a un cuadro de una fase
+ * siguiente ("1° a 4° → Copa de Oro").
+ */
+export type StandingZonePublic = {
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Positions
+     */
+    positions: Array<number>;
+};
+
+/**
  * StandingsPublic
  */
 export type StandingsPublic = {
@@ -4043,6 +4064,14 @@ export type StandingsPublic = {
      * Rows
      */
     rows: Array<StandingRowPublic>;
+    /**
+     * Zones
+     */
+    zones?: Array<StandingZonePublic>;
+    /**
+     * Last Round
+     */
+    last_round?: string | null;
 };
 
 /**

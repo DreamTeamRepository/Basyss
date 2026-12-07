@@ -54,6 +54,8 @@ def test_public_pages_without_login(client: TestClient, tabla: Tabla) -> None:
     )
     assert status == 200 and isinstance(standings, dict)
     assert sum(r["played"] for r in standings["rows"]) == 2
+    # Para la placa de la tabla (E11.7): las zonas y la fecha (a medias: ninguna).
+    assert standings["zones"] == [] and standings["last_round"] is None
 
     game = tabla.games[0]["id"]
     status, one = public(client, slug, f"/tournaments/{liga.tournament}/games/{game}")

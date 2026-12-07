@@ -32,3 +32,4 @@ export {
   sharePlaca,
 } from "./render"
 export { SharePlacaButton } from "./SharePlacaButton"
+export { TablePlaca, TablePlacaButton } from "./TablePlaca"
