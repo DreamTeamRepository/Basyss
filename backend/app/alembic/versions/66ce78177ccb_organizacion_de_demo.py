@@ -1,7 +1,7 @@
 """organizacion de demo
 
 Revision ID: 66ce78177ccb
-Revises: 4aadf2150d2b
+Revises: bfaf0d6302b3
 Create Date: 2026-12-06 16:02:40.513862
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '66ce78177ccb'
-down_revision = '4aadf2150d2b'
+down_revision = 'bfaf0d6302b3'
 branch_labels = None
 depends_on = None
 

@@ -214,6 +214,8 @@ from app.models.teams import (
     TeamUpdate,
 )
 from app.models.tournaments import (
+    SponsorPublic,
+    SponsorUpdate,
     Tournament,
     TournamentCategory,
     TournamentCreate,
@@ -346,6 +348,8 @@ __all__ = [
     "TeamUpdate",
     "TeamsPublic",
     "Token",
+    "SponsorPublic",
+    "SponsorUpdate",
     "Tournament",
     "TournamentCategory",
     "TournamentCreate",

@@ -17,6 +17,7 @@ from sqlmodel import Session, col, select
 from app.api.deps import ORG_NOT_FOUND, SessionDep
 from app.core.config import settings
 from app.core.db import engine
+from app.core.storage import Storage, get_storage
 from app.domain.demo import without_demo_mix
 from app.domain.game_status import GameStatus
 from app.domain.plays import Side
@@ -65,6 +66,7 @@ from app.services import (
     people,
     player_stats,
     schedule,
+    sponsors,
     stages,
     standings,
 )
@@ -178,7 +180,10 @@ def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
 
 @router.get("/tournaments/{tournament_id}", response_model=PublicTournamentDetail)
 def read_public_tournament(
-    session: SessionDep, org: PublicOrgDep, tournament_id: uuid.UUID
+    session: SessionDep,
+    org: PublicOrgDep,
+    storage: Annotated[Storage, Depends(get_storage)],
+    tournament_id: uuid.UUID,
 ) -> Any:
     """El torneo con sus cuadros y todos sus partidos (fixture y resultados)."""
     tournament = tournaments_service.get_tournament(
@@ -201,6 +206,7 @@ def read_public_tournament(
             for g, s in groups
         ],
         games=[_game(g) for g in games],
+        sponsor=sponsors.public_sponsor(org.plan, tournament, storage),
     )
 
 

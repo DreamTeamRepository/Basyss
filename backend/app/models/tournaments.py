@@ -42,6 +42,10 @@ class Tournament(SQLModel, table=True):
     ruleset: dict[str, Any] = Field(
         default_factory=dict, sa_column=Column(JSON, nullable=False)
     )
+    # El sponsor (E11.3): uno por torneo, con nombre y, si tiene, logo en el
+    # almacenamiento de archivos (app/core/storage.py). Sin nombre, no hay sponsor.
+    sponsor_name: str | None = Field(default=None, max_length=100)
+    sponsor_logo_key: str | None = Field(default=None, max_length=255)
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
@@ -70,6 +74,17 @@ class TournamentUpdate(NamedInput):
     season_id: uuid.UUID | None = None
     category_id: uuid.UUID | None = None
     ruleset: RulesetOverrides | None = None
+
+
+class SponsorUpdate(NamedInput):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class SponsorPublic(SQLModel):
+    """El sponsor de un torneo. Sin logo, `logo_url` en null."""
+
+    name: str
+    logo_url: str | None
 
 
 class TournamentSeason(SQLModel):
