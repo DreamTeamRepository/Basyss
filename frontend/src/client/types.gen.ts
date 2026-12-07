@@ -7,7 +7,7 @@ export type ClientOptions = {
 /**
  * AchievementKind
  */
-export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double';
+export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double' | 'public_mvp';
 
 /**
  * AchievementLine
@@ -2974,6 +2974,124 @@ export type PublicLiveGame = {
 };
 
 /**
+ * PublicMvpCloseUpdate
+ *
+ * Solo en desarrollo (`/private`): mueve el cierre, para probar el resultado.
+ */
+export type PublicMvpCloseUpdate = {
+    /**
+     * Closes At
+     */
+    closes_at?: string | null;
+};
+
+/**
+ * PublicMvpPlayer
+ *
+ * Un jugador que se puede votar: su línea del partido y, con la votación cerrada,
+ * sus votos.
+ */
+export type PublicMvpPlayer = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Is Minor
+     */
+    is_minor?: boolean;
+    /**
+     * Jersey Number
+     */
+    jersey_number: number | null;
+    /**
+     * Side
+     */
+    side: 'home' | 'away';
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+    /**
+     * Votes
+     */
+    votes?: number | null;
+};
+
+/**
+ * PublicMvpPollPublic
+ */
+export type PublicMvpPollPublic = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Closes At
+     */
+    closes_at: string;
+    /**
+     * Candidates
+     */
+    candidates: Array<PublicMvpPlayer>;
+    /**
+     * Others
+     */
+    others: Array<PublicMvpPlayer>;
+    /**
+     * Voted Person Id
+     */
+    voted_person_id?: string | null;
+    /**
+     * Total Votes
+     */
+    total_votes?: number | null;
+    winner?: PublicMvpPlayer | null;
+};
+
+/**
+ * PublicMvpVoteCreate
+ */
+export type PublicMvpVoteCreate = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Device Id
+     */
+    device_id: string;
+};
+
+/**
  * PublicOrganization
  */
 export type PublicOrganization = {
@@ -5502,6 +5620,87 @@ export type publicReadPublicGameAchievementsResponses = {
 };
 
 export type publicReadPublicGameAchievementsResponse = publicReadPublicGameAchievementsResponses[keyof publicReadPublicGameAchievementsResponses];
+
+export type publicReadPublicMvpPollData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Device Id
+         */
+        device_id?: string | null;
+    };
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/public-mvp';
+};
+
+export type publicReadPublicMvpPollErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicMvpPollError = publicReadPublicMvpPollErrors[keyof publicReadPublicMvpPollErrors];
+
+export type publicReadPublicMvpPollResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicMvpPollPublic;
+};
+
+export type publicReadPublicMvpPollResponse = publicReadPublicMvpPollResponses[keyof publicReadPublicMvpPollResponses];
+
+export type publicVotePublicMvpData = {
+    body: PublicMvpVoteCreate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/public-mvp/votes';
+};
+
+export type publicVotePublicMvpErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicVotePublicMvpError = publicVotePublicMvpErrors[keyof publicVotePublicMvpErrors];
+
+export type publicVotePublicMvpResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicMvpPollPublic;
+};
+
+export type publicVotePublicMvpResponse = publicVotePublicMvpResponses[keyof publicVotePublicMvpResponses];
 
 export type publicReadPublicLeadersData = {
     body?: never;
@@ -10727,3 +10926,33 @@ export type privateCreateUserResponses = {
 };
 
 export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];
+
+export type privateClosePublicMvpData = {
+    body: PublicMvpCloseUpdate;
+    path: {
+        /**
+         * Game Id
+         */
+        game_id: string;
+    };
+    query?: never;
+    url: '/api/v1/private/games/{game_id}/public-mvp/close';
+};
+
+export type privateClosePublicMvpErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type privateClosePublicMvpError = privateClosePublicMvpErrors[keyof privateClosePublicMvpErrors];
+
+export type privateClosePublicMvpResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type privateClosePublicMvpResponse = privateClosePublicMvpResponses[keyof privateClosePublicMvpResponses];
