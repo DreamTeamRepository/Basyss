@@ -8,7 +8,7 @@ Devuelve solo datos públicos (ver `app/models/public.py`).
 import uuid
 from datetime import date
 from html import escape
-from typing import Annotated, Any
+from typing import Annotated, Any, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
@@ -114,22 +114,29 @@ def _tournament(t: TournamentPublic, starts_on: date | None = None) -> PublicTou
     )
 
 
-def _registration_brands(
+class _SideTeam(NamedTuple):
+    brand: TeamBrand
+    short_name: str
+
+
+def _registration_teams(
     session: Session, organization: Organization, tournament_id: uuid.UUID
-) -> dict[uuid.UUID, TeamBrand]:
-    """El escudo de cada inscripción del torneo (E11.2). Inscripción -> escudo."""
+) -> dict[uuid.UUID, _SideTeam]:
+    """El escudo (E11.2) y la sigla (E11.5) de cada inscripción del torneo."""
     brands = teams_service.team_brands(session, organization.id)
     return {
-        registration_id: brands[team_id]
-        for registration_id, team_id in session.exec(
-            select(Registration.id, Registration.team_id).where(
-                Registration.tournament_id == tournament_id
-            )
+        registration_id: _SideTeam(brands[team_id], short_name)
+        for registration_id, team_id, short_name in session.exec(
+            select(Registration.id, Registration.team_id, Team.short_name)
+            .join(Team, col(Team.id) == Registration.team_id)
+            .where(Registration.tournament_id == tournament_id)
         ).all()
     }
 
 
-def _game(g: TournamentGamePublic, brands: dict[uuid.UUID, TeamBrand]) -> PublicGame:
+def _game(g: TournamentGamePublic, teams: dict[uuid.UUID, _SideTeam]) -> PublicGame:
+    home = teams.get(g.home.registration_id) if g.home.registration_id else None
+    away = teams.get(g.away.registration_id) if g.away.registration_id else None
     return PublicGame(
         id=g.id,
         group_id=g.group_id,
@@ -146,12 +153,10 @@ def _game(g: TournamentGamePublic, brands: dict[uuid.UUID, TeamBrand]) -> Public
         periods=g.periods,
         outcome=g.outcome,
         referees=[r.name for r in g.referees],
-        home_brand=brands.get(g.home.registration_id)
-        if g.home.registration_id
-        else None,
-        away_brand=brands.get(g.away.registration_id)
-        if g.away.registration_id
-        else None,
+        home_brand=home.brand if home else None,
+        away_brand=away.brand if away else None,
+        home_short_name=home.short_name if home else None,
+        away_short_name=away.short_name if away else None,
     )
 
 
@@ -220,7 +225,7 @@ def read_public_tournament(
         .order_by(col(Stage.order), col(Group.order))
     ).all()
     games = schedule.tournament_games(session, org.organization, tournament.id)
-    brands = _registration_brands(session, org.organization, tournament.id)
+    teams = _registration_teams(session, org.organization, tournament.id)
     return PublicTournamentDetail(
         **_tournament(public).model_dump(),
         organization_name=org.organization.name,
@@ -229,7 +234,7 @@ def read_public_tournament(
             PublicGroup(id=g.id, stage_name=s.name, name=g.name, format=g.format)
             for g, s in groups
         ],
-        games=[_game(g, brands) for g in games],
+        games=[_game(g, teams) for g in games],
         sponsor=sponsors.public_sponsor(org.plan, tournament, storage),
     )
 
@@ -260,7 +265,7 @@ def read_public_game(
         for g in schedule.tournament_games(session, org.organization, tournament_id)
         if g.id == game_id
     ]
-    return _game(game, _registration_brands(session, org.organization, tournament_id))
+    return _game(game, _registration_teams(session, org.organization, tournament_id))
 
 
 @router.get(
@@ -373,9 +378,9 @@ def read_public_team(
         )
         .order_by(col(RosterEntry.jersey_number))
     ).all()
-    brands = _registration_brands(session, org.organization, tournament.id)
+    teams = _registration_teams(session, org.organization, tournament.id)
     games = [
-        _game(g, brands)
+        _game(g, teams)
         for g in schedule.tournament_games(session, org.organization, tournament.id)
         if registration.id in (g.home.registration_id, g.away.registration_id)
     ]
@@ -407,7 +412,7 @@ def read_public_team(
         else None,
         player_stats=org.player_stats,
         short_name=team.short_name,
-        brand=brands[registration.id],
+        brand=teams[registration.id].brand,
     )
 
 
