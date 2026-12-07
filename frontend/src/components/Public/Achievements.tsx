@@ -39,6 +39,17 @@ const doublesText = (a: PublicAchievement) => {
 const recordText = (a: PublicAchievement) =>
   `${a.value} ${STAT_UNITS[a.stat ?? ""] ?? ""}`.trim()
 
+/** "1.000": los números de los hitos, con el punto de los miles. */
+const thousands = (n: number) => n.toLocaleString("es-AR")
+
+/** Hito de puntos (E12.2): "112 en total · 18 en el partido". */
+const milestoneDetail = (a: PublicAchievement) =>
+  `${thousands((a.previous ?? 0) + a.line.points)} en total · ${a.line.points} en el partido`
+
+/** Racha (E12.2): "4 partidos seguidos con 10 puntos o más". */
+const streakText = (a: PublicAchievement) =>
+  `${a.value} partidos seguidos con 10 puntos o más`
+
 interface KindText {
   /** Lo que va en el cuadrado de la tarjeta (el número o la sigla). */
   badge: (a: PublicAchievement) => string
@@ -77,6 +88,23 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
     detail: doublesText,
     tone: "bg-ink text-ink-foreground",
   },
+  points_milestone: {
+    badge: (a) => thousands(a.value ?? 0),
+    title: (a) => `${thousands(a.value ?? 0)} puntos en Basyss`,
+    line: (a) =>
+      `${a.name} llegó a ${thousands(a.value ?? 0)} puntos en Basyss`,
+    detail: milestoneDetail,
+    tone: "bg-ink text-flare",
+  },
+  scoring_streak: {
+    badge: (a) => String(a.value ?? ""),
+    // En la página del jugador solo van la racha vigente y la mejor.
+    title: (a) => (a.current ? "Racha vigente" : "Mejor racha"),
+    line: (a) => `Racha de ${a.name}: ${streakText(a)}`,
+    detail: (a) =>
+      a.current && a.best ? `${streakText(a)} · su mejor racha` : streakText(a),
+    tone: "bg-ink text-ink-foreground",
+  },
 }
 
 export const achievementLine = (a: PublicAchievement) =>
@@ -95,7 +123,8 @@ const whereText = (a: PublicAchievement, orgSlug: string) =>
     .join(" · ")
 
 /** La sección "Logros" de la página del jugador: una tarjeta por logro, del más nuevo
- * al más viejo. De cada récord personal, solo el vigente. */
+ * al más viejo. De cada récord personal, solo el vigente; de las rachas, la vigente y
+ * la mejor. */
 export function AchievementCards({
   achievements,
   orgSlug,
@@ -103,8 +132,10 @@ export function AchievementCards({
   achievements: PublicAchievement[]
   orgSlug: string
 }) {
-  const shown = achievements.filter(
-    (a) => a.kind !== "personal_record" || a.current,
+  const shown = achievements.filter((a) =>
+    a.kind === "scoring_streak"
+      ? a.current || a.best
+      : a.kind !== "personal_record" || a.current,
   )
   if (shown.length === 0) return null
   return (
@@ -129,7 +160,7 @@ export function AchievementCards({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "grid size-9 place-items-center rounded-md type-score text-base",
+                    "grid h-9 min-w-9 w-fit place-items-center rounded-md px-1 type-score text-base",
                     kind.tone,
                   )}
                 >
