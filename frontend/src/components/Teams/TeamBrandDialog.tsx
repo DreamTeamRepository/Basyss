@@ -264,7 +264,7 @@ const TeamBrandDialog = ({ orgSlug, team }: TeamBrandDialogProps) => {
           <span className="hidden lg:inline">Escudo</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Escudo y colores</DialogTitle>
           <DialogDescription>
@@ -307,7 +307,7 @@ const TeamBrandDialog = ({ orgSlug, team }: TeamBrandDialogProps) => {
               onChange={setSecondary}
             />
           </div>
-          <DialogFooter className="gap-2 sm:justify-between">
+          <DialogFooter className="flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between">
             <Button
               type="button"
               variant="ghost"
@@ -319,7 +319,7 @@ const TeamBrandDialog = ({ orgSlug, team }: TeamBrandDialogProps) => {
             >
               Usar los colores por defecto
             </Button>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
                 <Button variant="outline" disabled={mutation.isPending}>
                   Cancelar
