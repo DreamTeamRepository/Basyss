@@ -215,7 +215,8 @@ test("El hito de puntos y las rachas aparecen en el partido y en el jugador (E12
     { slug: "martin-goyeneche-racha", evidence: "placa-racha" },
   )
 
-  // El cuarto: la racha llega a cuatro. El quinto la corta y no tiene logros.
+  // El cuarto: la racha llega a cuatro. El quinto la corta: ni racha ni hito (puede
+  // tener los premios de E12.3, como el MVP del partido).
   await page.goto(gamePage(3))
   await expect(
     page
@@ -227,7 +228,7 @@ test("El hito de puntos y las rachas aparecen en el partido y en el jugador (E12
   await page.goto(gamePage(4))
   await expect(page.getByRole("region", { name: "Resultado" })).toBeVisible()
   await expect(
-    page.getByRole("region", { name: "Logros del partido" }),
+    page.getByText(/^Racha de |llegó a [\d.]+ puntos en Basyss/),
   ).toHaveCount(0)
 
   // El jugador: el hito, la racha vigente y la mejor (las intermedias no se muestran).
