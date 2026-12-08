@@ -24,7 +24,8 @@ class AchievementLine(SQLModel):
 
 
 class PublicAchievement(SQLModel):
-    # Estable entre lecturas: tipo, estadística y partido (y el número del hito).
+    # Estable entre lecturas y única entre los logros de un partido: tipo, estadística,
+    # partido y persona (y el número del hito).
     key: str
     kind: AchievementKind
     # Récord personal: "points", "rebounds", "assists" o "efficiency"; el número, el

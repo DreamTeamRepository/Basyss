@@ -3,7 +3,8 @@
 Reglas que sostiene este módulo (las de la votación están en `app/domain/public_mvp.py`):
 - Hay votación solo en partidos finalizados o cerrados **con planilla** (posterior o
   jugada a jugada), que no sean un W.O., de una organización que publica estadísticas
-  por jugador (la planilla es pública). Si no, 404 (como un recurso que no existe).
+  por jugador (la planilla es pública). Leer la de un partido sin votación da null;
+  votarlo, 404 (como un recurso que no existe). Sin estadísticas por jugador, 404.
 - Se abre al leer (sin cron): la primera vez que se pide la votación con el partido en
   condiciones y con al menos una línea en la planilla. Cierra en `closes_at`; cerrada no
   se vota y recién ahí se ven los votos y el ganador.
@@ -306,8 +307,15 @@ def read_poll(
     game: Game,
     device_id: uuid.UUID | None,
     user_agent: str,
-) -> PublicMvpPollPublic:
-    poll = _poll_for(session, game, player_stats)
+) -> PublicMvpPollPublic | None:
+    """La votación del partido, o None si el partido no la tiene (solo resultado, W.O.,
+    sin terminar, viejo): la página del partido la pide siempre y un 404 ensuciaba la
+    consola. Sin estadísticas por jugador, 404 (la planilla no es pública)."""
+    if not player_stats:
+        raise NotFoundError(NO_POLL)
+    poll = _open_poll(session, game) if has_poll(game, player_stats) else None
+    if not poll:
+        return None
     device = device_hash(poll, device_id, user_agent) if device_id else None
     return _public(session, organization, tournament, game, poll, device)
 

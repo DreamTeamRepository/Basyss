@@ -181,8 +181,9 @@ export class PublicService {
      * Read Public Mvp Poll
      *
      * La votación del MVP del público (E12.6): los candidatos y, si se manda el
-     * identificador del celular, a quién votó. Los votos y el ganador, solo cerrada. 404 si
-     * el partido no tiene votación (sin planilla, W.O., sin estadísticas por jugador).
+     * identificador del celular, a quién votó. Los votos y el ganador, solo cerrada. null
+     * si el partido no tiene votación (sin planilla, W.O., sin terminar o viejo) y 404 si
+     * la organización no publica estadísticas por jugador.
      */
     public static readPublicMvpPoll<ThrowOnError extends boolean = true>(options: Options<publicReadPublicMvpPollData, ThrowOnError>) {
         return (options.client ?? client).get<publicReadPublicMvpPollResponses, publicReadPublicMvpPollErrors, ThrowOnError>({
