@@ -274,6 +274,10 @@ function PublicTournament() {
                           awards={roundAwards}
                           orgSlug={orgSlug}
                           tournamentId={tournamentId}
+                          placa={{
+                            tournamentName: data.name,
+                            sponsor: data.sponsor,
+                          }}
                           className="border-t"
                         />
                       )}
