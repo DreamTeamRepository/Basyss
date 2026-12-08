@@ -141,7 +141,7 @@ function MvpCard({
   const color = placaTeamColor(
     player.team_brand?.primary_color ?? PLACA_COLORS.inkDeep,
   )
-  const crest = post ? 112 : 136
+  const crest = post ? 104 : 124
   return (
     <div
       data-mvp
@@ -150,7 +150,7 @@ function MvpCard({
         gridTemplateColumns: `${crest}px minmax(0, 1fr) auto`,
         alignItems: "center",
         columnGap: post ? 28 : 32,
-        padding: post ? "22px 32px" : "30px 36px",
+        padding: post ? "14px 28px" : "24px 32px",
         borderRadius: 28,
         background: `linear-gradient(120deg, ${color} 0%, color-mix(in oklab, ${color} 55%, ${PLACA_COLORS.inkDeep}) 100%)`,
         boxShadow: `inset 0 0 0 2px rgba(255, 255, 255, 0.16)`,
@@ -161,7 +161,7 @@ function MvpCard({
         <div
           style={{
             display: "inline-block",
-            marginBottom: 12,
+            marginBottom: post ? 8 : 10,
             padding: "6px 14px",
             borderRadius: 10,
             background: PLACA_COLORS.inkDeep,
@@ -177,8 +177,8 @@ function MvpCard({
         </div>
         <Who
           player={player}
-          size={post ? 56 : 66}
-          teamSize={post ? 24 : 26}
+          size={post ? 52 : 62}
+          teamSize={post ? 22 : 24}
           lines={2}
         />
         <div
@@ -198,7 +198,7 @@ function MvpCard({
         <div
           style={{
             ...numbers,
-            fontSize: post ? 150 : 184,
+            fontSize: post ? 136 : 168,
             lineHeight: 0.86,
           }}
         >
@@ -232,7 +232,7 @@ function PlayerRow({
   post: boolean
   first: boolean
 }) {
-  const crest = post ? 76 : 92
+  const crest = post ? 64 : 80
   return (
     <div
       style={{
@@ -240,14 +240,14 @@ function PlayerRow({
         gridTemplateColumns: `44px ${crest}px minmax(0, 1fr) auto`,
         alignItems: "center",
         columnGap: post ? 22 : 26,
-        padding: post ? "13px 8px" : "18px 8px",
+        padding: post ? "6px 8px" : "12px 8px",
         borderTop: first ? "none" : `2px solid ${PLACA_COLORS.line}`,
       }}
     >
       <div
         style={{
           ...numbers,
-          fontSize: post ? 44 : 50,
+          fontSize: post ? 40 : 46,
           lineHeight: 1,
           color: PLACA_COLORS.soft,
           textAlign: "center",
@@ -256,9 +256,9 @@ function PlayerRow({
         {player.position}
       </div>
       {crestOf(player, image, crest)}
-      <Who player={player} size={post ? 44 : 50} teamSize={post ? 22 : 24} />
+      <Who player={player} size={post ? 40 : 46} teamSize={post ? 20 : 22} />
       <div style={{ textAlign: "right" }}>
-        <div style={{ ...numbers, fontSize: post ? 84 : 100, lineHeight: 0.9 }}>
+        <div style={{ ...numbers, fontSize: post ? 72 : 88, lineHeight: 0.9 }}>
           {player.line.efficiency}
         </div>
         <div
@@ -293,7 +293,7 @@ function ClosestSide({
   post: boolean
   align: "left" | "right"
 }) {
-  const crest = post ? 64 : 72
+  const crest = post ? 56 : 64
   return (
     <div
       style={{
@@ -317,8 +317,8 @@ function ClosestSide({
         <FitText
           text={name}
           fallback={short}
-          size={post ? 36 : 40}
-          minSize={post ? 28 : 30}
+          size={post ? 32 : 36}
+          minSize={post ? 24 : 26}
           lines={2}
           lineHeight={1.02}
           style={{ ...condensed, letterSpacing: "0.02em" }}
@@ -352,7 +352,7 @@ function ClosestGame({
   return (
     <div
       style={{
-        padding: post ? "18px 28px" : "24px 32px",
+        padding: post ? "12px 24px" : "18px 28px",
         borderRadius: 24,
         background: "rgba(255, 255, 255, 0.06)",
         border: `2px solid ${PLACA_COLORS.line}`,
@@ -363,7 +363,7 @@ function ClosestGame({
           ...eyebrow,
           fontSize: post ? 20 : 22,
           textAlign: "center",
-          marginBottom: post ? 10 : 14,
+          marginBottom: post ? 6 : 10,
         }}
       >
         El partido más parejo
@@ -387,7 +387,7 @@ function ClosestGame({
         <div
           style={{
             ...numbers,
-            fontSize: post ? 76 : 88,
+            fontSize: post ? 68 : 80,
             lineHeight: 1,
             whiteSpace: "nowrap",
           }}
@@ -439,7 +439,7 @@ export function RoundAwardsPlaca({
       sponsor={
         sponsor ? { name: sponsor.name, logo: image(sponsor.logo_url) } : null
       }
-      link={`Mirá la fecha en ${PLACA_HOST}`}
+      link={`Mirá ${word.replace(/^de /, "")} en ${PLACA_HOST}`}
     >
       <div style={{ width: "100%" }}>
         <div style={{ textAlign: "center" }}>
@@ -465,29 +465,29 @@ export function RoundAwardsPlaca({
               }}
             />
           </div>
-          <div style={{ marginTop: post ? 10 : 16 }}>
+          <div style={{ marginTop: post ? 6 : 16 }}>
             <FitText
               text={`El equipo ideal ${word}`}
-              size={post ? 80 : 96}
-              minSize={60}
-              lines={2}
+              size={post ? 72 : 92}
+              minSize={56}
               lineHeight={0.95}
               style={{
                 fontStretch: "62%",
                 fontWeight: 900,
                 letterSpacing: "0.01em",
                 textTransform: "uppercase",
+                whiteSpace: "nowrap",
               }}
             />
           </div>
         </div>
         {mvp && (
-          <div style={{ marginTop: post ? 24 : 40 }}>
+          <div style={{ marginTop: post ? 14 : 32 }}>
             <MvpCard player={mvp} word={word} image={image} post={post} />
           </div>
         )}
         {rest.length > 0 && (
-          <div style={{ marginTop: post ? 8 : 16 }}>
+          <div style={{ marginTop: post ? 4 : 8 }}>
             {rest.map((player, index) => (
               <PlayerRow
                 key={player.person_id}
@@ -500,7 +500,7 @@ export function RoundAwardsPlaca({
           </div>
         )}
         {awards.closest_game && (
-          <div style={{ marginTop: post ? 14 : 28 }}>
+          <div style={{ marginTop: post ? 12 : 20 }}>
             <ClosestGame game={awards.closest_game} image={image} post={post} />
           </div>
         )}
