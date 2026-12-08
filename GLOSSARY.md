@@ -254,8 +254,14 @@ _Evitar_: leaderboard, tabla de jugadores
 
 **Logro**:
 Un hecho que Basyss le reconoce a una persona a partir de sus planillas: un récord personal, un hito de carrera, una
-racha o un premio de un partido o de una fecha.
+racha o un premio.
 _Evitar_: insignia, badge, medalla
+
+**Premio**:
+Un logro que sale de comparar a una persona con los demás jugadores de un partido o de una fecha: el MVP del partido,
+el MVP de la fecha, el equipo ideal de la fecha o el MVP del público. Los demás logros salen solo de la carrera de la
+persona.
+_Evitar_: distinción, galardón
 
 **Récord personal**:
 El mejor número de una persona en una estadística en un partido, sumando todas sus organizaciones.
