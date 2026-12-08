@@ -87,9 +87,7 @@ def test_efficiency_and_mvps(a: Alineacion) -> None:
     assert data["mvp"]["points"] == 11
     stats_data: Any = stats(a)
     assert stats_data["mvp"]["points"] == 11
-    [round_mvp] = stats_data["round_mvps"]
-    assert round_mvp["round_name"] == "Fecha 1"
-    assert round_mvp["efficiency"] == 11 + 3 + 1 - 2
+    assert "round_mvps" not in stats_data
 
 
 def test_leaders_by_hand(a: Alineacion) -> None:

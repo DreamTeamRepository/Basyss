@@ -3894,40 +3894,6 @@ export type RosterPublic = {
 export type RosterRole = 'player' | 'head_coach' | 'assistant_coach';
 
 /**
- * RoundMvpPublic
- */
-export type RoundMvpPublic = {
-    /**
-     * Round Id
-     */
-    round_id: string;
-    /**
-     * Round Name
-     */
-    round_name: string;
-    /**
-     * Group Name
-     */
-    group_name: string;
-    /**
-     * Person Id
-     */
-    person_id: string;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Team Name
-     */
-    team_name: string;
-    /**
-     * Efficiency
-     */
-    efficiency: number;
-};
-
-/**
  * RoundPublic
  */
 export type RoundPublic = {
@@ -5348,10 +5314,6 @@ export type TournamentStatsPublic = {
      */
     teams: Array<TeamStatsPublic>;
     mvp?: PlayerStatsPublic | null;
-    /**
-     * Round Mvps
-     */
-    round_mvps?: Array<RoundMvpPublic>;
 };
 
 /**
