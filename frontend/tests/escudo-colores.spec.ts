@@ -178,6 +178,10 @@ test("El administrador carga colores y escudo, y se ven en las páginas pública
   await expect(
     dialog.getByRole("heading", { name: "Escudo y colores" }),
   ).toBeVisible()
+  // Entra entero: sin desplazamiento horizontal en el diálogo.
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  )
   // Un color mal escrito no se guarda.
   await dialog.getByLabel("Color principal", { exact: true }).fill("verde agua")
   await dialog.getByRole("button", { name: "Guardar colores" }).click()
