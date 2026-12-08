@@ -65,9 +65,11 @@ test("La placa del MVP del público, en historia y en post", async ({
   await downloadPlaca(page, "Post")
   await page.keyboard.press("Escape")
 
-  // El logro del ganador también tiene la placa del logro (E12.4), con sus votos.
-  await page
-    .getByRole("region", { name: "Logros del partido" })
+  // El logro del ganador también tiene la placa del logro (E12.4), con sus votos (se ve
+  // al desplegar todos los logros del partido, #263).
+  const logros = page.getByRole("region", { name: "Logros del partido" })
+  await logros.getByRole("button", { name: /^Ver los \d+ logros$/ }).click()
+  await logros
     .getByRole("button", {
       name: "Compartir placa: MVP del público: Lucas Ferreyra, con 2 votos",
     })

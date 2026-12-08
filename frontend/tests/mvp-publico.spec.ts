@@ -82,9 +82,12 @@ test("Votar el MVP del público, volver a entrar y ver el resultado al cerrar", 
       name: "Compartir placa del MVP del público",
     }),
   ).toBeVisible()
-  // El ganador suma el logro, en el partido.
+  // El ganador suma el logro, en el partido (después de los premios del partido y de la
+  // fecha: se ve al desplegar todos, #263).
+  const logros = page.getByRole("region", { name: "Logros del partido" })
+  await logros.getByRole("button", { name: /^Ver los \d+ logros$/ }).click()
   await expect(
-    page.getByRole("region", { name: "Logros del partido" }).getByRole("link", {
+    logros.getByRole("link", {
       name: "MVP del público: Lucas Ferreyra, con 2 votos",
     }),
   ).toBeVisible()
