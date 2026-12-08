@@ -23,6 +23,11 @@ export interface AchievementPlacaText {
   /** La línea del partido ("Récord personal de Lucas Ferreyra: 31 puntos"), para el
    * texto alternativo. */
   line: string
+  /** El rótulo debajo del número, si no es el de su estadística ("Partidos seguidos
+   * con 10+ puntos" en una racha, E12.2). */
+  heroLabel?: string
+  /** La línea de abajo, si no es "Su anterior: …" (`null`, ninguna). */
+  footnote?: string | null
 }
 
 /** Un número protagonista y lo que cuenta. */
@@ -60,6 +65,7 @@ const lineValue = (a: PublicAchievement, stat: string) =>
 export const achievementHero = (
   a: PublicAchievement,
   badge: string,
+  heroLabel?: string,
 ): HeroStat[] => {
   if (AWARD_KINDS.has(a.kind))
     return [{ value: String(a.line.efficiency), label: STAT_LABELS.efficiency }]
@@ -69,7 +75,12 @@ export const achievementHero = (
       label: STAT_LABELS[stat] ?? stat,
     }))
   if (a.value !== null && a.value !== undefined)
-    return [{ value: String(a.value), label: STAT_LABELS[a.stat ?? ""] ?? "" }]
+    return [
+      {
+        value: a.value.toLocaleString("es-AR"),
+        label: heroLabel ?? STAT_LABELS[a.stat ?? ""] ?? "",
+      },
+    ]
   return [{ value: badge, label: "" }]
 }
 
@@ -136,14 +147,16 @@ export function AchievementPlaca({
 }: AchievementPlacaProps) {
   const s = SIZES[format]
   const width = PLACA_FORMATS[format].width - 2 * PLACA_PADDING_X
-  const hero = achievementHero(a, text.badge)
+  const hero = achievementHero(a, text.badge, text.heroLabel)
   const columns = Math.min(hero.length, s.hero.length) - 1
-  const heroSize = s.hero[columns]
+  // Un número largo ("1.000", un hito de E12.2) no entra en el ancho de la historia
+  // con el tamaño de uno o dos dígitos: se achica (en el post ya entra).
+  const heroSize =
+    hero.length === 1 && hero[0].value.length > 4
+      ? Math.min(s.hero[columns], 480)
+      : s.hero[columns]
   const labelSize = s.label[columns]
-  const previous =
-    a.previous !== null && a.previous !== undefined
-      ? `Su anterior: ${a.previous}`
-      : null
+  const previous = footnote(a, text)
 
   return (
     <PlacaCanvas
@@ -303,6 +316,14 @@ export function AchievementPlaca({
   )
 }
 
+/** La línea de abajo: la que da el tipo o, si no, el récord anterior. */
+const footnote = (a: PublicAchievement, text: AchievementPlacaText) => {
+  if (text.footnote !== undefined) return text.footnote
+  return a.previous !== null && a.previous !== undefined
+    ? `Su anterior: ${a.previous}`
+    : null
+}
+
 /** El texto alternativo de la placa del logro. */
 const achievementAlt = (
   a: PublicAchievement,
@@ -313,9 +334,7 @@ const achievementAlt = (
     `Placa del logro de ${a.name} en formato ${format === "story" ? "historia" : "post"}`,
     text.line,
     [teamText(a), a.tournament_name, whenText(a)].filter(Boolean).join(", "),
-    a.previous !== null && a.previous !== undefined
-      ? `Su anterior: ${a.previous}`
-      : null,
+    footnote(a, text),
   ]
     .filter(Boolean)
     .join(". ")

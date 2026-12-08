@@ -47,6 +47,17 @@ const votesText = (count: number) =>
 const recordText = (a: PublicAchievement) =>
   `${a.value} ${STAT_UNITS[a.stat ?? ""] ?? ""}`.trim()
 
+/** "1.000": los números de los hitos, con el punto de los miles. */
+const thousands = (n: number) => n.toLocaleString("es-AR")
+
+/** Hito de puntos (E12.2): "112 en total · 18 en el partido". */
+const milestoneDetail = (a: PublicAchievement) =>
+  `${thousands((a.previous ?? 0) + a.line.points)} en total · ${a.line.points} en el partido`
+
+/** Racha (E12.2): "4 partidos seguidos con 10 puntos o más". */
+const streakText = (a: PublicAchievement) =>
+  `${a.value} partidos seguidos con 10 puntos o más`
+
 /** Premios (E12.3): `value` es cuántas veces lleva. "MVP del partido" la primera vez,
  * "3 veces MVP del partido" después. */
 const awardTitle = (a: PublicAchievement, award: string) =>
@@ -74,6 +85,10 @@ interface KindText {
    * protagonista de la placa sale solo: las estadísticas del logro, su número o la
    * sigla del cuadrado (`achievementHero`). */
   placaTitle?: (a: PublicAchievement) => string
+  /** El rótulo del número en la placa, si no es el de su estadística. */
+  placaHeroLabel?: string
+  /** La línea de abajo de la placa, si no es el récord anterior (`null`, ninguna). */
+  placaFootnote?: (a: PublicAchievement) => string | null
 }
 
 const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
@@ -102,6 +117,32 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
     line: (a) => `Primer triple-doble de ${a.name}: ${doublesText(a)}`,
     detail: doublesText,
     tone: "bg-ink text-ink-foreground",
+  },
+  points_milestone: {
+    badge: (a) => thousands(a.value ?? 0),
+    title: (a) => `${thousands(a.value ?? 0)} puntos en Basyss`,
+    line: (a) =>
+      `${a.name} llegó a ${thousands(a.value ?? 0)} puntos en Basyss`,
+    detail: milestoneDetail,
+    tone: "bg-ink text-flare",
+    // "HITO DE CARRERA · 100 PUNTOS EN BASYSS".
+    placaTitle: () => "Hito de carrera",
+    placaHeroLabel: "Puntos en Basyss",
+    placaFootnote: milestoneDetail,
+  },
+  scoring_streak: {
+    badge: (a) => String(a.value ?? ""),
+    // En la página del jugador solo van la racha vigente y la mejor.
+    title: (a) => (a.current ? "Racha vigente" : "Mejor racha"),
+    line: (a) => `Racha de ${a.name}: ${streakText(a)}`,
+    detail: (a) =>
+      a.current && a.best ? `${streakText(a)} · su mejor racha` : streakText(a),
+    tone: "bg-ink text-ink-foreground",
+    // "RACHA · 4 PARTIDOS SEGUIDOS CON 10+ PUNTOS" (la versión larga no entra en la
+    // historia).
+    placaTitle: () => "Racha",
+    placaHeroLabel: "Partidos seguidos con 10+ puntos",
+    placaFootnote: (a) => (a.current ? "Sigue vigente" : null),
   },
   game_mvp: {
     badge: () => "MVP",
@@ -152,6 +193,8 @@ const placaText = (a: PublicAchievement): AchievementPlacaText => {
     title: (kind.placaTitle ?? kind.title)(a),
     badge: kind.badge(a),
     line: kind.line(a),
+    heroLabel: kind.placaHeroLabel,
+    footnote: kind.placaFootnote?.(a),
   }
 }
 
@@ -168,7 +211,8 @@ const whereText = (a: PublicAchievement, orgSlug: string) =>
     .join(" · ")
 
 /** La sección "Logros" de la página del jugador: una tarjeta por logro, del más nuevo
- * al más viejo. De cada récord personal y de cada premio, solo el vigente. */
+ * al más viejo. De cada récord personal y de cada premio, solo el vigente; de las
+ * rachas, la vigente y la mejor. */
 export function AchievementCards({
   achievements,
   orgSlug,
@@ -176,8 +220,10 @@ export function AchievementCards({
   achievements: PublicAchievement[]
   orgSlug: string
 }) {
-  const shown = achievements.filter(
-    (a) => !ONLY_CURRENT.has(a.kind) || a.current,
+  const shown = achievements.filter((a) =>
+    a.kind === "scoring_streak"
+      ? a.current || a.best
+      : !ONLY_CURRENT.has(a.kind) || a.current,
   )
   if (shown.length === 0) return null
   return (
@@ -202,7 +248,7 @@ export function AchievementCards({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "grid size-9 place-items-center rounded-md type-score text-base",
+                    "grid h-9 min-w-9 w-fit place-items-center rounded-md px-1 type-score text-base",
                     kind.tone,
                   )}
                 >

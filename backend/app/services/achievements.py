@@ -31,6 +31,7 @@ from app.domain.achievements import (
     KIND_ORDER,
     RECORD_STATS,
     Achievement,
+    AchievementKind,
     PersonGame,
     detect,
     stat_value,
@@ -217,13 +218,19 @@ def _public(
 ) -> PublicAchievement:
     stat_line = _stat_line(played.line)
     return PublicAchievement(
-        key=f"{achievement.kind}:{achievement.stat or ''}:{played.game.id}",
+        key=f"{achievement.kind}:{achievement.stat or ''}:{played.game.id}"
+        + (
+            f":{achievement.value}"
+            if achievement.kind == AchievementKind.POINTS_MILESTONE
+            else ""
+        ),
         kind=achievement.kind,
         stat=achievement.stat,
         value=achievement.value,
         previous=achievement.previous,
         current=achievement.current,
         stats=list(achievement.stats),
+        best=achievement.best,
         person_id=person.id,
         name=f"{person.first_name} {person.last_name}",
         game_id=played.game.id,
