@@ -58,6 +58,18 @@ const milestoneDetail = (a: PublicAchievement) =>
 const streakText = (a: PublicAchievement) =>
   `${a.value} partidos seguidos con 10 puntos o más`
 
+/** Premios (E12.3): `value` es cuántas veces lleva. "MVP del partido" la primera vez,
+ * "3 veces MVP del partido" después. */
+const awardTitle = (a: PublicAchievement, award: string) =>
+  (a.value ?? 1) > 1 ? `${a.value} veces ${award}` : award
+
+/** La línea del partido: "MVP del partido: Lucas Ferreyra (por 3.ª vez)". */
+const awardLine = (a: PublicAchievement, award: string) =>
+  `${award}: ${a.name}${(a.value ?? 1) > 1 ? ` (por ${a.value}.ª vez)` : ""}`
+
+const efficiencyText = (a: PublicAchievement) =>
+  `${a.line.efficiency} de valoración`
+
 interface KindText {
   /** Lo que va en el cuadrado de la tarjeta (el número o la sigla). */
   badge: (a: PublicAchievement) => string
@@ -132,6 +144,27 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
     placaHeroLabel: "Partidos seguidos con 10+ puntos",
     placaFootnote: (a) => (a.current ? "Sigue vigente" : null),
   },
+  game_mvp: {
+    badge: () => "MVP",
+    title: (a) => awardTitle(a, "MVP del partido"),
+    line: (a) => awardLine(a, "MVP del partido"),
+    detail: efficiencyText,
+    tone: "bg-primary text-primary-foreground",
+  },
+  round_mvp: {
+    badge: () => "MVP",
+    title: (a) => awardTitle(a, "MVP de la fecha"),
+    line: (a) => awardLine(a, "MVP de la fecha"),
+    detail: efficiencyText,
+    tone: "bg-ink text-ink-foreground",
+  },
+  round_ideal_team: {
+    badge: () => "EI",
+    title: (a) => awardTitle(a, "Equipo ideal de la fecha"),
+    line: (a) => awardLine(a, "Equipo ideal de la fecha"),
+    detail: efficiencyText,
+    tone: "bg-ink text-ink-foreground",
+  },
   public_mvp: {
     badge: () => "MVP",
     title: () => "MVP del público",
@@ -140,6 +173,15 @@ const ACHIEVEMENT_KINDS: Record<PublicAchievement["kind"], KindText> = {
     tone: "bg-primary text-primary-foreground",
   },
 }
+
+/** De estos, la tarjeta del jugador muestra solo el vigente: el récord que sigue en pie
+ * y la última vez de cada premio (con cuántas van). */
+const ONLY_CURRENT = new Set<PublicAchievement["kind"]>([
+  "personal_record",
+  "game_mvp",
+  "round_mvp",
+  "round_ideal_team",
+])
 
 export const achievementLine = (a: PublicAchievement) =>
   ACHIEVEMENT_KINDS[a.kind].line(a)
@@ -169,8 +211,8 @@ const whereText = (a: PublicAchievement, orgSlug: string) =>
     .join(" · ")
 
 /** La sección "Logros" de la página del jugador: una tarjeta por logro, del más nuevo
- * al más viejo. De cada récord personal, solo el vigente; de las rachas, la vigente y
- * la mejor. */
+ * al más viejo. De cada récord personal y de cada premio, solo el vigente; de las
+ * rachas, la vigente y la mejor. */
 export function AchievementCards({
   achievements,
   orgSlug,
@@ -181,7 +223,7 @@ export function AchievementCards({
   const shown = achievements.filter((a) =>
     a.kind === "scoring_streak"
       ? a.current || a.best
-      : a.kind !== "personal_record" || a.current,
+      : !ONLY_CURRENT.has(a.kind) || a.current,
   )
   if (shown.length === 0) return null
   return (

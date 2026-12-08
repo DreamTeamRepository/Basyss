@@ -158,12 +158,14 @@ test("El logro aparece en el partido y en el jugador (E12.1)", async ({
         "Primer doble-doble de Lucas Ferreyra: 12 puntos y 10 rebotes",
       ),
   ).toBeVisible()
-  // Un partido sin logros no muestra la sección.
+  // Un partido sin récords: solo los premios (E12.3), con cuántas veces van.
   await page.goto(`/${slug}/torneos/${tournament.id}/partidos/${games[1].id}`)
   await expect(page.getByRole("region", { name: "Resultado" })).toBeVisible()
+  const premios = page.getByRole("region", { name: "Logros del partido" })
   await expect(
-    page.getByRole("region", { name: "Logros del partido" }),
-  ).toHaveCount(0)
+    premios.getByText("MVP del partido: Lucas Ferreyra (por 2.ª vez)"),
+  ).toBeVisible()
+  await expect(premios).not.toContainText("Récord personal")
 
   // El jugador: las tarjetas de sus logros, y desde una se va al partido.
   await page.goto(`/${slug}/torneos/${tournament.id}/partidos/${games[3].id}`)

@@ -12,6 +12,7 @@ from sqlmodel import SQLModel
 
 from app.domain.game_status import GameStatus
 from app.domain.results import Outcome
+from app.models.achievements import AchievementLine
 from app.models.teams import TeamBrand
 from app.models.tournaments import SponsorPublic
 
@@ -191,3 +192,47 @@ class PublicCareer(SQLModel):
     rebounds: int
     assists: int
     tournaments: list[CareerTournament]
+
+
+# --- Premios de la fecha (E12.3) -------------------------------------------------------
+
+
+class PublicRoundAwardPlayer(SQLModel):
+    """Un jugador del equipo ideal de la fecha, con su mejor partido de la fecha y su
+    línea (para la placa de la fecha, E12.5). Un menor, con nombre e inicial."""
+
+    # 1 es el MVP de la fecha.
+    position: int
+    person_id: uuid.UUID
+    name: str
+    is_minor: bool = False
+    registration_id: uuid.UUID
+    team_name: str
+    team_short_name: str | None = None
+    team_brand: TeamBrand | None = None
+    game_id: uuid.UUID
+    line: AchievementLine
+
+
+class PublicRoundAwards(SQLModel):
+    """Los premios de una fecha (o ronda) completa: todos sus partidos terminaron (los
+    W.O. y los de solo resultado no suman ni bloquean)."""
+
+    round_id: uuid.UUID
+    round_name: str
+    group_id: uuid.UUID
+    group_name: str
+    stage_name: str
+    # "round_robin" (una fecha) o "knockout" (una ronda).
+    group_format: str
+    mvp: PublicRoundAwardPlayer
+    # Los cinco de mayor valoración, del primero (el MVP) al último.
+    ideal_team: list[PublicRoundAwardPlayer]
+    # El partido jugado con menor diferencia (null si no hay ninguno con resultado).
+    closest_game: PublicGame | None = None
+
+
+class PublicTournamentRoundAwards(SQLModel):
+    tournament_id: uuid.UUID
+    # Solo las fechas completas con planillas, en el orden del torneo.
+    rounds: list[PublicRoundAwards]

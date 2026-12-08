@@ -18,8 +18,8 @@ from tests.utils.liga import Liga
 
 API = settings.API_V1_STR
 # Los tipos de E12.1. Las pruebas de este archivo miran solo esos: los que suman las
-# tareas siguientes (hitos, rachas, premios) tienen sus propias pruebas, que piden
-# todos con `kinds=None`.
+# tareas siguientes (hitos y rachas de E12.2, premios de E12.3, MVP del público de
+# E12.6) tienen sus propias pruebas, que piden los suyos con `kinds`.
 E12_1_KINDS = frozenset(
     {"personal_record", "first_double_double", "first_triple_double"}
 )

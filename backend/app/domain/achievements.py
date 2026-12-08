@@ -50,6 +50,11 @@ Para sumar un tipo (E12.2 en adelante): un valor en `AchievementKind`, una funci
 salen de la línea de la persona sola (MVP del partido, de la fecha, equipo ideal, MVP del
 público) necesitan datos de otros: el servicio se los pasa en `PersonGame` (por ejemplo,
 si fue el MVP de ese partido) o los suma desde su propia fuente.
+
+Premios (E12.3): el servicio marca en `PersonGame` si la persona fue el MVP del partido,
+el MVP de la fecha o parte del equipo ideal de la fecha (`app/domain/round_awards.py`).
+Cada vez es un logro, con `value` = cuántas veces lleva (1, 2, 3…) y `current` en la
+última. El MVP de la fecha también está en el equipo ideal: tiene los dos logros.
 """
 
 from collections.abc import Callable, Hashable, Iterable, Sequence
@@ -67,6 +72,10 @@ class AchievementKind(StrEnum):
     FIRST_TRIPLE_DOUBLE = "first_triple_double"
     POINTS_MILESTONE = "points_milestone"
     SCORING_STREAK = "scoring_streak"
+    # E12.3: premios que salen de comparar con los demás jugadores.
+    GAME_MVP = "game_mvp"
+    ROUND_MVP = "round_mvp"
+    ROUND_IDEAL_TEAM = "round_ideal_team"
     PUBLIC_MVP = "public_mvp"
 
 
@@ -93,6 +102,10 @@ class PersonGame:
     game: Hashable
     played_at: datetime
     line: StatLine
+    # E12.3: los premios del partido y de su fecha (los calcula el servicio).
+    game_mvp: bool = False
+    round_mvp: bool = False
+    round_ideal_team: bool = False
     # MVP del público (E12.6): sus votos, si lo ganó (lo calcula el servicio).
     public_mvp_votes: int | None = None
 
@@ -233,6 +246,34 @@ def scoring_streaks(games: Sequence[PersonGame]) -> list[Achievement]:
     return found
 
 
+def _awards(
+    games: Sequence[PersonGame],
+    won: Callable[[PersonGame], bool],
+    kind: AchievementKind,
+) -> list[Achievement]:
+    found = [
+        Achievement(kind=kind, game=game.game, value=count, current=False)
+        for count, game in enumerate((g for g in games if won(g)), start=1)
+    ]
+    if found:
+        found[-1] = replace(found[-1], current=True)
+    return found
+
+
+def game_mvps(games: Sequence[PersonGame]) -> list[Achievement]:
+    return _awards(games, lambda g: g.game_mvp, AchievementKind.GAME_MVP)
+
+
+def round_mvps(games: Sequence[PersonGame]) -> list[Achievement]:
+    return _awards(games, lambda g: g.round_mvp, AchievementKind.ROUND_MVP)
+
+
+def round_ideal_teams(games: Sequence[PersonGame]) -> list[Achievement]:
+    return _awards(
+        games, lambda g: g.round_ideal_team, AchievementKind.ROUND_IDEAL_TEAM
+    )
+
+
 def public_mvps(games: Sequence[PersonGame]) -> list[Achievement]:
     """MVP del público (E12.6): cada partido en que lo eligió el público, con sus votos
     en `value` (y `stat` = "votes", para que la placa los rotule)."""
@@ -256,6 +297,9 @@ DETECTORS: tuple[Detector, ...] = (
     first_triple_double,
     points_milestones,
     scoring_streaks,
+    game_mvps,
+    round_mvps,
+    round_ideal_teams,
     public_mvps,
 )
 KIND_ORDER = {kind: index for index, kind in enumerate(AchievementKind)}

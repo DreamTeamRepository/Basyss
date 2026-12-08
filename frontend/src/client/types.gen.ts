@@ -7,7 +7,7 @@ export type ClientOptions = {
 /**
  * AchievementKind
  */
-export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double' | 'points_milestone' | 'scoring_streak' | 'public_mvp';
+export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double' | 'points_milestone' | 'scoring_streak' | 'game_mvp' | 'round_mvp' | 'round_ideal_team' | 'public_mvp';
 
 /**
  * AchievementLine
@@ -3193,6 +3193,88 @@ export type PublicPlayer = {
 };
 
 /**
+ * PublicRoundAwardPlayer
+ *
+ * Un jugador del equipo ideal de la fecha, con su mejor partido de la fecha y su
+ * línea (para la placa de la fecha, E12.5). Un menor, con nombre e inicial.
+ */
+export type PublicRoundAwardPlayer = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Is Minor
+     */
+    is_minor?: boolean;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
+    /**
+     * Game Id
+     */
+    game_id: string;
+    line: AchievementLine;
+};
+
+/**
+ * PublicRoundAwards
+ *
+ * Los premios de una fecha (o ronda) completa: todos sus partidos terminaron (los
+ * W.O. y los de solo resultado no suman ni bloquean).
+ */
+export type PublicRoundAwards = {
+    /**
+     * Round Id
+     */
+    round_id: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Group Name
+     */
+    group_name: string;
+    /**
+     * Stage Name
+     */
+    stage_name: string;
+    /**
+     * Group Format
+     */
+    group_format: string;
+    mvp: PublicRoundAwardPlayer;
+    /**
+     * Ideal Team
+     */
+    ideal_team: Array<PublicRoundAwardPlayer>;
+    closest_game?: PublicGame | null;
+};
+
+/**
  * PublicSettings
  *
  * Lo que el frontend necesita saber de la configuración, sin datos sensibles.
@@ -3384,6 +3466,20 @@ export type PublicTournamentDetail = {
      */
     byes?: Array<PublicBye>;
     sponsor?: SponsorPublic | null;
+};
+
+/**
+ * PublicTournamentRoundAwards
+ */
+export type PublicTournamentRoundAwards = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Rounds
+     */
+    rounds: Array<PublicRoundAwards>;
 };
 
 /**
@@ -5740,6 +5836,40 @@ export type publicReadPublicLeadersResponses = {
 };
 
 export type publicReadPublicLeadersResponse = publicReadPublicLeadersResponses[keyof publicReadPublicLeadersResponses];
+
+export type publicReadPublicRoundAwardsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/round-awards';
+};
+
+export type publicReadPublicRoundAwardsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicRoundAwardsError = publicReadPublicRoundAwardsErrors[keyof publicReadPublicRoundAwardsErrors];
+
+export type publicReadPublicRoundAwardsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicTournamentRoundAwards;
+};
+
+export type publicReadPublicRoundAwardsResponse = publicReadPublicRoundAwardsResponses[keyof publicReadPublicRoundAwardsResponses];
 
 export type publicReadPublicTeamData = {
     body?: never;
