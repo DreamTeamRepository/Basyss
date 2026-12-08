@@ -35,5 +35,9 @@ export {
   placaToPng,
   sharePlaca,
 } from "./render"
+export {
+  SeasonSummaryPlaca,
+  SeasonSummaryPlacaButton,
+} from "./SeasonSummaryPlaca"
 export { SharePlacaButton } from "./SharePlacaButton"
 export { TablePlaca, TablePlacaButton } from "./TablePlaca"

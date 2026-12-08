@@ -10,6 +10,7 @@ import {
   publicKey,
   publicTournamentQueryOptions,
 } from "@/components/Public/queries"
+import { SeasonSummarySection } from "@/components/Public/SeasonSummary"
 import ShotMap from "@/components/Public/ShotMap"
 import {
   Select,
@@ -212,6 +213,14 @@ function PublicPlayerPage() {
         <AchievementCards
           achievements={achievements.data?.achievements ?? []}
           orgSlug={orgSlug}
+        />
+      )}
+      {/* El resumen de temporada (E12.7), cuando terminó el torneo. */}
+      {!data.is_minor && (
+        <SeasonSummarySection
+          orgSlug={orgSlug}
+          tournamentId={tournamentId}
+          personId={personId}
         />
       )}
       {/* Nunca para un menor: ni el botón ni la forma de armarla (E11.6). */}

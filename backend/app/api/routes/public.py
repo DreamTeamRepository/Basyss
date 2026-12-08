@@ -70,6 +70,7 @@ from app.models.public import (
     PublicTournamentDetail,
     PublicTournamentRoundAwards,
 )
+from app.models.season_summary import PublicSeasonSummary
 from app.services import (
     achievements,
     box_scores,
@@ -79,6 +80,7 @@ from app.services import (
     public_mvp,
     round_awards,
     schedule,
+    season_summary,
     sponsors,
     stages,
     standings,
@@ -621,6 +623,34 @@ def read_public_player(
         efficiency_explained=EFFICIENCY_EXPLAINED,
         is_minor=minor,
         game_ids=player_stats.player_game_ids(session, tournament, person_id),
+    )
+
+
+@router.get(
+    "/tournaments/{tournament_id}/players/{person_id}/season-summary",
+    response_model=PublicSeasonSummary | None,
+)
+def read_public_season_summary(
+    session: SessionDep,
+    org: PublicOrgDep,
+    storage: Annotated[Storage, Depends(get_storage)],
+    tournament_id: uuid.UUID,
+    person_id: uuid.UUID,
+) -> Any:
+    """El resumen de temporada del jugador (E12.7): sus números, su lugar en los
+    líderes, su mejor partido, la comparación con su torneo anterior (aunque sea de otra
+    organización) y sus logros del torneo, para la serie de placas. Solo con el torneo
+    terminado y para mayores: si no, null. 404 si la organización no publica
+    estadísticas por jugador o el torneo no es suyo."""
+    if not org.player_stats:
+        raise HTTPException(
+            status_code=404, detail="Esta organización no publica jugadores"
+        )
+    tournament = tournaments_service.get_tournament(
+        session, org.organization, tournament_id
+    )
+    return season_summary.season_summary(
+        session, org.organization, org.plan, storage, tournament, person_id
     )
 
 

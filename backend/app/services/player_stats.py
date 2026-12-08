@@ -292,8 +292,11 @@ def _round_mvps(session: Session, tournament: Tournament) -> list[RoundMvpPublic
     return result
 
 
-def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersPublic:
-    """Los líderes del torneo en cada estadística (E6.5), desde la proyección."""
+def read_leaders(
+    session: Session, tournament: Tournament, limit: int | None = 5
+) -> TournamentLeadersPublic:
+    """Los líderes del torneo en cada estadística (E6.5), desde la proyección. Con
+    `limit=None`, el ranking entero (para el lugar de cada uno en su resumen, E12.7)."""
     data = read_tournament_stats(session, tournament)
     team_games = {t.registration_id: t.games for t in data.teams}
     candidates = [
@@ -321,7 +324,13 @@ def read_leaders(session: Session, tournament: Tournament) -> TournamentLeadersP
     for stat in LEADER_STATS:
         ranking = []
         for position, (candidate, average) in enumerate(
-            leaders(candidates, stat, percent), start=1
+            leaders(
+                candidates,
+                stat,
+                percent,
+                limit=len(candidates) if limit is None else limit,
+            ),
+            start=1,
         ):
             assert isinstance(candidate.player, int)
             player = data.players[candidate.player]

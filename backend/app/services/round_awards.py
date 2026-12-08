@@ -32,6 +32,7 @@ from app.domain.round_awards import (
     ideal_team,
     round_complete,
 )
+from app.domain.season_summary import tournament_finished
 from app.models import (
     BoxScoreLine,
     DetailLevel,
@@ -82,6 +83,8 @@ class TournamentAwards:
     rounds: list[RoundAwards] = field(default_factory=list)
     # El MVP de cada partido con planilla: partido -> persona.
     game_mvps: dict[uuid.UUID, uuid.UUID] = field(default_factory=dict)
+    # Si terminó el torneo entero (E12.7, `season_summary.tournament_finished`).
+    finished: bool = False
 
 
 def _winner(game: GamePublic) -> uuid.UUID | None:
@@ -132,8 +135,14 @@ def tournament_awards(session: Session, tournament: Tournament) -> TournamentAwa
     fmt = load_format(session, tournament)
     awards = TournamentAwards(format=fmt)
     lines = _lines(session, tournament)
+    # Las fechas de cada cuadro de cada fase, para saber si terminó el torneo (E12.7).
+    stages: dict[uuid.UUID, list[list[list[RoundGame]]]] = {
+        stage.id: [] for stage in fmt.stages
+    }
     for group in fmt.groups:
         stage = fmt.stage_by_id[group.stage_id]
+        group_rounds: list[list[RoundGame]] = []
+        stages[stage.id].append(group_rounds)
         for round_ in schedule.fixture_for(session, fmt, group).rounds:
             wins_needed = {m.id: m.best_of // 2 + 1 for m in round_.matchups}
             round_games: list[RoundGame] = []
@@ -179,6 +188,7 @@ def tournament_awards(session: Session, tournament: Tournament) -> TournamentAwa
                 mvp = game_mvp(candidates)
                 if mvp is not None and isinstance(mvp.player, uuid.UUID):
                     awards.game_mvps[game.id] = mvp.player
+            group_rounds.append(round_games)
             if not round_complete(round_games):
                 continue
             team = [
@@ -216,4 +226,5 @@ def tournament_awards(session: Session, tournament: Tournament) -> TournamentAwa
                     closest_game=closest_public,
                 )
             )
+    awards.finished = tournament_finished(list(stages.values()))
     return awards

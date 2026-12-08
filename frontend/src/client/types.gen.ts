@@ -3275,6 +3275,72 @@ export type PublicRoundAwards = {
 };
 
 /**
+ * PublicSeasonSummary
+ *
+ * El resumen de temporada de un jugador mayor en un torneo terminado.
+ */
+export type PublicSeasonSummary = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Category Name
+     */
+    category_name: string;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
+    sponsor?: SponsorPublic | null;
+    totals: SeasonTotals;
+    /**
+     * Leaders
+     */
+    leaders?: Array<SeasonLeaderPlace>;
+    best_game: SeasonBestGame;
+    previous?: SeasonPrevious | null;
+    awards?: SeasonAwards;
+    /**
+     * Achievements
+     */
+    achievements?: Array<PublicAchievement>;
+};
+
+/**
  * PublicSettings
  *
  * Lo que el frontend necesita saber de la configuración, sin datos sensibles.
@@ -4141,6 +4207,67 @@ export type SearchVenue = {
 };
 
 /**
+ * SeasonAwards
+ *
+ * Cuántas veces ganó cada premio en el torneo (E12.3 y E12.6).
+ */
+export type SeasonAwards = {
+    /**
+     * Game Mvp
+     */
+    game_mvp?: number;
+    /**
+     * Round Mvp
+     */
+    round_mvp?: number;
+    /**
+     * Round Ideal Team
+     */
+    round_ideal_team?: number;
+    /**
+     * Public Mvp
+     */
+    public_mvp?: number;
+};
+
+/**
+ * SeasonBestGame
+ *
+ * Su mejor partido del torneo (el de mayor valoración).
+ */
+export type SeasonBestGame = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Played At
+     */
+    played_at: string | null;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Opponent Name
+     */
+    opponent_name: string | null;
+    /**
+     * Opponent Short Name
+     */
+    opponent_short_name?: string | null;
+    /**
+     * Team Score
+     */
+    team_score?: number | null;
+    /**
+     * Opponent Score
+     */
+    opponent_score?: number | null;
+    line: AchievementLine;
+};
+
+/**
  * SeasonCreate
  */
 export type SeasonCreate = {
@@ -4156,6 +4283,65 @@ export type SeasonCreate = {
      * Ends On
      */
     ends_on?: string | null;
+};
+
+/**
+ * SeasonLeaderPlace
+ *
+ * Su lugar entre los líderes del torneo en una estadística (por promedio, entre
+ * los que alcanzan el mínimo de partidos del reglamento).
+ */
+export type SeasonLeaderPlace = {
+    /**
+     * Stat
+     */
+    stat: string;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Ranked
+     */
+    ranked: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Average
+     */
+    average: number;
+};
+
+/**
+ * SeasonPrevious
+ *
+ * El torneo anterior de la persona, aunque sea de otra organización de su
+ * carrera, con sus números para comparar.
+ */
+export type SeasonPrevious = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    totals: SeasonTotals;
 };
 
 /**
@@ -4182,6 +4368,82 @@ export type SeasonPublic = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * SeasonTotals
+ *
+ * Los números de la persona en un torneo: totales y promedios por partido.
+ */
+export type SeasonTotals = {
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Steals
+     */
+    steals: number;
+    /**
+     * Blocks
+     */
+    blocks: number;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+    /**
+     * Three Made
+     */
+    three_made: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted: number;
+    /**
+     * Field Goals Made
+     */
+    field_goals_made: number;
+    /**
+     * Field Goals Attempted
+     */
+    field_goals_attempted: number;
+    /**
+     * Points Average
+     */
+    points_average: number;
+    /**
+     * Rebounds Average
+     */
+    rebounds_average: number;
+    /**
+     * Assists Average
+     */
+    assists_average: number;
+    /**
+     * Efficiency Average
+     */
+    efficiency_average: number;
+    /**
+     * Three Percent
+     */
+    three_percent?: number | null;
+    /**
+     * Field Goal Percent
+     */
+    field_goal_percent?: number | null;
 };
 
 /**
@@ -5946,6 +6208,46 @@ export type publicReadPublicPlayerResponses = {
 };
 
 export type publicReadPublicPlayerResponse = publicReadPublicPlayerResponses[keyof publicReadPublicPlayerResponses];
+
+export type publicReadPublicSeasonSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/players/{person_id}/season-summary';
+};
+
+export type publicReadPublicSeasonSummaryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicSeasonSummaryError = publicReadPublicSeasonSummaryErrors[keyof publicReadPublicSeasonSummaryErrors];
+
+export type publicReadPublicSeasonSummaryResponses = {
+    /**
+     * Response Public-Read Public Season Summary
+     *
+     * Successful Response
+     */
+    200: PublicSeasonSummary | null;
+};
+
+export type publicReadPublicSeasonSummaryResponse = publicReadPublicSeasonSummaryResponses[keyof publicReadPublicSeasonSummaryResponses];
 
 export type publicReadPublicTeamAdvancedData = {
     body?: never;
