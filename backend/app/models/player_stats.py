@@ -73,24 +73,13 @@ class TeamStatsPublic(StatTotals):
     rebounds: int
 
 
-class RoundMvpPublic(SQLModel):
-    round_id: uuid.UUID
-    round_name: str
-    group_name: str
-    person_id: uuid.UUID
-    name: str
-    team_name: str
-    efficiency: int
-
-
 class TournamentStatsPublic(SQLModel):
     tournament_id: uuid.UUID
     players: list[PlayerStatsPublic]
     teams: list[TeamStatsPublic]
-    # E6.4: el MVP del torneo (entre los que alcanzan el mínimo de partidos) y el de
-    # cada fecha o ronda con planillas.
+    # E6.4: el MVP del torneo (entre los que alcanzan el mínimo de partidos). El de cada
+    # fecha sale de los premios (`app/services/round_awards.py`, #264).
     mvp: PlayerStatsPublic | None = None
-    round_mvps: list[RoundMvpPublic] = Field(default_factory=list)
 
 
 class LeaderPublic(SQLModel):
