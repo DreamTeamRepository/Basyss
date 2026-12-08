@@ -195,6 +195,13 @@ const compareRows = (now: SeasonTotals, before: SeasonTotals) => {
 const value = (row: CompareRow, n: number) =>
   row.percent ? `${Math.round(n)}%` : decimal(n)
 
+/** La columna "Dif.": "+8,5" o, en un porcentaje, "+14%" (la resta de los dos que se
+ * ven, así cierra con la tabla). */
+const difference = (row: CompareRow) =>
+  row.percent
+    ? percentDelta(Math.round(row.now) - Math.round(row.before))
+    : delta(row.now - row.before)
+
 /** Lo que cambia entre la historia y el post. */
 const SIZES = {
   story: {
@@ -769,11 +776,7 @@ function Previous({ summary, format, image }: SlideProps) {
               <td style={{ ...cell, textAlign: "right" }}>
                 {value(row, row.now)}
               </td>
-              <td style={{ ...cell, textAlign: "right" }}>
-                {row.percent
-                  ? percentDelta(Math.round(row.now) - Math.round(row.before))
-                  : delta(row.now - row.before)}
-              </td>
+              <td style={{ ...cell, textAlign: "right" }}>{difference(row)}</td>
             </tr>
           ))}
         </tbody>
@@ -887,7 +890,7 @@ export const seasonSlideAlt = (
       return `Contra ${p.tournament_name}: ${compareRows(t, p.totals)
         .map(
           (row) =>
-            `${row.label.toLowerCase()} ${value(row, row.now)} (antes ${value(row, row.before)})`,
+            `${row.label.toLowerCase()} ${value(row, row.now)} (antes ${value(row, row.before)}, ${difference(row)})`,
         )
         .join(", ")}`
     },

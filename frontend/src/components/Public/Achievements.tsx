@@ -404,7 +404,7 @@ export function GameAchievements({
           type="button"
           variant="ghost"
           size="sm"
-          className="self-start"
+          className="-ml-3 self-start"
           aria-expanded={expanded}
           aria-controls={listId}
           onClick={() => setExpanded((value) => !value)}

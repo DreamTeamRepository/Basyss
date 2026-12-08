@@ -53,6 +53,8 @@ async function drawLogo(page: Page) {
 interface Line {
   points: number
   threes?: number
+  /** Los triples tirados (si no, el doble de los convertidos). */
+  threesAttempted?: number
   rebounds?: number
   assists?: number
 }
@@ -211,7 +213,7 @@ async function createLeague(
             free_made: twos % 2,
             free_attempted: twos % 2,
             three_made: threes,
-            three_attempted: threes * 2,
+            three_attempted: line.threesAttempted ?? threes * 2,
             defensive_rebounds: line.rebounds ?? 0,
             assists: line.assists ?? 0,
           },
@@ -308,7 +310,11 @@ test("Resumen de temporada: se recorre y cada placa se descarga en los dos forma
     tournamentName: "Apertura 2027",
     team: "Tiro y Gimnasia",
     player,
-    lines: [{ points: 9 }, { points: 13, threes: 1 }],
+    // 3 de 7 en triples (43%) y 56 puntos.
+    lines: [
+      { points: 30, threes: 2, threesAttempted: 4 },
+      { points: 26, threes: 1, threesAttempted: 3 },
+    ],
     firstDay: 0,
   })
   const { base, finishRest, personId } = await createLeague(page, request, {
@@ -316,9 +322,12 @@ test("Resumen de temporada: se recorre y cada placa se descarga en los dos forma
     tournamentName: "Clausura 2027",
     team: "Tiro y Gimnasia",
     player,
+    // 4 de 7 en triples (57%). El primero, su primer doble-doble; el segundo, los 100
+    // puntos en Basyss y su récord personal de puntos. Con los premios y la racha son
+    // siete tipos de logro: la placa muestra los cinco más importantes (#263).
     lines: [
-      { points: 29, threes: 3, rebounds: 11, assists: 4 },
-      { points: 17, threes: 1, rebounds: 6, assists: 3 },
+      { points: 29, threes: 3, threesAttempted: 4, rebounds: 11, assists: 4 },
+      { points: 31, threes: 1, threesAttempted: 3, rebounds: 6, assists: 3 },
     ],
     firstDay: 30,
     sponsor: true,
@@ -363,12 +372,32 @@ test("Resumen de temporada: se recorre y cada placa se descarga en los dos forma
     if (index < SLIDES.length - 1) await next.click()
   }
   await expect(next).toBeDisabled()
-  // Compara con el torneo de la otra organización.
+  // Los logros, del más importante al menos y uno por tipo: el hito y el primer
+  // doble-doble entran; el equipo ideal y el récord personal quedan afuera (#263).
+  const logros = summary.getByRole("img", {
+    name: /"Tus logros del torneo"/,
+  })
+  await expect(logros).toHaveAccessibleName(
+    new RegExp(
+      [
+        "100 puntos en Basyss: 116 en total · 31 en el partido",
+        "MVP de la fecha: 2 veces",
+        "Primer doble-doble: 29 puntos y 11 rebotes",
+        "MVP del partido: 2 veces",
+        "Racha: 4 partidos seguidos con 10 puntos o más",
+      ].join(", "),
+    ),
+  )
+  await expect(logros).not.toHaveAccessibleName(/Equipo ideal|Récord/)
+  // Compara con el torneo de la otra organización; la diferencia de triples, en
+  // porcentaje.
   await previous.click()
   await expect(summary).toContainText("Contra tu torneo anterior")
-  await expect(
-    summary.getByRole("img", { name: /Contra Apertura 2027/ }),
-  ).toBeVisible()
+  const anterior = summary.getByRole("img", { name: /Contra Apertura 2027/ })
+  await expect(anterior).toBeVisible()
+  await expect(anterior).toHaveAccessibleName(
+    /en triples 57% \(antes 43%, \+14%\)/,
+  )
 })
 
 test("Resumen de temporada con nombres largos, sin sponsor y sin torneo anterior", async ({

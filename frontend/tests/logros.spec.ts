@@ -110,9 +110,11 @@ test("El logro aparece en el partido y en el jugador (E12.1)", async ({
     await send(`${g}/status`, { status: "live" })
     const home = game.home.registration_id === mkt.id
     const own = lines[index].points
+    // Los otros cuatro hacen 2 puntos cada uno.
+    const score = own + 8
     await send(
       `${g}/result`,
-      { home_score: home ? own : 10, away_score: home ? 10 : own },
+      { home_score: home ? score : 10, away_score: home ? 10 : score },
       "put",
     )
     await send(`${g}/status`, { status: "final" })
@@ -128,21 +130,50 @@ test("El logro aparece en el partido y en el jugador (E12.1)", async ({
             free_attempted: own % 2,
             defensive_rebounds: lines[index].rebounds,
           },
+          // Los otros cuatro completan el equipo ideal de la fecha (sin récords: no
+          // llegan a los mínimos).
+          ...roster.slice(1).map((id) => ({
+            roster_entry_id: id,
+            two_made: 1,
+            two_attempted: 1,
+            defensive_rebounds: 1,
+          })),
         ],
       },
       "put",
     )
   }
 
-  // El partido del récord: una línea por logro.
+  // El partido del récord: un renglón por logro, del más importante al menos (#263).
+  // Los récords de Lucas Ferreyra (puntos y valoración) van juntos y al final: con los
+  // premios, la racha y el equipo ideal son nueve renglones, y se ven los primeros
+  // seis.
   await page.goto(`/${slug}/torneos/${tournament.id}/partidos/${games[3].id}`)
   const logros = page.getByRole("region", { name: "Logros del partido" })
   await expect(logros).toBeVisible()
-  await expect(
-    logros.getByRole("link", {
-      name: "Récord personal de Lucas Ferreyra: 31 puntos",
-    }),
-  ).toBeVisible()
+  await expect(logros.getByRole("listitem")).toHaveCount(6)
+  await expect(logros.getByRole("listitem").first()).toContainText(
+    "MVP de la fecha: Lucas Ferreyra (por 4.ª vez)",
+  )
+  const records = logros.getByRole("link", {
+    name: "Récords personales de Lucas Ferreyra: 31 puntos y 33 de valoración",
+  })
+  await expect(records).toHaveCount(0)
+  const more = logros.getByRole("button", { name: "Ver los 9 logros" })
+  await expect(more).toHaveAttribute("aria-expanded", "false")
+  await more.click()
+  const less = logros.getByRole("button", { name: "Ver menos logros" })
+  await expect(less).toHaveAttribute("aria-expanded", "true")
+  await expect(logros.getByRole("listitem")).toHaveCount(9)
+  await expect(records).toBeVisible()
+  await expect(logros).not.toContainText("Récord personal de")
+  // Cada récord del renglón sigue teniendo su placa.
+  for (const record of ["31 puntos", "33 de valoración"])
+    await expect(
+      logros.getByRole("button", {
+        name: `Compartir placa: Récord personal de Lucas Ferreyra: ${record}`,
+      }),
+    ).toBeVisible()
   if (evidenceDir)
     await page.screenshot({
       path: path.join(evidenceDir, "partido-record.png"),
@@ -165,13 +196,12 @@ test("El logro aparece en el partido y en el jugador (E12.1)", async ({
   await expect(
     premios.getByText("MVP del partido: Lucas Ferreyra (por 2.ª vez)"),
   ).toBeVisible()
-  await expect(premios).not.toContainText("Récord personal")
+  await expect(premios).not.toContainText("Récord")
 
   // El jugador: las tarjetas de sus logros, y desde una se va al partido.
   await page.goto(`/${slug}/torneos/${tournament.id}/partidos/${games[3].id}`)
-  await page
-    .getByRole("link", { name: "Récord personal de Lucas Ferreyra: 31 puntos" })
-    .click()
+  await page.getByRole("button", { name: "Ver los 9 logros" }).click()
+  await records.click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Lucas Ferreyra",
   )
