@@ -218,7 +218,8 @@ def _public(
 ) -> PublicAchievement:
     stat_line = _stat_line(played.line)
     return PublicAchievement(
-        key=f"{achievement.kind}:{achievement.stat or ''}:{played.game.id}"
+        # Única también en la página del partido, donde hay logros de varias personas.
+        key=f"{achievement.kind}:{achievement.stat or ''}:{played.game.id}:{person.id}"
         + (
             f":{achievement.value}"
             if achievement.kind == AchievementKind.POINTS_MILESTONE

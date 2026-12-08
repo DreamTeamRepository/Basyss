@@ -196,6 +196,31 @@ def test_first_double_and_triple_double(client: TestClient, db: Session) -> None
     assert [x["kind"] for x in found] == ["first_triple_double", "first_double_double"]
 
 
+def test_keys_are_unique_in_the_game(client: TestClient, db: Session) -> None:
+    """Dos jugadores con el mismo logro en el mismo partido: cada uno con su clave (la
+    página del partido las usa para identificar cada línea)."""
+    a = Equipo(client, db)
+    first, second = a.entry(0), a.entry(1)
+    a.play(0, "2027-03-01", first)
+    double = {"two_made": 5, "two_attempted": 5, "defensive_rebounds": 10}
+    a.liga.ok(
+        "put",
+        a.liga.t(f"games/{a.games[0]['id']}/box-score/{a.registration}"),
+        {
+            "lines": [
+                {"roster_entry_id": first["id"], **double},
+                {"roster_entry_id": second["id"], **double},
+            ]
+        },
+    )
+    found = a.game_achievements(0)
+    assert [x["kind"] for x in found] == ["first_double_double"] * 2
+    assert len({x["key"] for x in found}) == 2
+    # Y la de cada uno es la misma en su página.
+    mine = person_achievements(client, first["person_id"])
+    assert mine[0]["key"] in {x["key"] for x in found}
+
+
 def test_a_minor_has_no_public_achievements(client: TestClient, db: Session) -> None:
     a = Equipo(client, db)
     minor = a.liga.ok(
