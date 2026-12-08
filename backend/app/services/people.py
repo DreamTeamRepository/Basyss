@@ -46,6 +46,7 @@ from app.models import (
     PersonPublic,
     PersonRole,
     PublicMvpVote,
+    Registration,
     RosterEntry,
     User,
     get_datetime_utc,
@@ -655,6 +656,9 @@ def merge_people(
             "Las dos personas fueron reclamadas por cuentas distintas: no se pueden fusionar"
         )
 
+    # Los torneos donde la persona en la organización de origen desaparece: sus
+    # proyecciones (estadísticas y premios) se rehacen con la que queda (#262).
+    touched: set[uuid.UUID] = set()
     for org_person in session.exec(
         select(OrgPerson).where(OrgPerson.person_id == source.id)
     ).all():
@@ -665,6 +669,16 @@ def merge_people(
             )
         ).first()
         if existing:
+            touched.update(
+                session.exec(
+                    select(Registration.tournament_id)
+                    .join(
+                        RosterEntry,
+                        col(RosterEntry.registration_id) == col(Registration.id),
+                    )
+                    .where(RosterEntry.org_person_id == org_person.id)
+                ).all()
+            )
             roles = _roles(session, existing) + _roles(session, org_person)
             existing.contact_email = existing.contact_email or org_person.contact_email
             existing.contact_phone = existing.contact_phone or org_person.contact_phone
@@ -716,6 +730,13 @@ def merge_people(
             source_snapshot=snapshot,
         )
     )
+    if touched:
+        # Adentro: `projections` usa los servicios que importan este módulo.
+        from app.services import projections
+
+        session.flush()
+        for tournament_id in touched:
+            projections.refresh_tournament(session, tournament_id)
     session.commit()
     session.refresh(target)
     return target

@@ -187,6 +187,13 @@ def update_tournament(
     tournament.season_id = season.id
     tournament.category_id = category.id
     tournament.updated_at = get_datetime_utc()
+    if data.ruleset is not None:
+        # El reglamento cambia la tabla (los puntos de cada partido): se rehace.
+        # Adentro: `projections` usa los servicios que importan este módulo.
+        from app.services import projections
+
+        session.add(tournament)
+        projections.refresh_tournament(session, tournament.id)
     return _save(session, tournament)
 
 

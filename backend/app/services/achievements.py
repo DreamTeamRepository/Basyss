@@ -1,9 +1,10 @@
 """Logros de las personas (E12.1), para las páginas públicas.
 
 Reglas que sostiene este módulo (la detección está en `app/domain/achievements.py`):
-- Se calculan **al leer**, desde las planillas: no hay tabla ni nada que reconstruir, y
-  una corrección de la planilla (o un cambio de plan, de organización de demo, de fecha
-  del partido) se ve en la próxima lectura.
+- Se calculan **al leer**, desde las planillas y los premios guardados de cada torneo
+  (ADR 0013): no hay tabla de logros, y una corrección de la planilla (que rehace los
+  premios en la misma transacción) o un cambio de plan, de organización de demo o de
+  fecha del partido se ve en la próxima lectura.
 - Cuentan los partidos finalizados o cerrados con planilla posterior o jugada a jugada,
   de las organizaciones que cuentan para la carrera de la persona
   (`career_organizations`): activas, sin mezclar demo con reales y que publican páginas
@@ -14,9 +15,10 @@ Reglas que sostiene este módulo (la detección está en `app/domain/achievement
 - Para sumar una fuente de logros que no sale de la línea de la persona sola (MVP del
   partido, de la fecha, equipo ideal, MVP del público), se suma en `_detect`.
 - Premios (E12.3): el MVP del partido, el MVP de la fecha y el equipo ideal de la fecha
-  salen de `app/services/round_awards.py`, calculados en el torneo de cada partido con
-  todos sus jugadores. El de la fecha va en el partido donde la persona hizo su mejor
-  línea de esa fecha.
+  se leen de la proyección guardada de cada torneo (`app/services/round_awards.py`,
+  #262), calculada con todos sus jugadores. El de la fecha va en el partido donde la
+  persona hizo su mejor línea de esa fecha. Un torneo sin premios guardados no suma
+  premios (no hay un segundo camino que los calcule al leer).
 """
 
 import uuid
@@ -253,34 +255,15 @@ def _public(
     )
 
 
-@dataclass(frozen=True)
-class _Awards:
-    """Los premios de los torneos de las personas (E12.3): el MVP de cada partido y,
-    por (persona, partido), el MVP de la fecha y el equipo ideal de la fecha."""
-
-    game_mvps: dict[uuid.UUID, uuid.UUID]
-    round_mvps: set[tuple[uuid.UUID, uuid.UUID]]
-    ideal_teams: set[tuple[uuid.UUID, uuid.UUID]]
-
-
-def _awards(session: Session, played: Iterable[_Played]) -> _Awards:
-    result = _Awards(game_mvps={}, round_mvps=set(), ideal_teams=set())
-    tournaments = {p.tournament.id: p.tournament for p in played}
-    for tournament in tournaments.values():
-        awards = round_awards.tournament_awards(session, tournament)
-        result.game_mvps.update(awards.game_mvps)
-        for round_ in awards.rounds:
-            mvp = round_.ideal_team[0]
-            result.round_mvps.add((mvp.person.id, mvp.game_id))
-            result.ideal_teams.update(
-                (line.person.id, line.game_id) for line in round_.ideal_team
-            )
-    return result
+def _awards(session: Session, played: Iterable[_Played]) -> round_awards.PersonAwards:
+    """Los premios guardados de los torneos de esos partidos (#262): siempre las mismas
+    consultas, sin importar cuántos torneos jugó cada persona."""
+    return round_awards.person_awards(session, {p.tournament.id for p in played})
 
 
 def _detect(
     played: list[_Played],
-    awards: _Awards,
+    awards: round_awards.PersonAwards,
     public_mvps: dict[uuid.UUID, tuple[uuid.UUID, int]] | None = None,
 ) -> list[tuple[Achievement, _Played]]:
     """Los logros de UNA persona sobre sus partidos que cuentan, del más viejo al más

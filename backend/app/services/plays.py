@@ -47,7 +47,7 @@ from app.models import (
     User,
 )
 from app.models.common import get_datetime_utc
-from app.services import lease, lineups, live, player_stats
+from app.services import lease, lineups, live, player_stats, projections
 
 # Lo propio de cada tipo, guardado en `details`.
 _DETAILS = (
@@ -401,7 +401,9 @@ def rebuild(
             )
         )
     session.flush()
-    player_stats.refresh_tournament(session, tournament.id)
+    # Las jugadas de un partido en vivo no tocan las proyecciones: no cuenta todavía.
+    if projections.counts(game):
+        projections.refresh_tournament(session, tournament.id)
     return result
 
 

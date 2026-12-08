@@ -128,4 +128,5 @@ def generate(
             )
             for pairing in spec.games
         )
+    fixtures.refresh_projections(session, group)
     session.commit()

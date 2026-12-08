@@ -8,6 +8,12 @@ from app.models.achievements import (
     PersonAchievementsPublic,
     PublicAchievement,
 )
+from app.models.awards import (
+    AwardGame,
+    AwardRound,
+    AwardRoundPlayer,
+    AwardTournament,
+)
 from app.models.box_scores import (
     BoxScoreLine,
     BoxScoreLineIn,
@@ -484,5 +490,9 @@ __all__ = [
     "PublicMvpPollPublic",
     "PublicMvpVote",
     "PublicMvpVoteCreate",
+    "AwardGame",
+    "AwardRound",
+    "AwardRoundPlayer",
+    "AwardTournament",
     "get_datetime_utc",
 ]

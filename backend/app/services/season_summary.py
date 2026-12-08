@@ -2,8 +2,10 @@
 de placas de su página pública.
 
 Reglas que sostiene este módulo (las decisiones están en `app/domain/season_summary.py`):
-- Se calcula **al leer**, como los logros (E12.1): no hay tabla ni nada que reconstruir.
-  Una corrección (o reabrir un partido) se ve en la próxima lectura.
+- Se calcula **al leer**, como los logros (E12.1), sobre las proyecciones guardadas: las
+  estadísticas (`PlayerTournamentStats`) y los premios del torneo (`round_awards`, que
+  dicen si terminó y los lados de cada partido, #262). Una corrección (o reabrir un
+  partido) rehace las proyecciones y se ve en la próxima lectura.
 - Existe solo cuando terminó el torneo entero (cada partido finalizado o cerrado, salvo
   los de una serie ya definida) y para quien jugó en él con planilla. Un menor no tiene
   resumen.
@@ -37,6 +39,7 @@ from app.domain.season_summary import (
 )
 from app.models import (
     AchievementLine,
+    AwardGame,
     BoxScoreLine,
     Category,
     DetailLevel,
@@ -51,6 +54,7 @@ from app.models import (
     PublicAchievement,
     Registration,
     RosterEntry,
+    Round,
     Season,
     Stage,
     Team,
@@ -69,7 +73,6 @@ from app.services import (
     people,
     player_stats,
     round_awards,
-    schedule,
     sponsors,
 )
 from app.services.teams import team_brands
@@ -243,7 +246,6 @@ def _leader_places(
 
 def _best_game(
     session: Session,
-    organization: Organization,
     tournament: Tournament,
     person_id: uuid.UUID,
 ) -> SeasonBestGame | None:
@@ -276,30 +278,36 @@ def _best_game(
     if best is None or not isinstance(best.game, uuid.UUID):
         return None
     line, stat_line = lines[best.game]
-    [public] = [
-        g
-        for g in schedule.tournament_games(session, organization, tournament.id)
-        if g.id == best.game
-    ]
-    home = public.home.registration_id == line.registration_id
-    rival = public.away if home else public.home
-    short_names = dict(
+    # Los lados del partido como los muestra el fixture, de los premios guardados (#262).
+    found = session.exec(
+        select(AwardGame, Game, Round.name)
+        .join(Game, col(Game.id) == col(AwardGame.game_id))
+        .join(Round, col(Round.id) == col(Game.round_id))
+        .where(AwardGame.game_id == best.game)
+    ).first()
+    if found is None:
+        return None
+    sides, game, round_name = found
+    home = sides.home_registration_id == line.registration_id
+    rival_id = sides.away_registration_id if home else sides.home_registration_id
+    rival_label = sides.away_label if home else sides.home_label
+    rival = (
         session.exec(
-            select(Registration.id, Team.short_name)
-            .join(Team, col(Team.id) == col(Registration.team_id))
-            .where(Registration.tournament_id == tournament.id)
-        ).all()
+            select(Team.name, Team.short_name)
+            .join(Registration, col(Registration.team_id) == col(Team.id))
+            .where(Registration.id == rival_id)
+        ).first()
+        if rival_id
+        else None
     )
     return SeasonBestGame(
-        game_id=public.id,
-        played_at=public.scheduled_at,
-        round_name=public.round_name,
-        opponent_name=rival.label,
-        opponent_short_name=short_names.get(rival.registration_id)
-        if rival.registration_id
-        else None,
-        team_score=public.home_score if home else public.away_score,
-        opponent_score=public.away_score if home else public.home_score,
+        game_id=game.id,
+        played_at=game.scheduled_at,
+        round_name=round_name,
+        opponent_name=rival[0] if rival else rival_label,
+        opponent_short_name=rival[1] if rival else None,
+        team_score=game.home_score if home else game.away_score,
+        opponent_score=game.away_score if home else game.home_score,
         line=AchievementLine(
             **{
                 stat: stat_value(stat_line, stat)
@@ -345,10 +353,9 @@ def season_summary(
     mine = [row for row in rows if row[1].id == tournament.id]
     if not mine:
         return None
-    awards = round_awards.tournament_awards(session, tournament)
-    if not awards.finished:
+    if not round_awards.is_finished(session, tournament.id):
         return None
-    best = _best_game(session, organization, tournament, person_id)
+    best = _best_game(session, tournament, person_id)
     if best is None:
         return None
     # El equipo con el que más jugó (si pasó de uno a otro en el torneo).

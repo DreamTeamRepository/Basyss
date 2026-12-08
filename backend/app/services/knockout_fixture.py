@@ -206,6 +206,7 @@ def generate(
                     )
                 )
         session.flush()
+    fixtures.refresh_projections(session, group)
     session.commit()
 
 
