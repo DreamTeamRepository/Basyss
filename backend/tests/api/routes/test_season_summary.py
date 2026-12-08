@@ -195,7 +195,9 @@ def test_the_summary_waits_for_the_tournament_and_compares_with_the_previous(
     # Segundo goleador detrás del compañero de 30 por partido.
     points = next(p for p in summary["leaders"] if p["stat"] == "points")
     assert (points["position"], points["ranked"], points["average"]) == (2, 2, 18.0)
-    assert summary["leaders"][0]["position"] == 1  # primero en rebotes, por ejemplo
+    # Primero en rebotes; en asistencias ninguno tiene, así que no es un lugar.
+    assert summary["leaders"][0]["position"] == 1
+    assert "assists" not in {p["stat"] for p in summary["leaders"]}
     # El mejor partido: el del doble-doble, con el rival y el resultado.
     best = summary["best_game"]
     assert best["game_id"] == t.games[1]["id"]

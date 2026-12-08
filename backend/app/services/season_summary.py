@@ -225,6 +225,9 @@ def _leader_places(
         if not mine:
             continue
         best = min(mine, key=lambda leader: leader.position)
+        # Ser "1° en asistencias" sin ninguna no es un lugar para mostrar.
+        if best.total <= 0:
+            continue
         places.append(
             SeasonLeaderPlace(
                 stat=stat.stat,

@@ -327,3 +327,15 @@ export function GameAchievements({
     </section>
   )
 }
+
+/** Un logro en una línea (E12.7), para la placa de logros del resumen de temporada: el
+ * cuadrado, el título y el detalle de su tarjeta. La racha va como "Racha" (en el
+ * resumen es la más larga del torneo, no necesariamente la vigente ni la mejor). */
+export const achievementSummary = (a: PublicAchievement) => {
+  const kind = ACHIEVEMENT_KINDS[a.kind]
+  return {
+    badge: kind.badge(a),
+    title: a.kind === "scoring_streak" ? "Racha" : kind.title(a),
+    detail: kind.detail(a),
+  }
+}

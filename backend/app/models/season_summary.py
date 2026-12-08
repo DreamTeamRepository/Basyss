@@ -103,7 +103,7 @@ class PublicSeasonSummary(SQLModel):
     sponsor: SponsorPublic | None = None
     totals: SeasonTotals
     # Sus lugares entre los líderes, del mejor al peor (vacío si no alcanzó el mínimo
-    # de partidos).
+    # de partidos). Sin las estadísticas en las que no tiene nada (0 asistencias).
     leaders: list[SeasonLeaderPlace] = Field(default_factory=list)
     best_game: SeasonBestGame
     previous: SeasonPrevious | None = None
