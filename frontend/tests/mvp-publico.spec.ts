@@ -104,12 +104,23 @@ test("Un partido de solo resultado no tiene votación", async ({
   request,
 }) => {
   const league = await createPublicMvpGame(request, { detailed: false })
+  // Sin votación la API responde null, no un 404: la página no deja errores en la
+  // consola ni pedidos fallidos (pasaba en cada partido sin votación).
+  const failed: string[] = []
+  page.on("response", (r) => {
+    if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`)
+  })
+  page.on("console", (m) => {
+    if (m.type() === "error") failed.push(m.text())
+  })
   await page.goto(league.path)
   await expect(page.getByRole("region", { name: "Resultado" })).toContainText(
     "Finalizado",
     loading,
   )
+  await page.waitForLoadState("networkidle")
   await expect(
     page.getByRole("region", { name: "MVP del público" }),
   ).toHaveCount(0)
+  expect(failed).toEqual([])
 })

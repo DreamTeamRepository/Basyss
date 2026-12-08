@@ -310,7 +310,8 @@ export function PublicMvpPoll({
           query: { device_id: device },
         })
       ).data,
-    // Sin votación (solo resultado, W.O.) la API da 404: la sección no aparece.
+    // Sin votación (solo resultado, W.O., un partido viejo) la API da null: la sección
+    // no aparece.
     retry: false,
   })
   const vote = useMutation({
@@ -328,7 +329,8 @@ export function PublicMvpPoll({
         queryClient.invalidateQueries({ queryKey: key })
     },
   })
-  if (!poll) return null
+  // Sin votación la API da null (el cliente lo puede dar como un objeto vacío).
+  if (!poll?.game_id) return null
   const closed = poll.status === "closed"
   const voted = [...poll.candidates, ...poll.others].find(
     (p) => p.person_id === poll.voted_person_id,

@@ -338,7 +338,7 @@ def read_public_game_achievements(
 
 @router.get(
     "/tournaments/{tournament_id}/games/{game_id}/public-mvp",
-    response_model=PublicMvpPollPublic,
+    response_model=PublicMvpPollPublic | None,
 )
 def read_public_mvp_poll(
     session: SessionDep,
@@ -349,8 +349,9 @@ def read_public_mvp_poll(
     device_id: uuid.UUID | None = None,
 ) -> Any:
     """La votación del MVP del público (E12.6): los candidatos y, si se manda el
-    identificador del celular, a quién votó. Los votos y el ganador, solo cerrada. 404 si
-    el partido no tiene votación (sin planilla, W.O., sin estadísticas por jugador)."""
+    identificador del celular, a quién votó. Los votos y el ganador, solo cerrada. null
+    si el partido no tiene votación (sin planilla, W.O., sin terminar o viejo) y 404 si
+    la organización no publica estadísticas por jugador."""
     tournament, game = schedule.get_game(
         session, org.organization, tournament_id, game_id
     )

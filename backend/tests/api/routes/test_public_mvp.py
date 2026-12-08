@@ -223,11 +223,14 @@ def test_limit_per_connection(
 
 def test_games_without_poll(client: TestClient, db: Session) -> None:
     # Solo resultado: sin votación (ni para leer ni para votar).
+    # Leerla da null (la página del partido la pide siempre; un 404 ensuciaba la
+    # consola) y votarla, 404.
     p = Partido(client, db, detailed=False)
     r = p.poll()
+    assert r.status_code == 200 and r.json() is None
+    r = p.vote(p.home[0]["person_id"])
     assert r.status_code == 404
     assert r.json()["detail"] == "Este partido no tiene votación del MVP del público"
-    assert p.vote(p.home[0]["person_id"]).status_code == 404
 
     # Un partido viejo no abre su votación (la planilla se cargó a tiempo; la fecha se
     # corre a mano porque un partido terminado no se reprograma).
@@ -237,7 +240,7 @@ def test_games_without_poll(client: TestClient, db: Session) -> None:
     game.scheduled_at -= rules.MAX_OPEN_DELAY + timedelta(hours=1)
     db.add(game)
     db.commit()
-    assert old.poll().status_code == 404
+    assert old.poll().json() is None
 
     # Una votación abierta que pasa a W.O. ya no existe (ni su ganador).
     wo = Partido(client, db)
@@ -250,7 +253,7 @@ def test_games_without_poll(client: TestClient, db: Session) -> None:
         wo.liga.t(f"games/{wo.id}/result"),
         {"outcome": "forfeit", "loser_side": "away"},
     )
-    assert wo.poll().status_code == 404
+    assert wo.poll().json() is None
     assert wo.achievements() == []
 
 

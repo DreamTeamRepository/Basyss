@@ -6020,9 +6020,11 @@ export type publicReadPublicMvpPollError = publicReadPublicMvpPollErrors[keyof p
 
 export type publicReadPublicMvpPollResponses = {
     /**
+     * Response Public-Read Public Mvp Poll
+     *
      * Successful Response
      */
-    200: PublicMvpPollPublic;
+    200: PublicMvpPollPublic | null;
 };
 
 export type publicReadPublicMvpPollResponse = publicReadPublicMvpPollResponses[keyof publicReadPublicMvpPollResponses];

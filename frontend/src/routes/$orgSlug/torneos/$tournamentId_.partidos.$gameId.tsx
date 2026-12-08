@@ -262,8 +262,8 @@ function PublicGamePage() {
         />
       )}
       {/* El MVP del público (E12.6): la votación, si el partido la tiene (con planilla
-          y terminado; la API dice si no). */}
-      {finished && (
+          y terminado; si no, la API da null). Sin estadísticas por jugador no hay. */}
+      {finished && tournament?.player_stats && (
         <PublicMvpPoll
           orgSlug={orgSlug}
           tournamentId={tournamentId}
