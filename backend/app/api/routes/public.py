@@ -10,7 +10,7 @@ from datetime import date
 from html import escape
 from typing import Annotated, Any, NamedTuple
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session, col, select
 
@@ -18,21 +18,26 @@ from app.api.deps import ORG_NOT_FOUND, SessionDep
 from app.core.config import settings
 from app.core.db import engine
 from app.core.storage import Storage, get_storage
-from app.domain.demo import without_demo_mix
+from app.domain.achievements import stat_value
 from app.domain.game_status import GameStatus
 from app.domain.plays import Side
 from app.domain.roster import RosterRole
 from app.models import (
+    AchievementLine,
     DetailLevel,
     Feature,
     Game,
+    GameAchievementsPublic,
     GameBoxScorePublic,
     Group,
     Organization,
     OrgPerson,
     Person,
+    PersonAchievementsPublic,
     Plan,
     PlayerTournamentStats,
+    PublicMvpPollPublic,
+    PublicMvpVoteCreate,
     Registration,
     RosterEntry,
     Season,
@@ -55,19 +60,27 @@ from app.models.public import (
     PublicLiveGame,
     PublicOrganization,
     PublicPlayer,
+    PublicRoundAwardPlayer,
+    PublicRoundAwards,
     PublicShot,
     PublicTeam,
     PublicTeamAdvanced,
     PublicTeamPlayer,
     PublicTournament,
     PublicTournamentDetail,
+    PublicTournamentRoundAwards,
 )
+from app.models.season_summary import PublicSeasonSummary
 from app.services import (
+    achievements,
     box_scores,
     live,
     people,
     player_stats,
+    public_mvp,
+    round_awards,
     schedule,
+    season_summary,
     sponsors,
     stages,
     standings,
@@ -310,6 +323,79 @@ def read_public_box_score(
 
 
 @router.get(
+    "/tournaments/{tournament_id}/games/{game_id}/achievements",
+    response_model=GameAchievementsPublic,
+)
+def read_public_game_achievements(
+    session: SessionDep, org: PublicOrgDep, tournament_id: uuid.UUID, game_id: uuid.UUID
+) -> Any:
+    """Los logros que pasaron en el partido (E12.1): récords personales y primeros
+    doble-doble y triple-doble de sus jugadores mayores. Vacío si la organización no
+    publica estadísticas por jugador (sus partidos no cuentan para los logros)."""
+    _, game = schedule.get_game(session, org.organization, tournament_id, game_id)
+    return achievements.game_achievements(session, game)
+
+
+@router.get(
+    "/tournaments/{tournament_id}/games/{game_id}/public-mvp",
+    response_model=PublicMvpPollPublic | None,
+)
+def read_public_mvp_poll(
+    session: SessionDep,
+    org: PublicOrgDep,
+    request: Request,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    device_id: uuid.UUID | None = None,
+) -> Any:
+    """La votación del MVP del público (E12.6): los candidatos y, si se manda el
+    identificador del celular, a quién votó. Los votos y el ganador, solo cerrada. null
+    si el partido no tiene votación (sin planilla, W.O., sin terminar o viejo) y 404 si
+    la organización no publica estadísticas por jugador."""
+    tournament, game = schedule.get_game(
+        session, org.organization, tournament_id, game_id
+    )
+    return public_mvp.read_poll(
+        session,
+        org.organization,
+        org.player_stats,
+        tournament,
+        game,
+        device_id,
+        request.headers.get("user-agent", ""),
+    )
+
+
+@router.post(
+    "/tournaments/{tournament_id}/games/{game_id}/public-mvp/votes",
+    response_model=PublicMvpPollPublic,
+)
+def vote_public_mvp(
+    session: SessionDep,
+    org: PublicOrgDep,
+    request: Request,
+    tournament_id: uuid.UUID,
+    game_id: uuid.UUID,
+    vote_in: PublicMvpVoteCreate,
+) -> Any:
+    """Vota al MVP del público, sin cuenta: un voto por celular (409 el segundo), con un
+    límite de votos por conexión (429) y solo con la votación abierta (409)."""
+    tournament, game = schedule.get_game(
+        session, org.organization, tournament_id, game_id
+    )
+    return public_mvp.vote(
+        session,
+        org.organization,
+        org.player_stats,
+        tournament,
+        game,
+        vote_in,
+        request.headers.get("user-agent", ""),
+        request.client.host if request.client else "",
+    )
+
+
+@router.get(
     "/tournaments/{tournament_id}/leaders", response_model=TournamentLeadersPublic
 )
 def read_public_leaders(
@@ -342,6 +428,70 @@ def read_public_leaders(
             if leader.person_id in names:
                 leader.name = names[leader.person_id]
     return leaders
+
+
+@router.get(
+    "/tournaments/{tournament_id}/round-awards",
+    response_model=PublicTournamentRoundAwards,
+)
+def read_public_round_awards(
+    session: SessionDep, org: PublicOrgDep, tournament_id: uuid.UUID
+) -> Any:
+    """El MVP y el equipo ideal de cada fecha (o ronda) completa del torneo (E12.3), con
+    la línea de cada uno y el partido más parejo (para la placa de la fecha). Solo
+    aparecen cuando terminaron todos los partidos de la fecha. Si el plan no incluye
+    estadísticas por jugador, no hay premios (404)."""
+    if not org.player_stats:
+        raise HTTPException(
+            status_code=404, detail="Esta organización no publica estadísticas"
+        )
+    tournament = tournaments_service.get_tournament(
+        session, org.organization, tournament_id
+    )
+    awards = round_awards.tournament_awards(session, tournament)
+    teams = _registration_teams(session, org.organization, tournament.id)
+    closest = [r.closest_game for r in awards.rounds if r.closest_game]
+    schedule.annotate(session, org.organization, closest)
+
+    def player(position: int, award: round_awards.AwardLine) -> PublicRoundAwardPlayer:
+        minor = people.is_minor(award.person)
+        team = awards.format.teams.get(award.registration_id)
+        side = teams.get(award.registration_id)
+        return PublicRoundAwardPlayer(
+            position=position,
+            person_id=award.person.id,
+            name=_public_name(award.person.first_name, award.person.last_name, minor),
+            is_minor=minor,
+            registration_id=award.registration_id,
+            team_name=team.name if team else "",
+            team_short_name=side.short_name if side else None,
+            team_brand=side.brand if side else None,
+            game_id=award.game_id,
+            line=AchievementLine(
+                **{
+                    stat: stat_value(award.line, stat)
+                    for stat in AchievementLine.model_fields
+                }
+            ),
+        )
+
+    rounds = []
+    for r in awards.rounds:
+        ideal = [player(n, a) for n, a in enumerate(r.ideal_team, start=1)]
+        rounds.append(
+            PublicRoundAwards(
+                round_id=r.round_id,
+                round_name=r.round_name,
+                group_id=r.group.id,
+                group_name=r.group.name,
+                stage_name=r.stage_name,
+                group_format=r.group.format,
+                mvp=ideal[0],
+                ideal_team=ideal,
+                closest_game=_game(r.closest_game, teams) if r.closest_game else None,
+            )
+        )
+    return PublicTournamentRoundAwards(tournament_id=tournament.id, rounds=rounds)
 
 
 # --- Equipo y jugador (E6.6) ----------------------------------------------------------
@@ -474,6 +624,34 @@ def read_public_player(
         efficiency_explained=EFFICIENCY_EXPLAINED,
         is_minor=minor,
         game_ids=player_stats.player_game_ids(session, tournament, person_id),
+    )
+
+
+@router.get(
+    "/tournaments/{tournament_id}/players/{person_id}/season-summary",
+    response_model=PublicSeasonSummary | None,
+)
+def read_public_season_summary(
+    session: SessionDep,
+    org: PublicOrgDep,
+    storage: Annotated[Storage, Depends(get_storage)],
+    tournament_id: uuid.UUID,
+    person_id: uuid.UUID,
+) -> Any:
+    """El resumen de temporada del jugador (E12.7): sus números, su lugar en los
+    líderes, su mejor partido, la comparación con su torneo anterior (aunque sea de otra
+    organización) y sus logros del torneo, para la serie de placas. Solo con el torneo
+    terminado y para mayores: si no, null. 404 si la organización no publica
+    estadísticas por jugador o el torneo no es suyo."""
+    if not org.player_stats:
+        raise HTTPException(
+            status_code=404, detail="Esta organización no publica jugadores"
+        )
+    tournament = tournaments_service.get_tournament(
+        session, org.organization, tournament_id
+    )
+    return season_summary.season_summary(
+        session, org.organization, org.plan, storage, tournament, person_id
     )
 
 
@@ -735,17 +913,9 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
         .join(Team, col(Team.id) == col(Registration.team_id))
         .where(OrgPerson.person_id == person_id, col(Organization.is_active))
     ).all()
-    # Las organizaciones de demo no se mezclan con las reales (E11.1). Va antes del
-    # filtro del plan: quien jugó en una real nunca ve su carrera armada con la demo.
-    rows = without_demo_mix(rows, lambda row: row[2].is_demo)
-    # Solo las organizaciones que publican páginas y estadísticas por jugador.
-    shown = {
-        org.id
-        for _, _, org, _ in rows
-        if (plan := session.get(Plan, org.plan_id))
-        and Feature.PUBLIC_SITE in plan.features
-        and Feature.PLAYER_STATS in plan.features
-    }
+    # Las organizaciones de demo no se mezclan con las reales (E11.1) y solo cuentan
+    # las que publican páginas y estadísticas por jugador (las mismas de los logros).
+    shown = achievements.career_organizations(session, (row[2] for row in rows))
     lines = [row for row in rows if row[2].id in shown]
     if not lines:
         raise HTTPException(status_code=404, detail="Perfil no encontrado")
@@ -774,3 +944,14 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
             for s, tournament, org, team in lines
         ],
     )
+
+
+@people_router.get("/{person_id}/achievements", response_model=PersonAchievementsPublic)
+def read_public_achievements(session: SessionDep, person_id: uuid.UUID) -> Any:
+    """Los logros de una persona en todas sus organizaciones públicas (E12.1), del más
+    nuevo al más viejo. Salen de los mismos partidos que su carrera. Un menor no tiene
+    logros públicos: la lista viene vacía."""
+    person = session.get(Person, person_id)
+    if not person:
+        raise HTTPException(status_code=404, detail="Persona no encontrada")
+    return achievements.person_achievements(session, person)

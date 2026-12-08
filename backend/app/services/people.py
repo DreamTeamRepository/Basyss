@@ -45,6 +45,7 @@ from app.models import (
     PersonMerge,
     PersonPublic,
     PersonRole,
+    PublicMvpVote,
     RosterEntry,
     User,
     get_datetime_utc,
@@ -690,6 +691,12 @@ def merge_people(
     ).all():
         correction.person_id = target.id
         session.add(correction)
+    # Los votos del MVP del público (E12.6) van a la persona que queda.
+    for vote in session.exec(
+        select(PublicMvpVote).where(PublicMvpVote.person_id == source.id)
+    ).all():
+        vote.person_id = target.id
+        session.add(vote)
 
     snapshot = source.model_dump(mode="json", warnings=False)
     user_id = source.user_id

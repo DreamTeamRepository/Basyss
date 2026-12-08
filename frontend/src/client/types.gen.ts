@@ -5,6 +5,43 @@ export type ClientOptions = {
 };
 
 /**
+ * AchievementKind
+ */
+export type AchievementKind = 'personal_record' | 'first_double_double' | 'first_triple_double' | 'points_milestone' | 'scoring_streak' | 'game_mvp' | 'round_mvp' | 'round_ideal_team' | 'public_mvp';
+
+/**
+ * AchievementLine
+ *
+ * Los números de la persona en el partido del logro (para la tarjeta y la placa).
+ */
+export type AchievementLine = {
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Steals
+     */
+    steals: number;
+    /**
+     * Blocks
+     */
+    blocks: number;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -572,6 +609,22 @@ export type FoulOn = 'player' | 'coach' | 'bench';
  * FoulType
  */
 export type FoulType = 'personal' | 'technical' | 'unsportsmanlike' | 'disqualifying';
+
+/**
+ * GameAchievementsPublic
+ *
+ * Los logros que pasaron en un partido, en el orden de la planilla de logros.
+ */
+export type GameAchievementsPublic = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Achievements
+     */
+    achievements: Array<PublicAchievement>;
+};
 
 /**
  * GameBoxScorePublic
@@ -2066,6 +2119,23 @@ export type PeoplePublic = {
 };
 
 /**
+ * PersonAchievementsPublic
+ *
+ * Los logros de una persona en todas sus organizaciones, del más nuevo al más
+ * viejo. Un menor no tiene logros públicos (lista vacía).
+ */
+export type PersonAchievementsPublic = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Achievements
+     */
+    achievements: Array<PublicAchievement>;
+};
+
+/**
  * PersonMergeCreate
  */
 export type PersonMergeCreate = {
@@ -2620,6 +2690,87 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * PublicAchievement
+ */
+export type PublicAchievement = {
+    /**
+     * Key
+     */
+    key: string;
+    kind: AchievementKind;
+    /**
+     * Stat
+     */
+    stat?: string | null;
+    /**
+     * Value
+     */
+    value?: number | null;
+    /**
+     * Previous
+     */
+    previous?: number | null;
+    /**
+     * Current
+     */
+    current?: boolean;
+    /**
+     * Stats
+     */
+    stats?: Array<string>;
+    /**
+     * Best
+     */
+    best?: boolean;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Played At
+     */
+    played_at: string | null;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Opponent Name
+     */
+    opponent_name: string | null;
+    line: AchievementLine;
+    sponsor?: SponsorPublic | null;
+};
+
+/**
  * PublicBye
  *
  * La fecha libre (E11.9): el cupo de un cuadro todos contra todos que no juega esa
@@ -2828,6 +2979,124 @@ export type PublicLiveGame = {
 };
 
 /**
+ * PublicMvpCloseUpdate
+ *
+ * Solo en desarrollo (`/private`): mueve el cierre, para probar el resultado.
+ */
+export type PublicMvpCloseUpdate = {
+    /**
+     * Closes At
+     */
+    closes_at?: string | null;
+};
+
+/**
+ * PublicMvpPlayer
+ *
+ * Un jugador que se puede votar: su línea del partido y, con la votación cerrada,
+ * sus votos.
+ */
+export type PublicMvpPlayer = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Is Minor
+     */
+    is_minor?: boolean;
+    /**
+     * Jersey Number
+     */
+    jersey_number: number | null;
+    /**
+     * Side
+     */
+    side: 'home' | 'away';
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+    /**
+     * Votes
+     */
+    votes?: number | null;
+};
+
+/**
+ * PublicMvpPollPublic
+ */
+export type PublicMvpPollPublic = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Status
+     */
+    status: 'open' | 'closed';
+    /**
+     * Closes At
+     */
+    closes_at: string;
+    /**
+     * Candidates
+     */
+    candidates: Array<PublicMvpPlayer>;
+    /**
+     * Others
+     */
+    others: Array<PublicMvpPlayer>;
+    /**
+     * Voted Person Id
+     */
+    voted_person_id?: string | null;
+    /**
+     * Total Votes
+     */
+    total_votes?: number | null;
+    winner?: PublicMvpPlayer | null;
+};
+
+/**
+ * PublicMvpVoteCreate
+ */
+export type PublicMvpVoteCreate = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Device Id
+     */
+    device_id: string;
+};
+
+/**
  * PublicOrganization
  */
 export type PublicOrganization = {
@@ -2921,6 +3190,154 @@ export type PublicPlayer = {
      * Game Ids
      */
     game_ids: Array<string>;
+};
+
+/**
+ * PublicRoundAwardPlayer
+ *
+ * Un jugador del equipo ideal de la fecha, con su mejor partido de la fecha y su
+ * línea (para la placa de la fecha, E12.5). Un menor, con nombre e inicial.
+ */
+export type PublicRoundAwardPlayer = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Is Minor
+     */
+    is_minor?: boolean;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
+    /**
+     * Game Id
+     */
+    game_id: string;
+    line: AchievementLine;
+};
+
+/**
+ * PublicRoundAwards
+ *
+ * Los premios de una fecha (o ronda) completa: todos sus partidos terminaron (los
+ * W.O. y los de solo resultado no suman ni bloquean).
+ */
+export type PublicRoundAwards = {
+    /**
+     * Round Id
+     */
+    round_id: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Group Id
+     */
+    group_id: string;
+    /**
+     * Group Name
+     */
+    group_name: string;
+    /**
+     * Stage Name
+     */
+    stage_name: string;
+    /**
+     * Group Format
+     */
+    group_format: string;
+    mvp: PublicRoundAwardPlayer;
+    /**
+     * Ideal Team
+     */
+    ideal_team: Array<PublicRoundAwardPlayer>;
+    closest_game?: PublicGame | null;
+};
+
+/**
+ * PublicSeasonSummary
+ *
+ * El resumen de temporada de un jugador mayor en un torneo terminado.
+ */
+export type PublicSeasonSummary = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Category Name
+     */
+    category_name: string;
+    /**
+     * Registration Id
+     */
+    registration_id: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
+    sponsor?: SponsorPublic | null;
+    totals: SeasonTotals;
+    /**
+     * Leaders
+     */
+    leaders?: Array<SeasonLeaderPlace>;
+    best_game: SeasonBestGame;
+    previous?: SeasonPrevious | null;
+    awards?: SeasonAwards;
+    /**
+     * Achievements
+     */
+    achievements?: Array<PublicAchievement>;
 };
 
 /**
@@ -3115,6 +3532,20 @@ export type PublicTournamentDetail = {
      */
     byes?: Array<PublicBye>;
     sponsor?: SponsorPublic | null;
+};
+
+/**
+ * PublicTournamentRoundAwards
+ */
+export type PublicTournamentRoundAwards = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Rounds
+     */
+    rounds: Array<PublicRoundAwards>;
 };
 
 /**
@@ -3776,6 +4207,67 @@ export type SearchVenue = {
 };
 
 /**
+ * SeasonAwards
+ *
+ * Cuántas veces ganó cada premio en el torneo (E12.3 y E12.6).
+ */
+export type SeasonAwards = {
+    /**
+     * Game Mvp
+     */
+    game_mvp?: number;
+    /**
+     * Round Mvp
+     */
+    round_mvp?: number;
+    /**
+     * Round Ideal Team
+     */
+    round_ideal_team?: number;
+    /**
+     * Public Mvp
+     */
+    public_mvp?: number;
+};
+
+/**
+ * SeasonBestGame
+ *
+ * Su mejor partido del torneo (el de mayor valoración).
+ */
+export type SeasonBestGame = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Played At
+     */
+    played_at: string | null;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Opponent Name
+     */
+    opponent_name: string | null;
+    /**
+     * Opponent Short Name
+     */
+    opponent_short_name?: string | null;
+    /**
+     * Team Score
+     */
+    team_score?: number | null;
+    /**
+     * Opponent Score
+     */
+    opponent_score?: number | null;
+    line: AchievementLine;
+};
+
+/**
  * SeasonCreate
  */
 export type SeasonCreate = {
@@ -3791,6 +4283,65 @@ export type SeasonCreate = {
      * Ends On
      */
     ends_on?: string | null;
+};
+
+/**
+ * SeasonLeaderPlace
+ *
+ * Su lugar entre los líderes del torneo en una estadística (por promedio, entre
+ * los que alcanzan el mínimo de partidos del reglamento).
+ */
+export type SeasonLeaderPlace = {
+    /**
+     * Stat
+     */
+    stat: string;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Ranked
+     */
+    ranked: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Average
+     */
+    average: number;
+};
+
+/**
+ * SeasonPrevious
+ *
+ * El torneo anterior de la persona, aunque sea de otra organización de su
+ * carrera, con sus números para comparar.
+ */
+export type SeasonPrevious = {
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    totals: SeasonTotals;
 };
 
 /**
@@ -3817,6 +4368,82 @@ export type SeasonPublic = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * SeasonTotals
+ *
+ * Los números de la persona en un torneo: totales y promedios por partido.
+ */
+export type SeasonTotals = {
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Points
+     */
+    points: number;
+    /**
+     * Rebounds
+     */
+    rebounds: number;
+    /**
+     * Assists
+     */
+    assists: number;
+    /**
+     * Steals
+     */
+    steals: number;
+    /**
+     * Blocks
+     */
+    blocks: number;
+    /**
+     * Efficiency
+     */
+    efficiency: number;
+    /**
+     * Three Made
+     */
+    three_made: number;
+    /**
+     * Three Attempted
+     */
+    three_attempted: number;
+    /**
+     * Field Goals Made
+     */
+    field_goals_made: number;
+    /**
+     * Field Goals Attempted
+     */
+    field_goals_attempted: number;
+    /**
+     * Points Average
+     */
+    points_average: number;
+    /**
+     * Rebounds Average
+     */
+    rebounds_average: number;
+    /**
+     * Assists Average
+     */
+    assists_average: number;
+    /**
+     * Efficiency Average
+     */
+    efficiency_average: number;
+    /**
+     * Three Percent
+     */
+    three_percent?: number | null;
+    /**
+     * Field Goal Percent
+     */
+    field_goal_percent?: number | null;
 };
 
 /**
@@ -5319,6 +5946,127 @@ export type publicReadPublicBoxScoreResponses = {
 
 export type publicReadPublicBoxScoreResponse = publicReadPublicBoxScoreResponses[keyof publicReadPublicBoxScoreResponses];
 
+export type publicReadPublicGameAchievementsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/achievements';
+};
+
+export type publicReadPublicGameAchievementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicGameAchievementsError = publicReadPublicGameAchievementsErrors[keyof publicReadPublicGameAchievementsErrors];
+
+export type publicReadPublicGameAchievementsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameAchievementsPublic;
+};
+
+export type publicReadPublicGameAchievementsResponse = publicReadPublicGameAchievementsResponses[keyof publicReadPublicGameAchievementsResponses];
+
+export type publicReadPublicMvpPollData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: {
+        /**
+         * Device Id
+         */
+        device_id?: string | null;
+    };
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/public-mvp';
+};
+
+export type publicReadPublicMvpPollErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicMvpPollError = publicReadPublicMvpPollErrors[keyof publicReadPublicMvpPollErrors];
+
+export type publicReadPublicMvpPollResponses = {
+    /**
+     * Response Public-Read Public Mvp Poll
+     *
+     * Successful Response
+     */
+    200: PublicMvpPollPublic | null;
+};
+
+export type publicReadPublicMvpPollResponse = publicReadPublicMvpPollResponses[keyof publicReadPublicMvpPollResponses];
+
+export type publicVotePublicMvpData = {
+    body: PublicMvpVoteCreate;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Game Id
+         */
+        game_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/games/{game_id}/public-mvp/votes';
+};
+
+export type publicVotePublicMvpErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicVotePublicMvpError = publicVotePublicMvpErrors[keyof publicVotePublicMvpErrors];
+
+export type publicVotePublicMvpResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicMvpPollPublic;
+};
+
+export type publicVotePublicMvpResponse = publicVotePublicMvpResponses[keyof publicVotePublicMvpResponses];
+
 export type publicReadPublicLeadersData = {
     body?: never;
     path: {
@@ -5352,6 +6100,40 @@ export type publicReadPublicLeadersResponses = {
 };
 
 export type publicReadPublicLeadersResponse = publicReadPublicLeadersResponses[keyof publicReadPublicLeadersResponses];
+
+export type publicReadPublicRoundAwardsData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/round-awards';
+};
+
+export type publicReadPublicRoundAwardsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicRoundAwardsError = publicReadPublicRoundAwardsErrors[keyof publicReadPublicRoundAwardsErrors];
+
+export type publicReadPublicRoundAwardsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicTournamentRoundAwards;
+};
+
+export type publicReadPublicRoundAwardsResponse = publicReadPublicRoundAwardsResponses[keyof publicReadPublicRoundAwardsResponses];
 
 export type publicReadPublicTeamData = {
     body?: never;
@@ -5428,6 +6210,46 @@ export type publicReadPublicPlayerResponses = {
 };
 
 export type publicReadPublicPlayerResponse = publicReadPublicPlayerResponses[keyof publicReadPublicPlayerResponses];
+
+export type publicReadPublicSeasonSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: string;
+        /**
+         * Person Id
+         */
+        person_id: string;
+        /**
+         * Org Slug
+         */
+        org_slug: string;
+    };
+    query?: never;
+    url: '/api/v1/public/orgs/{org_slug}/tournaments/{tournament_id}/players/{person_id}/season-summary';
+};
+
+export type publicReadPublicSeasonSummaryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicSeasonSummaryError = publicReadPublicSeasonSummaryErrors[keyof publicReadPublicSeasonSummaryErrors];
+
+export type publicReadPublicSeasonSummaryResponses = {
+    /**
+     * Response Public-Read Public Season Summary
+     *
+     * Successful Response
+     */
+    200: PublicSeasonSummary | null;
+};
+
+export type publicReadPublicSeasonSummaryResponse = publicReadPublicSeasonSummaryResponses[keyof publicReadPublicSeasonSummaryResponses];
 
 export type publicReadPublicTeamAdvancedData = {
     body?: never;
@@ -5690,6 +6512,36 @@ export type publicReadPublicCareerResponses = {
 };
 
 export type publicReadPublicCareerResponse = publicReadPublicCareerResponses[keyof publicReadPublicCareerResponses];
+
+export type publicReadPublicAchievementsData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/people/{person_id}/achievements';
+};
+
+export type publicReadPublicAchievementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicAchievementsError = publicReadPublicAchievementsErrors[keyof publicReadPublicAchievementsErrors];
+
+export type publicReadPublicAchievementsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonAchievementsPublic;
+};
+
+export type publicReadPublicAchievementsResponse = publicReadPublicAchievementsResponses[keyof publicReadPublicAchievementsResponses];
 
 export type usersReadMyOrganizationsData = {
     body?: never;
@@ -10513,3 +11365,33 @@ export type privateCreateUserResponses = {
 };
 
 export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];
+
+export type privateClosePublicMvpData = {
+    body: PublicMvpCloseUpdate;
+    path: {
+        /**
+         * Game Id
+         */
+        game_id: string;
+    };
+    query?: never;
+    url: '/api/v1/private/games/{game_id}/public-mvp/close';
+};
+
+export type privateClosePublicMvpErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type privateClosePublicMvpError = privateClosePublicMvpErrors[keyof privateClosePublicMvpErrors];
+
+export type privateClosePublicMvpResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type privateClosePublicMvpResponse = privateClosePublicMvpResponses[keyof privateClosePublicMvpResponses];

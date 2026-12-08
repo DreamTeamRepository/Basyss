@@ -2,6 +2,12 @@
 
 from sqlmodel import SQLModel
 
+from app.models.achievements import (
+    AchievementLine,
+    GameAchievementsPublic,
+    PersonAchievementsPublic,
+    PublicAchievement,
+)
 from app.models.box_scores import (
     BoxScoreLine,
     BoxScoreLineIn,
@@ -158,6 +164,14 @@ from app.models.plays import (
     ScoringLease,
     TeamPlayStats,
 )
+from app.models.public_mvp import (
+    PublicMvpCloseUpdate,
+    PublicMvpPlayer,
+    PublicMvpPoll,
+    PublicMvpPollPublic,
+    PublicMvpVote,
+    PublicMvpVoteCreate,
+)
 from app.models.rosters import (
     RosterCandidate,
     RosterCandidatesPublic,
@@ -246,6 +260,10 @@ from app.models.users import (
 from app.models.venues import Venue, VenueCreate, VenuePublic, VenuesPublic, VenueUpdate
 
 __all__ = [
+    "AchievementLine",
+    "GameAchievementsPublic",
+    "PersonAchievementsPublic",
+    "PublicAchievement",
     "HomePending",
     "HomeRoundToSchedule",
     "HomeSetup",
@@ -462,5 +480,11 @@ __all__ = [
     "StagePublic",
     "StagesPublic",
     "StageUpdate",
+    "PublicMvpCloseUpdate",
+    "PublicMvpPlayer",
+    "PublicMvpPoll",
+    "PublicMvpPollPublic",
+    "PublicMvpVote",
+    "PublicMvpVoteCreate",
     "get_datetime_utc",
 ]

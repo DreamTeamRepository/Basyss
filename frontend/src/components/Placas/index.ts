@@ -24,7 +24,9 @@ export {
   placaTeamColor,
 } from "./PlacaCanvas"
 export { PlayerLinePlaca, PlayerLinePlacaButton } from "./PlayerLinePlaca"
+export { PublicMvpPlaca, PublicMvpPlacaButton } from "./PublicMvpPlaca"
 export { ResultPlaca, ResultPlacaButton } from "./ResultPlaca"
+export { RoundAwardsPlaca, RoundAwardsPlacaButton } from "./RoundAwardsPlaca"
 export { RoundPreviewPlaca, RoundPreviewPlacaButton } from "./RoundPreviewPlaca"
 export {
   canSharePlaca,
@@ -33,5 +35,9 @@ export {
   placaToPng,
   sharePlaca,
 } from "./render"
+export {
+  SeasonSummaryPlaca,
+  SeasonSummaryPlacaButton,
+} from "./SeasonSummaryPlaca"
 export { SharePlacaButton } from "./SharePlacaButton"
 export { TablePlaca, TablePlacaButton } from "./TablePlaca"
