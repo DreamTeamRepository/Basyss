@@ -1,7 +1,12 @@
 import { queryOptions } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
-import { type PublicRoundAwards, PublicService } from "@/client"
+import {
+  type PublicRoundAwards,
+  PublicService,
+  type SponsorPublic,
+} from "@/client"
+import { RoundAwardsPlacaButton } from "@/components/Placas/RoundAwardsPlaca"
 import { cn } from "@/lib/utils"
 import { publicKey } from "./queries"
 import TeamCrest from "./TeamCrest"
@@ -24,16 +29,22 @@ export const roundWord = (awards: Pick<PublicRoundAwards, "group_format">) =>
   awards.group_format === "knockout" ? "de la ronda" : "de la fecha"
 
 /** El equipo ideal de una fecha, del primero (el MVP de la fecha) al quinto, con la
- * valoración de su mejor partido de la fecha. Va al pie de la fecha en el torneo. */
+ * valoración de su mejor partido de la fecha. Va al pie de la fecha en el torneo. Con
+ * `placa`, el botón de la placa de la fecha (E12.5) en el encabezado. */
 export function RoundAwardsPanel({
   awards,
   orgSlug,
   tournamentId,
+  placa,
   className,
 }: {
   awards: PublicRoundAwards
   orgSlug: string
   tournamentId: string
+  placa?: {
+    tournamentName: string
+    sponsor: SponsorPublic | null | undefined
+  }
   className?: string
 }) {
   const word = roundWord(awards)
@@ -42,7 +53,17 @@ export function RoundAwardsPanel({
       aria-label={`Premios de ${awards.round_name}`}
       className={cn("flex flex-col gap-1.5 px-3 py-2", className)}
     >
-      <h4 className="text-sm font-medium">Equipo ideal {word}</h4>
+      <div className="flex min-h-9 items-center justify-between gap-2">
+        <h4 className="text-sm font-medium">Equipo ideal {word}</h4>
+        {placa && (
+          <RoundAwardsPlacaButton
+            tournamentName={placa.tournamentName}
+            awards={awards}
+            sponsor={placa.sponsor}
+            className="h-8 px-2 text-xs"
+          />
+        )}
+      </div>
       <ol aria-label={`Equipo ideal ${word}`} className="flex flex-col">
         {awards.ideal_team.map((player) => {
           const mvp = player.position === 1

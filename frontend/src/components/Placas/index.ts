@@ -26,6 +26,7 @@ export {
 export { PlayerLinePlaca, PlayerLinePlacaButton } from "./PlayerLinePlaca"
 export { PublicMvpPlaca, PublicMvpPlacaButton } from "./PublicMvpPlaca"
 export { ResultPlaca, ResultPlacaButton } from "./ResultPlaca"
+export { RoundAwardsPlaca, RoundAwardsPlacaButton } from "./RoundAwardsPlaca"
 export { RoundPreviewPlaca, RoundPreviewPlacaButton } from "./RoundPreviewPlaca"
 export {
   canSharePlaca,
