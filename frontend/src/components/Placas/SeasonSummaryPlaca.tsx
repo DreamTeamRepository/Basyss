@@ -1,6 +1,11 @@
 import type { CSSProperties, ReactNode } from "react"
 
-import type { PublicSeasonSummary, SeasonTotals } from "@/client"
+import type {
+  PublicAchievement,
+  PublicSeasonSummary,
+  SeasonTotals,
+} from "@/client"
+import { byImportance } from "@/lib/achievements"
 import { localParts } from "@/lib/schedule"
 import { FitText } from "./FitText"
 import { PLACA_COLORS, type PlacaFormat } from "./formats"
@@ -23,9 +28,12 @@ import SharePlacaButton from "./SharePlacaButton"
 export type SeasonSlide = "cover" | "leaders" | "best" | "previous" | "awards"
 
 /** Un logro ya escrito para la placa de logros: lo arma la página con los textos de
- * sus tarjetas (`achievementSummary`), así un tipo nuevo sale igual en los dos lados. */
+ * sus tarjetas (`seasonAchievementTexts`), así un tipo nuevo sale igual en los dos
+ * lados. Uno por tipo (los récords personales, todos en uno). */
 export interface SeasonAchievementText {
   key: string
+  /** El tipo, para ordenarlos por importancia (`byImportance`). */
+  kind: PublicAchievement["kind"]
   badge: string
   title: string
   detail: string
@@ -51,28 +59,36 @@ const SLIDE_FILES: Record<SeasonSlide, string> = {
 /** Los premios del torneo, con cuántas veces los ganó. */
 const awardItems = (summary: PublicSeasonSummary): SeasonAchievementText[] => {
   const awards = summary.awards
-  const items: Array<[number, string, string]> = [
-    [awards?.game_mvp ?? 0, "MVP", "MVP del partido"],
-    [awards?.round_mvp ?? 0, "MVP", "MVP de la fecha"],
-    [awards?.round_ideal_team ?? 0, "EI", "Equipo ideal de la fecha"],
-    [awards?.public_mvp ?? 0, "MVP", "MVP del público"],
+  const items: Array<[number, PublicAchievement["kind"], string, string]> = [
+    [awards?.game_mvp ?? 0, "game_mvp", "MVP", "MVP del partido"],
+    [awards?.round_mvp ?? 0, "round_mvp", "MVP", "MVP de la fecha"],
+    [
+      awards?.round_ideal_team ?? 0,
+      "round_ideal_team",
+      "EI",
+      "Equipo ideal de la fecha",
+    ],
+    [awards?.public_mvp ?? 0, "public_mvp", "MVP", "MVP del público"],
   ]
   return items
     .filter(([count]) => count > 0)
-    .map(([count, badge, title]) => ({
+    .map(([count, kind, badge, title]) => ({
       key: `award:${title}`,
+      kind,
       badge,
       title,
       detail: count === 1 ? "Una vez" : `${count} veces`,
     }))
 }
 
-/** Lo que va en la placa de logros: primero los premios, después el resto. Hasta
- * cinco, para que se lean. */
+/** Lo que va en la placa de logros: un renglón por tipo, del más importante al menos
+ * (`ACHIEVEMENT_PRIORITY`: triple-doble, hito, MVP de la fecha, doble-doble, MVP del
+ * partido, racha, equipo ideal, MVP del público y récords). Hasta cinco, para que se
+ * lean (#263). */
 export const seasonAchievements = (
   summary: PublicSeasonSummary,
   achievements: SeasonAchievementText[],
-) => [...awardItems(summary), ...achievements].slice(0, 5)
+) => byImportance([...awardItems(summary), ...achievements]).slice(0, 5)
 
 /** Las placas del resumen, en orden. */
 export const seasonSlides = (
@@ -94,6 +110,12 @@ const decimal = (n: number) =>
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })
+
+/** "+14%", "−3%", "=": la diferencia de dos porcentajes ya redondeados, en puntos. */
+const percentDelta = (n: number) => {
+  if (n === 0) return "="
+  return `${n > 0 ? "+" : "−"}${Math.abs(n)}%`
+}
 
 /** "+8,5", "−2,0", "=". */
 const delta = (n: number) => {
@@ -749,7 +771,7 @@ function Previous({ summary, format, image }: SlideProps) {
               </td>
               <td style={{ ...cell, textAlign: "right" }}>
                 {row.percent
-                  ? delta(Math.round(row.now) - Math.round(row.before))
+                  ? percentDelta(Math.round(row.now) - Math.round(row.before))
                   : delta(row.now - row.before)}
               </td>
             </tr>

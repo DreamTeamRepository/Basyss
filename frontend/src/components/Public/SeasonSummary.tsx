@@ -11,7 +11,7 @@ import {
   seasonSlideAlt,
   seasonSlides,
 } from "@/components/Placas/SeasonSummaryPlaca"
-import { achievementSummary } from "@/components/Public/Achievements"
+import { seasonAchievementTexts } from "@/components/Public/Achievements"
 import { publicKey } from "@/components/Public/queries"
 import { Button } from "@/components/ui/button"
 import { photoSrc } from "@/lib/people"
@@ -52,9 +52,9 @@ export function SeasonSummarySection({
   })
   // Sin resumen, la API responde null (el cliente lo puede dar como un objeto vacío).
   if (!summary?.person_id) return null
-  const achievements: SeasonAchievementText[] = (
-    summary.achievements ?? []
-  ).map((a) => ({ key: a.key, ...achievementSummary(a) }))
+  const achievements: SeasonAchievementText[] = seasonAchievementTexts(
+    summary.achievements ?? [],
+  )
   const slides = seasonSlides(summary, achievements)
   const current = Math.min(index, slides.length - 1)
   const slide = slides[current]

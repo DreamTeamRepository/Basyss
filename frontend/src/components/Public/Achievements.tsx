@@ -1,10 +1,14 @@
 import { Link } from "@tanstack/react-router"
+import { useId, useState } from "react"
 
 import type { PublicAchievement } from "@/client"
 import {
   AchievementPlacaButton,
   type AchievementPlacaText,
 } from "@/components/Placas/AchievementPlaca"
+import type { SeasonAchievementText } from "@/components/Placas/SeasonSummaryPlaca"
+import { Button } from "@/components/ui/button"
+import { byImportance } from "@/lib/achievements"
 import { cn } from "@/lib/utils"
 
 /** Logros (E12.1): las tarjetas de la página del jugador y las líneas de la página del
@@ -30,15 +34,19 @@ const STAT_NAMES: Record<string, string> = {
 const statValue = (a: PublicAchievement, stat: string) =>
   (a.line as unknown as Record<string, number>)[stat] ?? 0
 
-/** "12 puntos y 10 rebotes": las estadísticas del doble-doble o triple-doble. */
-const doublesText = (a: PublicAchievement) => {
-  const parts = (a.stats ?? []).map(
-    (stat) => `${statValue(a, stat)} ${STAT_UNITS[stat] ?? stat}`,
-  )
-  return parts.length > 1
+/** "puntos, rebotes y asistencias". */
+const joinList = (parts: string[]) =>
+  parts.length > 1
     ? `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}`
     : (parts[0] ?? "")
-}
+
+/** "12 puntos y 10 rebotes": las estadísticas del doble-doble o triple-doble. */
+const doublesText = (a: PublicAchievement) =>
+  joinList(
+    (a.stats ?? []).map(
+      (stat) => `${statValue(a, stat)} ${STAT_UNITS[stat] ?? stat}`,
+    ),
+  )
 
 /** "12 votos": los del MVP del público (E12.6). */
 const votesText = (count: number) =>
@@ -275,7 +283,63 @@ export function AchievementCards({
   )
 }
 
-/** Los logros que pasaron en el partido: una línea por logro. */
+/** Las estadísticas con récord personal, en el orden de siempre (el de la planilla). */
+const RECORD_ORDER = Object.keys(STAT_NAMES)
+
+const byStat = (records: PublicAchievement[]) =>
+  [...records].sort(
+    (a, b) =>
+      RECORD_ORDER.indexOf(a.stat ?? "") - RECORD_ORDER.indexOf(b.stat ?? ""),
+  )
+
+/** Un renglón de "Logros del partido": un logro, o todos los récords personales de un
+ * jugador en ese partido (#263). */
+interface GameRow {
+  key: string
+  kind: PublicAchievement["kind"]
+  achievements: PublicAchievement[]
+}
+
+/** Los renglones del partido, del más importante al menos (`byImportance`): los
+ * récords de cada jugador juntos, en uno. */
+const gameRows = (achievements: PublicAchievement[]): GameRow[] => {
+  const rows: GameRow[] = []
+  const records = new Map<string, GameRow>()
+  for (const a of achievements) {
+    if (a.kind !== "personal_record") {
+      rows.push({ key: a.key, kind: a.kind, achievements: [a] })
+      continue
+    }
+    const row = records.get(a.person_id)
+    if (row) row.achievements.push(a)
+    else {
+      const created: GameRow = { key: a.key, kind: a.kind, achievements: [a] }
+      records.set(a.person_id, created)
+      rows.push(created)
+    }
+  }
+  return byImportance(rows).map((row) => ({
+    ...row,
+    achievements: byStat(row.achievements),
+  }))
+}
+
+/** "Récords personales de Lucas Ferreyra: 31 puntos y 12 rebotes" (con uno solo, la
+ * línea de siempre). */
+const rowLine = ({ achievements: [first, ...rest] }: GameRow) =>
+  rest.length === 0
+    ? ACHIEVEMENT_KINDS[first.kind].line(first)
+    : `Récords personales de ${first.name}: ${joinList([first, ...rest].map(recordText))}`
+
+/** El cuadrado de varios récords juntos (el de uno solo es su número). */
+const RECORDS_BADGE = "RP"
+
+/** Cuántos renglones se ven antes de "Ver los N logros". */
+const GAME_ROWS_SHOWN = 6
+
+/** Los logros que pasaron en el partido: un renglón por logro (los récords de cada
+ * jugador, juntos), del más importante al menos. Se ven los primeros seis y el resto se
+ * despliega. */
 export function GameAchievements({
   achievements,
   orgSlug,
@@ -285,7 +349,11 @@ export function GameAchievements({
   orgSlug: string
   tournamentId: string
 }) {
+  const [expanded, setExpanded] = useState(false)
+  const listId = useId()
   if (achievements.length === 0) return null
+  const rows = gameRows(achievements)
+  const shown = expanded ? rows : rows.slice(0, GAME_ROWS_SHOWN)
   return (
     <section
       aria-labelledby="logros-partido"
@@ -294,11 +362,12 @@ export function GameAchievements({
       <h2 id="logros-partido" className="font-semibold">
         Logros del partido
       </h2>
-      <ul className="flex flex-col gap-1.5">
-        {achievements.map((a) => {
-          const kind = ACHIEVEMENT_KINDS[a.kind]
+      <ul id={listId} className="flex flex-col gap-1.5">
+        {shown.map((row) => {
+          const [first, ...rest] = row.achievements
+          const kind = ACHIEVEMENT_KINDS[row.kind]
           return (
-            <li key={a.key} className="flex items-center gap-2 text-sm">
+            <li key={row.key} className="flex items-center gap-2 text-sm">
               <span
                 aria-hidden="true"
                 className={cn(
@@ -306,24 +375,43 @@ export function GameAchievements({
                   kind.tone,
                 )}
               >
-                {kind.badge(a)}
+                {rest.length > 0 ? RECORDS_BADGE : kind.badge(first)}
               </span>
               <Link
                 to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
-                params={{ orgSlug, tournamentId, personId: a.person_id }}
+                params={{ orgSlug, tournamentId, personId: first.person_id }}
                 className="hover:underline"
               >
-                {kind.line(a)}
+                {rowLine(row)}
               </Link>
-              <AchievementPlacaButton
-                achievement={a}
-                text={placaText(a)}
-                className="-my-1 ml-auto shrink-0"
-              />
+              {/* Una placa por logro: en un renglón con varios récords, un botón por
+                  récord (cada uno con su nombre). */}
+              <span className="-my-1 ml-auto flex shrink-0">
+                {row.achievements.map((a) => (
+                  <AchievementPlacaButton
+                    key={a.key}
+                    achievement={a}
+                    text={placaText(a)}
+                  />
+                ))}
+              </span>
             </li>
           )
         })}
       </ul>
+      {rows.length > GAME_ROWS_SHOWN && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? "Ver menos logros" : `Ver los ${rows.length} logros`}
+        </Button>
+      )}
     </section>
   )
 }
@@ -331,11 +419,45 @@ export function GameAchievements({
 /** Un logro en una línea (E12.7), para la placa de logros del resumen de temporada: el
  * cuadrado, el título y el detalle de su tarjeta. La racha va como "Racha" (en el
  * resumen es la más larga del torneo, no necesariamente la vigente ni la mejor). */
-export const achievementSummary = (a: PublicAchievement) => {
+const achievementSummary = (a: PublicAchievement): SeasonAchievementText => {
   const kind = ACHIEVEMENT_KINDS[a.kind]
   return {
+    key: a.key,
+    kind: a.kind,
     badge: kind.badge(a),
     title: a.kind === "scoring_streak" ? "Racha" : kind.title(a),
     detail: kind.detail(a),
   }
+}
+
+/** Los logros del torneo para la placa del resumen (#263): uno por tipo. De los hitos,
+ * el más alto; los récords personales, todos en uno ("Récords personales de puntos y
+ * rebotes"). Los premios los suma la placa, con cuántas veces los ganó. */
+export const seasonAchievementTexts = (
+  achievements: PublicAchievement[],
+): SeasonAchievementText[] => {
+  const records = byStat(
+    achievements.filter((a) => a.kind === "personal_record"),
+  )
+  const byKind = new Map<PublicAchievement["kind"], PublicAchievement>()
+  for (const a of achievements) {
+    if (a.kind === "personal_record") continue
+    const kept = byKind.get(a.kind)
+    if (
+      !kept ||
+      (a.kind === "points_milestone" && (a.value ?? 0) > (kept.value ?? 0))
+    )
+      byKind.set(a.kind, a)
+  }
+  const texts = [...byKind.values()].map(achievementSummary)
+  if (records.length === 1) texts.push(achievementSummary(records[0]))
+  if (records.length > 1)
+    texts.push({
+      key: "records",
+      kind: "personal_record",
+      badge: RECORDS_BADGE,
+      title: `Récords personales de ${joinList(records.map((a) => STAT_NAMES[a.stat ?? ""] ?? a.stat ?? ""))}`,
+      detail: records.map(recordText).join(" · "),
+    })
+  return texts
 }
