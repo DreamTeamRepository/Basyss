@@ -101,6 +101,17 @@ def update_organization(
         if data.is_demo is not None:
             organization.is_demo = data.is_demo
     session.add(organization)
+    if isinstance(data, OrganizationPlatformUpdate) and (
+        data.plan_code is not None
+        or data.is_active is not None
+        or data.is_demo is not None
+    ):
+        # Cambia qué cuenta para la carrera: los links propios de sus jugadores
+        # (E13.2) se ponen al día (una demo que pasa a real deja el `-demo`).
+        from app.services import profile_links
+
+        session.flush()
+        profile_links.refresh_organization(session, organization.id)
     session.commit()
     session.refresh(organization)
     return organization

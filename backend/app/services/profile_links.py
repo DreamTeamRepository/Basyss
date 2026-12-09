@@ -6,7 +6,8 @@ Reglas que sostiene este módulo:
   cerrado, con planilla o jugada a jugada, de una organización que cuenta para su
   carrera (`achievements.career_organizations`). Se asigna donde se rehacen las
   proyecciones del torneo (`projections.refresh_tournament`, para quienes tienen
-  planilla en él) y con `python -m app.assign_profile_links`, que lo hace para todas las
+  planilla en él), al cambiar si una organización es de demo, si está activa o su plan
+  (`organizations.update_organization`) y con `python -m app.assign_profile_links`, que lo hace para todas las
   personas (idempotente; por fecha de creación de la persona).
 - Un menor no recibe link; lo recibe en la próxima reconstrucción o asignación después
   de cumplir 18. Si ya tenía uno (se corrigió la fecha de nacimiento), lo conserva pero
@@ -196,6 +197,15 @@ def refresh_tournament(session: Session, tournament_id: uuid.UUID) -> None:
         and (not person.profile_link or (not is_demo and _is_demo_link(person)))
     ]
     refresh_people(session, pending)
+
+
+def refresh_organization(session: Session, organization_id: uuid.UUID) -> None:
+    """Los links de quienes tienen partidos que cuentan en la organización, cuando
+    cambia si es de demo, si está activa o su plan. Sin commit."""
+    person_ids = session.exec(
+        _counted().where(Organization.id == organization_id)
+    ).all()
+    refresh_people(session, {person_id for person_id, _ in person_ids})
 
 
 def rename(session: Session, person: Person, old_first: str, old_last: str) -> None:

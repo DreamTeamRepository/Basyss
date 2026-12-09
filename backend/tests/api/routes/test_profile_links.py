@@ -279,6 +279,26 @@ def test_demo_people_get_a_demo_link(
     assert data["organizations"] == 1
 
 
+def test_organization_leaves_demo(
+    client: TestClient, db: Session, superuser_token_headers: dict[str, str]
+) -> None:
+    """Si la organización deja de ser de demo, sus jugadores reciben el link normal (el
+    de demo redirige); si vuelve a serlo, el de demo."""
+    a = Alineacion(client, db)
+    mark_demo(client, superuser_token_headers, a.liga.organization)
+    last = unique("Bossio")
+    person = add_player(a, a.home, "Iván", last)
+    play(a)
+    link = f"ivan-{last.lower()}"
+    assert link_of(db, person["person_id"]) == f"{link}-demo"
+    mark_demo(client, superuser_token_headers, a.liga.organization, False)
+    assert link_of(db, person["person_id"]) == link
+    assert profile(client, f"{link}-demo").json()["link"] == link
+    mark_demo(client, superuser_token_headers, a.liga.organization)
+    assert link_of(db, person["person_id"]) == f"{link}-demo"
+    assert profile(client, link).json()["link"] == f"{link}-demo"
+
+
 def test_sitemap_lists_public_profiles(client: TestClient, db: Session) -> None:
     a = Alineacion(client, db)
     last = unique("Sosa")
