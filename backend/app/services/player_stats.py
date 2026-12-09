@@ -3,8 +3,9 @@
 Reglas que sostiene este módulo (la suma está en `app/domain/box_score.aggregate`):
 - Cuentan las planillas de los partidos finalizados o cerrados del torneo.
 - `PlayerTournamentStats` se reescribe entera para el torneo en la misma transacción que
-  cada planilla o cambio de estado (`refresh_tournament`, sin commit). `rebuild_all` la
-  reconstruye desde cero para todos los torneos.
+  cada planilla o cambio de estado (`refresh_tournament`, sin commit, desde
+  `projections.refresh_tournament`). `rebuild_all` la reconstruye desde cero para todos
+  los torneos.
 - Por partido, la planilla misma (`box_score_line`). Por equipo y por organización, se
   suman al leer desde la proyección del jugador.
 """

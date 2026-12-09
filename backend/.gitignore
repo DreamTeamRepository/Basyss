@@ -7,3 +7,5 @@ htmlcov
 .cache
 .venv
 .hypothesis
+perf-logros.md
+perf-logros.json
