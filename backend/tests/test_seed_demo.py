@@ -15,7 +15,7 @@ from sqlmodel import Session, col, select
 from app import seed_demo
 from app.core.config import settings
 from app.demo import leagues
-from app.models import Membership, Organization, OrgPerson, Person, Plan, User
+from app.models import Category, Membership, Organization, OrgPerson, Person, Plan, User
 
 API = settings.API_V1_STR
 # Miércoles 2 de diciembre de 2026.
@@ -194,6 +194,32 @@ def test_three_demo_organizations(client: TestClient, demo: list[Organization]) 
     assert maxi["name"] == "Maxi +35" and maxi["category_name"] == "Maxi +35"
     verano = public_tournament(client, leagues.VERANO.slug)
     assert verano["name"] == "Torneo de Verano 5×5"
+
+
+def test_demo_in_villa_maria_with_ranking_categories(
+    client: TestClient, db: Session, demo: list[Organization]
+) -> None:
+    """E13.1: las tres en Villa María, Córdoba; Masters y Libre cuentan como Libre
+    masculino y el Maxi +35, como Maxi +35 masculino."""
+    catalog = {
+        c["id"]: (c["name"], c["gender"])
+        for c in client.get(f"{API}/ranking-categories").json()["data"]
+    }
+    expected = {
+        "asociacion-ligas-comerciales": ("Masters", "Libre"),
+        leagues.MAXI.slug: ("Maxi +35", "Maxi +35"),
+        leagues.VERANO.slug: ("Libre", "Libre"),
+    }
+    for organization in demo:
+        body = public(client, f"orgs/{organization.slug}")
+        assert (body["city_name"], body["province_name"]) == ("Villa María", "Córdoba")
+        assert body["city_code"] == "14042170"
+        [category] = db.exec(
+            select(Category).where(Category.organization_id == organization.id)
+        ).all()
+        name, ranking = expected[organization.slug]
+        assert category.name == name
+        assert catalog[str(category.ranking_category_id)] == (ranking, "male")
 
 
 def test_teams_with_colors_and_crest_and_tournaments_with_sponsor(
