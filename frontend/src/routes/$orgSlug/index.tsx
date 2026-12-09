@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
 import type { PublicTournament } from "@/client"
+import { FollowingSection } from "@/components/Public/Following"
 import { publicOrganizationQueryOptions } from "@/components/Public/queries"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -41,6 +42,7 @@ function PublicHome() {
   )
   return (
     <div className="flex flex-col gap-4">
+      <FollowingSection orgSlug={orgSlug} organization={data} />
       {data.live_games && data.live_games.length > 0 && (
         <section aria-label="En vivo" className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold text-destructive">En vivo</h2>

@@ -3032,6 +3032,14 @@ export type PublicGame = {
      * Away Short Name
      */
     away_short_name?: string | null;
+    /**
+     * Home Team Id
+     */
+    home_team_id?: string | null;
+    /**
+     * Away Team Id
+     */
+    away_team_id?: string | null;
 };
 
 /**
@@ -3578,6 +3586,10 @@ export type PublicTeam = {
      * Registration Id
      */
     registration_id: string;
+    /**
+     * Team Id
+     */
+    team_id: string;
     /**
      * Name
      */
