@@ -13,6 +13,7 @@ import { AchievementCards } from "@/components/Public/Achievements"
 import TeamCrest from "@/components/Public/TeamCrest"
 import { Button } from "@/components/ui/button"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
+import { cn } from "@/lib/utils"
 
 const decimal = new Intl.NumberFormat("es-AR", {
   minimumFractionDigits: 1,
@@ -80,24 +81,24 @@ function ProfileHero({ profile }: { profile: PublicProfile }) {
       aria-label="Jugador"
       className="relative overflow-hidden bg-ink text-ink-foreground"
     >
-      {current.jersey_number != null && (
-        <span
-          aria-hidden="true"
-          className="type-score pointer-events-none absolute -top-6 -right-3 text-[10rem] leading-none text-flare/85 sm:-top-10 sm:text-[15rem]"
-        >
-          {current.jersey_number}
-          <span className="absolute inset-0 bg-linear-to-r from-ink to-transparent to-60%" />
-        </span>
-      )}
       <div className="relative mx-auto flex max-w-3xl flex-col gap-3 px-4 pt-5 pb-6">
-        <p className="text-xs text-ink-muted">
+        {current.jersey_number != null && (
+          <span
+            aria-hidden="true"
+            className="type-score pointer-events-none absolute -top-6 right-0 text-[10rem] leading-none text-flare/85 sm:-top-10 sm:text-[15rem]"
+          >
+            {current.jersey_number}
+            <span className="absolute inset-0 bg-linear-to-r from-ink to-transparent to-60%" />
+          </span>
+        )}
+        <p className="relative text-xs text-ink-muted">
           {window.location.host}/j/{profile.link}
         </p>
-        <h1 className="type-display mt-4 text-[clamp(2.75rem,11vw,4.5rem)] uppercase">
+        <h1 className="relative type-display mt-4 text-[clamp(2.75rem,11vw,4.5rem)] uppercase">
           <span className="block">{profile.first_name}</span>
           <span className="block">{profile.last_name}</span>
         </h1>
-        <p className="flex flex-wrap items-center gap-2 font-semibold">
+        <p className="relative flex flex-wrap items-center gap-2 font-semibold">
           <TeamCrest
             name={current.team_name}
             shortName={current.team_short_name}
@@ -112,7 +113,7 @@ function ProfileHero({ profile }: { profile: PublicProfile }) {
             · {plural(profile.organizations, "liga", "ligas")}
           </span>
         </p>
-        <div className="mt-2">
+        <div className="relative mt-2">
           <ShareLinkButton profile={profile} />
         </div>
       </div>
@@ -127,8 +128,12 @@ const SEASON_STATS = [
   ["efficiency", "VAL", "efficiency_average"],
 ] as const
 
+/** Hasta qué lugar entre los líderes se muestra ("26° del torneo" no es contexto). */
+const PLACES_SHOWN = 10
+
 /** La temporada actual: sus promedios y, debajo de cada uno, su lugar entre los
- * líderes del torneo ("2° del torneo"), que es lo que le da contexto al número. */
+ * líderes del torneo ("2° del torneo"), que es lo que le da contexto al número. El
+ * podio, en verde (es un dato que se festeja); del 4° al 10°, en gris. */
 function CurrentSeason({ season }: { season: ProfileSeason }) {
   const places = new Map<string, SeasonLeaderPlace>(
     (season.leaders ?? []).map((place) => [place.stat, place]),
@@ -156,8 +161,13 @@ function CurrentSeason({ season }: { season: ProfileSeason }) {
               <dd className="order-1 type-score text-2xl sm:text-3xl">
                 {average(season.totals[key])}
               </dd>
-              {place && (
-                <dd className="order-3 mt-1 text-xs font-semibold text-win">
+              {place && place.position <= PLACES_SHOWN && (
+                <dd
+                  className={cn(
+                    "order-3 mt-1 text-xs font-semibold",
+                    place.position <= 3 ? "text-win" : "text-muted-foreground",
+                  )}
+                >
                   {place.position}° del torneo
                 </dd>
               )}
