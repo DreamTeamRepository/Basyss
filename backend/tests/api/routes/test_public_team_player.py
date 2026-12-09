@@ -175,3 +175,23 @@ def test_leaders_with_brand_and_minor(a: Alineacion) -> None:
     assert first["team_brand"]["crest_url"] is None
     # Los mayores, con el nombre completo.
     assert any(p["name"] == "Jugador 1 Prueba" for p in points[1:])
+
+
+def test_team_id_to_follow_the_team(a: Alineacion) -> None:
+    """Favoritos (E13.5): el equipo se sigue por su id, el mismo en todos sus torneos,
+    así que la página del equipo y cada partido lo dicen (no solo la inscripción)."""
+    team_of = {reg["id"]: reg["team"]["id"] for reg in a.liga.registrations}
+    r = public(a, f"teams/{a.home}")
+    assert r.status_code == 200, r.text
+    assert r.json()["team_id"] == team_of[a.home]
+    game = public(a, f"games/{a.game['id']}").json()
+    assert game["home_team_id"] == team_of[a.home]
+    assert game["away_team_id"] == team_of[a.away]
+    detail = a.client.get(
+        f"{API}/public/orgs/{a.liga.organization.slug}/tournaments/{a.liga.tournament}"
+    ).json()
+    played = next(g for g in detail["games"] if g["id"] == a.game["id"])
+    assert (played["home_team_id"], played["away_team_id"]) == (
+        team_of[a.home],
+        team_of[a.away],
+    )
