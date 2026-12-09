@@ -8,6 +8,8 @@ guardado; sirve si algo no cierra, si cambió cómo se calcula (`STANDINGS_VERSI
 para llenar los premios la primera vez (la migración crea sus tablas vacías: hasta
 correrlo, los logros se muestran sin premios).
 
+Al final asigna los links propios que falten (E13.2, como `app.assign_profile_links`).
+
 Los demás logros (E12.1: récord, hito, racha, doble-doble y triple-doble) no tienen
 tabla: se calculan al leer desde las planillas y los premios guardados
 (`app/services/achievements.py`).
