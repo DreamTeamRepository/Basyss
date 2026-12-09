@@ -6,7 +6,9 @@ Los bots de vista previa no ejecutan JavaScript y muchos no piden HTML (no manda
 
 La portada (`/`) tiene la suya, para quien organiza una liga; el resto, la general.
 Las páginas públicas (#47) suman la suya (torneo, fixture, tabla, partido) en
-`preview_for`, sin revelar organizaciones que no son públicas (ADR 0003).
+`preview_for`, sin revelar organizaciones que no son públicas (ADR 0003). El ranking
+(`/ranking`, E13.3) arma la suya con los filtros del link ("Ranking Maxi +35 masculino ·
+Villa María"), con la imagen general.
 """
 
 import contextlib
@@ -68,7 +70,7 @@ def is_page(path: str) -> bool:
     return not path.startswith(NOT_PAGES)
 
 
-def preview_for(path: str) -> Preview:
+def preview_for(path: str, query: str = "") -> Preview:
     """La vista previa de la página: la de la organización, el torneo o el partido si son
     públicos (#47 y E5.6); si no, la general (sin revelar qué organizaciones existen)."""
     base = settings.FRONTEND_HOST.rstrip("/")
@@ -78,6 +80,12 @@ def preview_for(path: str) -> Preview:
             description=LANDING_DESCRIPTION,
             url=f"{base}/",
             image=f"{base}{LANDING_IMAGE_PATH}",
+        )
+    if path.strip("/") == RANKING_PATH:
+        return Preview(
+            *_ranking_preview(query),
+            url=f"{base}/{RANKING_PATH}" + (f"?{query}" if query else ""),
+            image=f"{base}{IMAGE_PATH}",
         )
     title, description = (
         f"{settings.PROJECT_NAME}: fixture, tabla y resultados",
@@ -139,6 +147,50 @@ def _public_preview(path: str) -> tuple[str, str] | None:
             f"{tournament.name} · {org.name}",
             "Fixture, tabla de posiciones y resultados.",
         )
+
+
+RANKING_PATH = "ranking"
+RANKING_TITLE = "Ranking de jugadores"
+RANKING_DESCRIPTION = (
+    "Los jugadores de cada categoría por valoración promedio en los últimos 12 meses, "
+    "por ciudad y por provincia."
+)
+
+
+def _ranking_preview(query: str) -> tuple[str, str]:
+    """El título con la categoría de ranking y la zona del link
+    (`?categoria=<id>&ciudad=<código>` o `&provincia=<código>`); si faltan o no
+    existen, el general del ranking."""
+    from urllib.parse import parse_qs
+
+    from sqlmodel import Session
+
+    from app.core.db import engine
+    from app.domain.ranking import MIN_GAMES
+    from app.models import RankingCategory, RankingZone
+    from app.services import rankings
+
+    general = f"{RANKING_TITLE} · {settings.PROJECT_NAME}", RANKING_DESCRIPTION
+    params = {key: values[0] for key, values in parse_qs(query).items()}
+    zone, code = (
+        (RankingZone.CITY, params["ciudad"])
+        if params.get("ciudad")
+        else (RankingZone.PROVINCE, params.get("provincia", ""))
+    )
+    with contextlib.suppress(Exception), Session(engine) as session:
+        category = session.get(RankingCategory, uuid.UUID(params["categoria"]))
+        if category is None:
+            return general
+        label = rankings.category_label(category).label
+        if not code:
+            return f"Ranking {label}", RANKING_DESCRIPTION
+        place = rankings.zone_public(zone, code).name
+        return (
+            f"Ranking {label} · {place}",
+            f"Los jugadores de {place} por valoración promedio en los últimos 12 "
+            f"meses, con al menos {MIN_GAMES} partidos.",
+        )
+    return general
 
 
 def render(index_html: str, preview: Preview) -> str:

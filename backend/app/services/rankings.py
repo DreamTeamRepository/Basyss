@@ -99,7 +99,7 @@ def _zone_code(organization: Organization, zone: RankingZone) -> str | None:
     )
 
 
-def _zone(
+def zone_public(
     zone: RankingZone, code: str, organizations: Iterable[Organization] = ()
 ) -> RankingZonePublic:
     """El nombre de la zona, de la copia de Georef; si el código ya no está en el
@@ -292,14 +292,14 @@ def ranking(
     category = ranking_categories.get_ranking_category(session, ranking_category_id)
     as_of = today()
     organizations = _zone_organizations(session, zone, [code])
-    zone_public = _zone(zone, code, organizations.values())
+    found_zone = zone_public(zone, code, organizations.values())
     entries, persons = _entries(
         _lines(session, [category.id], organizations, as_of), as_of
     )
     teams = _team_names(session, entries)
     return RankingPublic(
         ranking_category=category_label(category),
-        zone=zone_public,
+        zone=found_zone,
         since=window_start(as_of),
         as_of=as_of,
         min_games=MIN_GAMES,
@@ -346,10 +346,10 @@ def options(session: Session) -> RankingOptionsPublic:
         if org.id not in counted or ranking_category_id is None:
             continue
         cities[ranking_category_id].append(
-            _zone(RankingZone.CITY, org.city_code or "", [org])
+            zone_public(RankingZone.CITY, org.city_code or "", [org])
         )
         provinces[ranking_category_id].append(
-            _zone(RankingZone.PROVINCE, org.province_code or "", [org])
+            zone_public(RankingZone.PROVINCE, org.province_code or "", [org])
         )
     return RankingOptionsPublic(
         categories=[
@@ -437,7 +437,7 @@ def person_places(session: Session, person_id: uuid.UUID) -> PersonRankingPublic
             return None
         return PersonRankingPlace(
             ranking_category=category_label(catalog[ranking_category_id]),
-            zone=_zone(zone, code, organizations.values()),
+            zone=zone_public(zone, code, organizations.values()),
             position=own.position,
             total=len(entries),
             games=own.games,
