@@ -94,6 +94,8 @@ class DemoLeague:
     season: str
     category: str
     min_age: int | None
+    # La categoría de ranking masculina a la que se asocia la categoría (ADR 0014).
+    ranking_category: str
     venue: Venue
     teams: tuple[DemoTeam, ...]
     players_per_team: int
@@ -175,6 +177,7 @@ MAXI = DemoLeague(
     tournament="Maxi +35",
     season="Temporada 2026",
     category="Maxi +35",
+    ranking_category="Maxi +35",
     min_age=35,
     venue=Venue("Polideportivo Los Algarrobos", "Los Algarrobos 450", "Villa María"),
     teams=(
@@ -219,6 +222,7 @@ VERANO = DemoLeague(
     tournament="Torneo de Verano 5×5",
     season="Verano 2026/27",
     category="Libre",
+    ranking_category="Libre",
     min_age=None,
     venue=Venue("Playón del Parque Ribera", "Av. de la Ribera 1200", "Villa Nueva"),
     teams=(

@@ -45,6 +45,11 @@ class PublicOrganization(SQLModel):
     slug: str
     # Organización de demo (E11.1): las páginas muestran "Datos de ejemplo".
     is_demo: bool = False
+    # La ciudad y la provincia (ADR 0014), si están cargadas.
+    city_code: str | None = None
+    city_name: str | None = None
+    province_code: str | None = None
+    province_name: str | None = None
     tournaments: list[PublicTournament]
     # Qué secciones se muestran, según el plan.
     player_stats: bool

@@ -63,6 +63,12 @@ from app.models.games import (
     TournamentGamePublic,
     TournamentGamesPublic,
 )
+from app.models.geo import (
+    LocalitiesPublic,
+    LocalityPublic,
+    ProvincePublic,
+    ProvincesPublic,
+)
 from app.models.home import (
     HomePending,
     HomeRoundToSchedule,
@@ -101,6 +107,7 @@ from app.models.organizations import (
     MembersPublic,
     MyOrganization,
     Organization,
+    OrganizationCityInput,
     OrganizationCreate,
     OrganizationPlatformUpdate,
     OrganizationPublic,
@@ -177,6 +184,13 @@ from app.models.public_mvp import (
     PublicMvpPollPublic,
     PublicMvpVote,
     PublicMvpVoteCreate,
+)
+from app.models.ranking import (
+    RankingCategoriesPublic,
+    RankingCategory,
+    RankingCategoryCreate,
+    RankingCategoryPublic,
+    RankingCategoryUpdate,
 )
 from app.models.rosters import (
     RosterCandidate,
@@ -496,5 +510,15 @@ __all__ = [
     "AwardRound",
     "AwardRoundPlayer",
     "AwardTournament",
+    "LocalitiesPublic",
+    "LocalityPublic",
+    "ProvincePublic",
+    "ProvincesPublic",
+    "OrganizationCityInput",
+    "RankingCategory",
+    "RankingCategoryCreate",
+    "RankingCategoryPublic",
+    "RankingCategoriesPublic",
+    "RankingCategoryUpdate",
     "get_datetime_utc",
 ]

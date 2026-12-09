@@ -5,7 +5,7 @@ Agrega la columna vacía y la tabla de los links viejos: los links se asignan co
 perfil por link propio).
 
 Revision ID: 4a29dd57dcea
-Revises: 15fc43083129
+Revises: f8293d9d847f
 Create Date: 2026-12-09 13:40:07.303189
 
 """
@@ -16,7 +16,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '4a29dd57dcea'
-down_revision = '15fc43083129'
+down_revision = 'f8293d9d847f'
 branch_labels = None
 depends_on = None
 

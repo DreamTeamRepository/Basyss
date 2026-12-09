@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Pencil, Plus } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
@@ -48,6 +48,10 @@ import {
   CATEGORY_GENDERS,
   MAX_AGE,
 } from "@/lib/competition"
+import {
+  rankingCategoriesQueryOptions,
+  rankingCategoryLabel,
+} from "@/lib/ranking"
 import { extractErrorMessage, handleError } from "@/utils"
 import { categoriesKey } from "./queries"
 
@@ -73,6 +77,8 @@ const formSchema = z
       .refine((value) => value !== "", { message: "Elegí la rama" }),
     min_age: ageSchema,
     max_age: ageSchema,
+    // NONE: sin categoría de ranking (no entra en el ranking).
+    ranking_category_id: z.string(),
   })
   .refine(
     ({ min_age, max_age }) =>
@@ -85,11 +91,14 @@ const formSchema = z
 
 type FormData = z.infer<typeof formSchema>
 
+const NONE = "none"
+
 const FIELDS = [
   "name",
   "gender",
   "min_age",
   "max_age",
+  "ranking_category_id",
 ] as const satisfies readonly (keyof FormData)[]
 
 const toForm = (category?: CategoryPublic): FormData => ({
@@ -97,6 +106,7 @@ const toForm = (category?: CategoryPublic): FormData => ({
   gender: category?.gender ?? "",
   min_age: category?.min_age?.toString() ?? "",
   max_age: category?.max_age?.toString() ?? "",
+  ranking_category_id: category?.ranking_category_id ?? NONE,
 })
 
 const toAge = (value: string) => (value ? Number(value) : null)
@@ -113,6 +123,10 @@ const CategoryDialog = ({ orgSlug, category }: CategoryDialogProps) => {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const editing = Boolean(category)
+  const { data: rankingCategories = [] } = useQuery({
+    ...rankingCategoriesQueryOptions(),
+    enabled: isOpen,
+  })
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -147,13 +161,15 @@ const CategoryDialog = ({ orgSlug, category }: CategoryDialogProps) => {
       setIsOpen(false)
     },
     onError: (error) => {
-      // 409: el nombre ya existe. 422 o 400: un dato que el backend rechazó.
+      // 409: el nombre ya existe. 422 o 400: un dato que el backend rechazó; un 422
+      // con un texto es la categoría de ranking (ADR 0014).
       const field =
         httpStatus(error) === 409
           ? "name"
           : httpStatus(error) === 400
             ? "max_age"
-            : validationField(error, FIELDS)
+            : (validationField(error, FIELDS) ??
+              (httpStatus(error) === 422 ? "ranking_category_id" : undefined))
       if (field) {
         form.setError(field, { message: extractErrorMessage(error) })
         return
@@ -165,6 +181,8 @@ const CategoryDialog = ({ orgSlug, category }: CategoryDialogProps) => {
     },
   })
 
+  const gender = form.watch("gender")
+
   const onSubmit = (data: FormData) => {
     mutation.mutate({
       name: data.name,
@@ -172,6 +190,8 @@ const CategoryDialog = ({ orgSlug, category }: CategoryDialogProps) => {
       gender: data.gender as CategoryGender,
       min_age: toAge(data.min_age),
       max_age: toAge(data.max_age),
+      ranking_category_id:
+        data.ranking_category_id === NONE ? null : data.ranking_category_id,
     })
   }
 
@@ -237,7 +257,19 @@ const CategoryDialog = ({ orgSlug, category }: CategoryDialogProps) => {
                     <FormLabel>
                       Rama <Required />
                     </FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      value={field.value}
+                      onValueChange={(gender) => {
+                        field.onChange(gender)
+                        // Una categoría solo se asocia a una de su misma rama.
+                        const current = rankingCategories.find(
+                          (c) => c.id === form.getValues("ranking_category_id"),
+                        )
+                        if (current && current.gender !== gender) {
+                          form.setValue("ranking_category_id", NONE)
+                        }
+                      }}
+                    >
                       <FormControl>
                         <SelectTrigger className="w-full sm:w-48">
                           <SelectValue placeholder="Elegí una" />
@@ -297,6 +329,42 @@ const CategoryDialog = ({ orgSlug, category }: CategoryDialogProps) => {
                   )}
                 />
               </div>
+              <FormField
+                control={form.control}
+                name="ranking_category_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Categoría de ranking</FormLabel>
+                    <Select
+                      value={gender === "mixed" ? NONE : field.value}
+                      onValueChange={field.onChange}
+                      disabled={gender === "mixed"}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full sm:w-64">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value={NONE}>Ninguna</SelectItem>
+                        {rankingCategories
+                          .filter((c) => c.gender === gender)
+                          .map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {rankingCategoryLabel(c)}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      {gender === "mixed"
+                        ? "Las categorías mixtas no entran en el ranking."
+                        : "Con qué categoría se compara a sus jugadores en el ranking de la ciudad y la provincia. Sin ninguna, no entra en el ranking."}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
 
             <DialogFooter>

@@ -83,6 +83,14 @@ class Category(SQLModel, table=True):
     gender: CategoryGender = Field(sa_type=String(20))
     min_age: int | None = None
     max_age: int | None = None
+    # La categoría de ranking a la que corresponde (ADR 0014). Sin asociar, no entra en
+    # el ranking. Una mixta nunca se asocia; las demás, solo a una de su misma rama.
+    ranking_category_id: uuid.UUID | None = Field(
+        default=None,
+        foreign_key="ranking_category.id",
+        ondelete="SET NULL",
+        index=True,
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
 
 
@@ -133,6 +141,7 @@ class CategoryCreate(NamedInput):
     gender: CategoryGender
     min_age: int | None = Field(default=None, ge=1, le=MAX_AGE)
     max_age: int | None = Field(default=None, ge=1, le=MAX_AGE)
+    ranking_category_id: uuid.UUID | None = None
 
     @model_validator(mode="after")
     def _ages(self) -> Self:
@@ -141,12 +150,14 @@ class CategoryCreate(NamedInput):
 
 
 class CategoryUpdate(NamedInput):
-    """Solo cambia lo que se manda. Las edades se borran mandándolas en null."""
+    """Solo cambia lo que se manda. Las edades y la categoría de ranking se borran
+    mandándolas en null."""
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
     gender: CategoryGender | None = None
     min_age: int | None = Field(default=None, ge=1, le=MAX_AGE)
     max_age: int | None = Field(default=None, ge=1, le=MAX_AGE)
+    ranking_category_id: uuid.UUID | None = None
 
 
 class CategoryPublic(SQLModel):
@@ -155,6 +166,7 @@ class CategoryPublic(SQLModel):
     gender: CategoryGender
     min_age: int | None
     max_age: int | None
+    ranking_category_id: uuid.UUID | None = None
     created_at: datetime
 
 
