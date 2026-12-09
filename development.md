@@ -55,6 +55,10 @@ ideal de la fecha): `uv run python -m app.rebuild_standings` los reconstruye des
 (récord personal, primer doble-doble…) no se guardan: se calculan desde las planillas y los premios guardados en cada
 lectura (`backend/app/services/achievements.py`), así que se rehacen solos cuando cambia una planilla.
 
+Los links propios del perfil de carrera (`/j/<nombre-apellido>`) se asignan solos con cada planilla; a quien le falte
+(un menor que cumplió 18, una organización que dejó de ser demo, una base anterior a E13.2) se los asigna
+`uv run python -m app.assign_profile_links` (idempotente; `rebuild_standings` también lo hace).
+
 Las tres organizaciones de demo están en Villa María, Córdoba, y sus categorías tienen categoría de ranking (Masters y
 Libre en Libre masculino, Maxi +35 en Maxi +35 masculino). Las provincias y localidades salen de una copia de Georef en
 `backend/app/data/georef/` (ADR 0014); para actualizarla, `uv run python scripts/update_georef.py` desde `backend/`.

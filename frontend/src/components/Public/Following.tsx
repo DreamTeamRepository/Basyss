@@ -343,7 +343,12 @@ function FollowedPlayer({
       ) : (
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-1">
           <Link
-            {...publicPlayerLink(orgSlug, tournamentId, player.id)}
+            {...publicPlayerLink(
+              orgSlug,
+              tournamentId,
+              player.id,
+              career.data?.link ?? stats.data?.link,
+            )}
             className="truncate font-medium hover:underline"
           >
             {name}

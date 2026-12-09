@@ -21,6 +21,7 @@ import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutInicioRouteImport } from './routes/_layout/inicio'
 import { Route as LayoutPlataformaRouteRouteImport } from './routes/_layout/plataforma/route'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as JLinkRouteImport } from './routes/j.$link'
 import { Route as OrgSlugTorneosTournamentIdRouteImport } from './routes/$orgSlug/torneos/$tournamentId'
 import { Route as LayoutOrgSlugAdminRouteImport } from './routes/_layout/$orgSlug/admin'
 import { Route as LayoutPlataformaIndexRouteImport } from './routes/_layout/plataforma/index'
@@ -109,6 +110,11 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => LayoutRoute,
+} as any)
+const JLinkRoute = JLinkRouteImport.update({
+  id: '/j/$link',
+  path: '/j/$link',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const OrgSlugTorneosTournamentIdRoute =
   OrgSlugTorneosTournamentIdRouteImport.update({
@@ -290,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof LayoutAdminRoute
   '/inicio': typeof LayoutInicioRoute
   '/settings': typeof LayoutSettingsRoute
+  '/j/$link': typeof JLinkRoute
   '/$orgSlug/': typeof OrgSlugIndexRoute
   '/$orgSlug/torneos/$tournamentId': typeof OrgSlugTorneosTournamentIdRoute
   '/$orgSlug/admin': typeof LayoutOrgSlugAdminRouteWithChildren
@@ -330,6 +337,7 @@ export interface FileRoutesByTo {
   '/admin': typeof LayoutAdminRoute
   '/inicio': typeof LayoutInicioRoute
   '/settings': typeof LayoutSettingsRoute
+  '/j/$link': typeof JLinkRoute
   '/$orgSlug': typeof OrgSlugIndexRoute
   '/$orgSlug/torneos/$tournamentId': typeof OrgSlugTorneosTournamentIdRoute
   '/plataforma/categorias-ranking': typeof LayoutPlataformaCategoriasRankingRoute
@@ -372,6 +380,7 @@ export interface FileRoutesById {
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/inicio': typeof LayoutInicioRoute
   '/_layout/settings': typeof LayoutSettingsRoute
+  '/j/$link': typeof JLinkRoute
   '/$orgSlug/': typeof OrgSlugIndexRoute
   '/$orgSlug/torneos/$tournamentId': typeof OrgSlugTorneosTournamentIdRoute
   '/_layout/$orgSlug/admin': typeof LayoutOrgSlugAdminRouteWithChildren
@@ -416,6 +425,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/inicio'
     | '/settings'
+    | '/j/$link'
     | '/$orgSlug/'
     | '/$orgSlug/torneos/$tournamentId'
     | '/$orgSlug/admin'
@@ -456,6 +466,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/inicio'
     | '/settings'
+    | '/j/$link'
     | '/$orgSlug'
     | '/$orgSlug/torneos/$tournamentId'
     | '/plataforma/categorias-ranking'
@@ -497,6 +508,7 @@ export interface FileRouteTypes {
     | '/_layout/admin'
     | '/_layout/inicio'
     | '/_layout/settings'
+    | '/j/$link'
     | '/$orgSlug/'
     | '/$orgSlug/torneos/$tournamentId'
     | '/_layout/$orgSlug/admin'
@@ -537,6 +549,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  JLinkRoute: typeof JLinkRoute
   MesaOrgSlugTournamentIdGameIdRoute: typeof MesaOrgSlugTournamentIdGameIdRoute
 }
 
@@ -625,6 +638,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
+    }
+    '/j/$link': {
+      id: '/j/$link'
+      path: '/j/$link'
+      fullPath: '/j/$link'
+      preLoaderRoute: typeof JLinkRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/$orgSlug/torneos/$tournamentId': {
       id: '/$orgSlug/torneos/$tournamentId'
@@ -969,6 +989,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  JLinkRoute: JLinkRoute,
   MesaOrgSlugTournamentIdGameIdRoute: MesaOrgSlugTournamentIdGameIdRoute,
 }
 export const routeTree = rootRouteImport

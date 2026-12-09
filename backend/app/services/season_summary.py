@@ -91,7 +91,7 @@ def _percent(made: int, attempted: int) -> float | None:
     return round(100 * made / attempted, 1) if attempted else None
 
 
-def _totals(rows: Iterable[PlayerTournamentStats]) -> SeasonTotals:
+def tournament_totals(rows: Iterable[PlayerTournamentStats]) -> SeasonTotals:
     """Los números de un torneo, sumando sus inscripciones (si pasó de un equipo a
     otro del mismo torneo)."""
     sums: dict[str, int] = defaultdict(int)
@@ -214,11 +214,11 @@ def _previous(
         season_name=season.name,
         organization_slug=previous_org.slug,
         organization_name=previous_org.name,
-        totals=_totals(stats for stats, *_ in chosen),
+        totals=tournament_totals(stats for stats, *_ in chosen),
     )
 
 
-def _leader_places(
+def leader_places(
     session: Session, tournament: Tournament, person_id: uuid.UUID
 ) -> list[SeasonLeaderPlace]:
     ranking = player_stats.read_leaders(session, tournament, limit=None, brands=False)
@@ -370,8 +370,8 @@ def season_summary(
         team_short_name=team.short_name,
         team_brand=brands.get(team.id),
         sponsor=sponsors.public_sponsor(plan, tournament, storage),
-        totals=_totals(stats for stats, *_ in mine),
-        leaders=_leader_places(session, tournament, person_id),
+        totals=tournament_totals(stats for stats, *_ in mine),
+        leaders=leader_places(session, tournament, person_id),
         best_game=best,
         previous=_previous(session, organization, tournament, person_id, rows),
         awards=SeasonAwards(**counts),

@@ -6,7 +6,9 @@ Los bots de vista previa no ejecutan JavaScript y muchos no piden HTML (no manda
 
 La portada (`/`) tiene la suya, para quien organiza una liga; el resto, la general.
 Las páginas públicas (#47) suman la suya (torneo, fixture, tabla, partido) en
-`preview_for`, sin revelar organizaciones que no son públicas (ADR 0003).
+`preview_for`, sin revelar organizaciones que no son públicas (ADR 0003). El perfil de
+carrera por link propio (`/j/<link>`, E13.2) también, con la imagen general (ADR 0012) y
+nunca para un menor (que no tiene perfil).
 """
 
 import contextlib
@@ -103,6 +105,8 @@ def _public_preview(path: str) -> tuple[str, str] | None:
     parts = [p for p in path.split("/") if p]
     if not parts:
         return None
+    if parts[0] == "j" and len(parts) == 2:
+        return _profile_preview(parts[1])
     with Session(engine) as session:
         org = session.exec(
             select(Organization).where(Organization.slug == parts[0])
@@ -139,6 +143,41 @@ def _public_preview(path: str) -> tuple[str, str] | None:
             f"{tournament.name} · {org.name}",
             "Fixture, tabla de posiciones y resultados.",
         )
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def _profile_preview(link: str) -> tuple[str, str] | None:
+    """El perfil de carrera: el nombre y su carrera (partidos, puntos y organizaciones).
+    None si no hay perfil (menor, link que no existe): queda la general."""
+    from sqlmodel import Session
+
+    from app.core.db import engine
+    from app.errors import NotFoundError
+    from app.services import career
+
+    with Session(engine) as session:
+        try:
+            profile = career.public_profile(session, link)
+        except NotFoundError:
+            return None
+    totals = profile.totals
+    where = (
+        profile.tournaments[0].organization_name
+        if profile.organizations == 1
+        else _count(profile.organizations, "organización", "organizaciones")
+    )
+    average = f"{totals.points_average:.1f}".replace(".", ",")
+    description = (
+        f"{_count(totals.games, 'partido', 'partidos')} · "
+        f"{_count(totals.points, 'punto', 'puntos')} ({average} por partido) · "
+        f"{where}"
+    )
+    if profile.is_demo:
+        description += " · Datos de ejemplo"
+    return f"{profile.name} · Perfil de carrera", description
 
 
 def render(index_html: str, preview: Preview) -> str:

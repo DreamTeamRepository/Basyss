@@ -200,6 +200,11 @@ test("Seguir equipos y jugadores desde el dispositivo y verlos primero en el ini
   ).toContainText(`vs. ${rival}`)
   const players = following.getByRole("list", { name: "Jugadores que seguís" })
   await expect(players.getByRole("link", { name: player })).toBeVisible()
+  // El jugador lleva a su perfil de carrera por el link propio (E13.2).
+  await expect(players.getByRole("link", { name: player })).toHaveAttribute(
+    "href",
+    /^\/j\//,
+  )
   await expect(players).toContainText("Último partido:")
   await expect(players).toContainText(`vs. ${first.away} · 12-4`)
   await expect(players).toContainText("6 pts · 0 reb · 3 asist")

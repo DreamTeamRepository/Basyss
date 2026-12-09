@@ -2794,6 +2794,134 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * ProfileGame
+ *
+ * Un partido que cuenta, para el partido a partido.
+ */
+export type ProfileGame = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Played At
+     */
+    played_at: string | null;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Opponent Name
+     */
+    opponent_name: string | null;
+    /**
+     * Team Score
+     */
+    team_score: number | null;
+    /**
+     * Opponent Score
+     */
+    opponent_score: number | null;
+    line: AchievementLine;
+};
+
+/**
+ * ProfileSeason
+ *
+ * La temporada actual: su último torneo, con su lugar entre los líderes.
+ */
+export type ProfileSeason = {
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    totals: SeasonTotals;
+    /**
+     * Jersey Number
+     */
+    jersey_number?: number | null;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
+    /**
+     * Leaders
+     */
+    leaders?: Array<SeasonLeaderPlace>;
+};
+
+/**
+ * ProfileTournament
+ *
+ * Un torneo de la carrera, con sus números (sumando sus inscripciones).
+ */
+export type ProfileTournament = {
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    totals: SeasonTotals;
+};
+
+/**
  * ProvincePublic
  */
 export type ProvincePublic = {
@@ -2930,6 +3058,10 @@ export type PublicCareer = {
      * Person Id
      */
     person_id: string;
+    /**
+     * Link
+     */
+    link?: string | null;
     /**
      * Is Demo
      */
@@ -3342,6 +3474,68 @@ export type PublicPlayer = {
      * Game Ids
      */
     game_ids: Array<string>;
+    /**
+     * Link
+     */
+    link?: string | null;
+};
+
+/**
+ * PublicProfile
+ *
+ * El perfil de carrera de una persona mayor por su link propio (E13.2): su carrera
+ * en todas las organizaciones que cuentan (las mismas que sus logros), su temporada
+ * actual, sus logros y el partido a partido.
+ *
+ * Si se pidió con un link viejo, `link` es el vigente: la página pasa a ese.
+ */
+export type PublicProfile = {
+    /**
+     * Link
+     */
+    link: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean;
+    /**
+     * Claimed
+     */
+    claimed?: boolean;
+    /**
+     * Organizations
+     */
+    organizations: number;
+    totals: SeasonTotals;
+    current: ProfileSeason;
+    /**
+     * Achievements
+     */
+    achievements: Array<PublicAchievement>;
+    /**
+     * Games
+     */
+    games: Array<ProfileGame>;
+    /**
+     * Tournaments
+     */
+    tournaments: Array<ProfileTournament>;
 };
 
 /**
@@ -6721,6 +6915,50 @@ export type publicReadPublicAchievementsResponses = {
 };
 
 export type publicReadPublicAchievementsResponse = publicReadPublicAchievementsResponses[keyof publicReadPublicAchievementsResponses];
+
+export type publicReadPublicProfilesSitemapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/profiles/sitemap.xml';
+};
+
+export type publicReadPublicProfilesSitemapResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type publicReadPublicProfileData = {
+    body?: never;
+    path: {
+        /**
+         * Link
+         */
+        link: string;
+    };
+    query?: never;
+    url: '/api/v1/public/profiles/{link}';
+};
+
+export type publicReadPublicProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicProfileError = publicReadPublicProfileErrors[keyof publicReadPublicProfileErrors];
+
+export type publicReadPublicProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicProfile;
+};
+
+export type publicReadPublicProfileResponse = publicReadPublicProfileResponses[keyof publicReadPublicProfileResponses];
 
 export type geoReadProvincesData = {
     body?: never;
