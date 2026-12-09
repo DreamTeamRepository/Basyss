@@ -78,6 +78,12 @@ class Person(SQLModel, table=True):
     profile_link: str | None = Field(
         default=None, max_length=100, unique=True, index=True
     )
+    # Quien reclamó a la persona ocultó su perfil de carrera (E13.4): sin link propio,
+    # ranking, página del jugador, logros ni placas individuales. Sus planillas, los
+    # líderes, el equipo ideal y el plantel siguen igual. Solo lo cambia esa cuenta.
+    profile_hidden: bool = Field(
+        default=False, sa_column_kwargs={"server_default": "false"}
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
@@ -276,6 +282,16 @@ class PersonPublic(SQLModel):
     claimed: bool
     organization_count: int
     created_at: datetime
+    # El link propio (E13.2; null si es menor o todavía no tiene) y si su perfil de
+    # carrera está oculto (E13.4).
+    profile_link: str | None = None
+    profile_hidden: bool = False
+
+
+class ProfileVisibilityUpdate(SQLModel):
+    """Ocultar o volver a mostrar el perfil de carrera (E13.4)."""
+
+    hidden: bool
 
 
 class CorrectionPublic(SQLModel):

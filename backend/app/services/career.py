@@ -8,6 +8,8 @@ Reglas que sostiene este módulo:
   publican páginas y estadísticas por jugador). Son las mismas de sus logros.
 - Solo mayores con link propio: un menor no tiene perfil (404), aunque tenga un link de
   antes de corregir su fecha de nacimiento.
+- Un perfil oculto por quien reclamó a la persona (E13.4) responde 404, también por sus
+  links viejos, y no se enlaza desde otras páginas (`public_link`).
 - Un link viejo (corrección de nombre, demo que pasó a real, fusión) responde el perfil
   con el link vigente en `link`: la página pasa a ese.
 - La temporada actual es el torneo del último partido que cuenta, con su lugar entre
@@ -161,10 +163,10 @@ def _played_at(p: achievements.PlayedGame) -> datetime:
 
 
 def public_profile(session: Session, link: str) -> PublicProfile:
-    """El perfil de la persona de ese link (vigente o viejo). 404 si no existe, es menor
-    o no tiene partidos que cuenten en su carrera."""
+    """El perfil de la persona de ese link (vigente o viejo). 404 si no existe, es menor,
+    lo ocultó (E13.4) o no tiene partidos que cuenten en su carrera."""
     person = profile_links.resolve(session, link)
-    if not person or not person.profile_link or people.is_minor(person):
+    if not person or not person.profile_link or not people.has_public_profile(person):
         raise NotFoundError(PROFILE_NOT_FOUND)
     all_rows = _rows(session, person.id)
     shown = achievements.career_organizations(session, (row[2] for row in all_rows))
@@ -227,7 +229,7 @@ def public_profile(session: Session, link: str) -> PublicProfile:
 
 def public_link(person: Person) -> str | None:
     """El link propio de la persona para enlazarla desde otra página pública: null si
-    es menor o todavía no tiene."""
-    if people.is_minor(person):
+    es menor, lo ocultó (E13.4) o todavía no tiene."""
+    if not people.has_public_profile(person):
         return None
     return person.profile_link

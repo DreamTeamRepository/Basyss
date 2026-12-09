@@ -146,6 +146,7 @@ from app.models.people import (
     PersonPublic,
     PersonRole,
     ProfileLinkRedirect,
+    ProfileVisibilityUpdate,
 )
 from app.models.player_stats import (
     LeaderPublic,
@@ -331,6 +332,7 @@ __all__ = [
     "PersonPublic",
     "PersonRole",
     "ProfileLinkRedirect",
+    "ProfileVisibilityUpdate",
     "RESERVED_SLUGS",
     "Feature",
     "Invitation",

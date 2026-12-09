@@ -244,15 +244,16 @@ def resolve(session: Session, link: str) -> Person | None:
 
 
 def sitemap_links(session: Session) -> list[str]:
-    """Los links propios que se indexan: de mayores con carrera pública y que no sale
-    solo de organizaciones de demo (la demo no se indexa), en orden alfabético."""
+    """Los links propios que se indexan: de mayores con carrera pública, sin ocultar
+    (E13.4) y que no sale solo de organizaciones de demo (la demo no se indexa), en
+    orden alfabético."""
     organizations = counted_organizations(session)
     links = []
     for person in session.exec(
         select(Person).where(col(Person.profile_link).is_not(None))
     ).all():
         if (
-            people.is_minor(person)
+            not people.has_public_profile(person)
             or not person.profile_link
             or person.id not in organizations
         ):
