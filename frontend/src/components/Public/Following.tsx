@@ -18,6 +18,7 @@ import {
   useFavorites,
 } from "@/hooks/useFavorites"
 import { formatGameDate } from "@/lib/schedule"
+import { cn } from "@/lib/utils"
 import { publicPlayerLink } from "./links"
 import { publicKey, publicTournamentQueryOptions } from "./queries"
 import TeamCrest from "./TeamCrest"
@@ -52,7 +53,10 @@ export function FollowingSection({
       {favorites.players.length > 0 && (
         <ul
           aria-label="Jugadores que seguís"
-          className="flex flex-col divide-y"
+          className={cn(
+            "flex flex-col divide-y",
+            favorites.teams.length > 0 && "border-t",
+          )}
         >
           {favorites.players.map((player) => (
             <FollowedPlayer
@@ -97,11 +101,16 @@ interface TeamGame {
   tournament: PublicTournamentDetail
 }
 
-/** El partido que importa de un equipo: el que se está jugando o, si no, el próximo
- * programado (los sin día y hora, al final). */
+// Un partido programado que empezó hace menos que esto todavía es "el próximo" (quizás
+// se está por empezar); si es más viejo y sigue programado, le falta el resultado.
+const PENDING_AFTER_MS = 3 * 60 * 60 * 1000
+
+/** El partido que importa de un equipo: el que se está jugando; si no, el próximo
+ * programado (los sin día y hora, después); y si no, el que quedó sin resultado. */
 const teamGame = (
   teamId: string,
   tournaments: PublicTournamentDetail[],
+  now: number,
 ): TeamGame | null => {
   const games = tournaments.flatMap((tournament) =>
     tournament.games
@@ -110,15 +119,17 @@ const teamGame = (
   )
   const live = games.find(({ game }) => game.status === "live")
   if (live) return live
-  return (
-    games
-      .filter(({ game }) => game.status === "scheduled")
-      .sort((a, b) =>
-        (a.game.scheduled_at ?? "9999").localeCompare(
-          b.game.scheduled_at ?? "9999",
-        ),
-      )[0] ?? null
-  )
+  const scheduled = games.filter(({ game }) => game.status === "scheduled")
+  const time = ({ game }: TeamGame) =>
+    game.scheduled_at ? Date.parse(game.scheduled_at) : null
+  const upcoming = scheduled
+    .filter((g) => {
+      const at = time(g)
+      return at === null || at >= now - PENDING_AFTER_MS
+    })
+    .sort((a, b) => (time(a) ?? Infinity) - (time(b) ?? Infinity))
+  if (upcoming.length) return upcoming[0]
+  return scheduled.sort((a, b) => (time(b) ?? 0) - (time(a) ?? 0))[0] ?? null
 }
 
 function FollowedTeams({
@@ -150,7 +161,7 @@ function FollowedTeams({
               orgSlug={orgSlug}
               organization={organization}
               team={team}
-              found={teamGame(team.id, tournaments)}
+              found={teamGame(team.id, tournaments, Date.now())}
             />
           )}
           <UnfollowButton name={team.name} onClick={() => onUnfollow(team)} />
@@ -191,6 +202,10 @@ function FollowedTeamGame({
   const { game, tournament } = found
   const home = game.home_team_id === team.id
   const isLive = game.status === "live"
+  const pending =
+    !isLive &&
+    game.scheduled_at !== null &&
+    Date.parse(game.scheduled_at) < Date.now() - PENDING_AFTER_MS
   // En vivo, el resultado del inicio (en los jugada a jugada sale de las jugadas).
   const live = organization.live_games?.find((g) => g.id === game.id)
   const homeScore = live?.home_score ?? game.home_score ?? 0
@@ -199,7 +214,7 @@ function FollowedTeamGame({
     <Link
       to="/$orgSlug/torneos/$tournamentId/partidos/$gameId"
       params={{ orgSlug, tournamentId: tournament.id, gameId: game.id }}
-      aria-label={`${team.name}: ${isLive ? "en vivo" : "próximo partido"}, ${game.home} vs. ${game.away}`}
+      aria-label={`${team.name}: ${isLive ? "en vivo" : pending ? "partido sin resultado" : "próximo partido"}, ${game.home} vs. ${game.away}`}
       className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1 hover:bg-accent"
     >
       <TeamCrest
@@ -208,7 +223,7 @@ function FollowedTeamGame({
         brand={home ? game.home_brand : game.away_brand}
       />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{team.name}</span>
+        <span className="font-medium break-words">{team.name}</span>
         <span className="truncate text-sm text-muted-foreground">
           vs. {home ? game.away : game.home} · {tournament.name}
         </span>
@@ -225,7 +240,9 @@ function FollowedTeamGame({
         </span>
       ) : (
         <span className="shrink-0 text-right text-sm">
-          <span className="block text-xs text-muted-foreground">Próximo</span>
+          <span className="block text-xs text-muted-foreground">
+            {pending ? "Sin resultado" : "Próximo"}
+          </span>
           <span className="tabular">
             {formatGameDate(game.scheduled_at) ?? "Sin día"}
           </span>
@@ -335,15 +352,21 @@ function FollowedPlayer({
             <Link
               to="/$orgSlug/torneos/$tournamentId/partidos/$gameId"
               params={{ orgSlug, tournamentId, gameId: game.id }}
-              className="truncate text-sm text-muted-foreground hover:underline"
+              className="flex flex-col text-sm text-muted-foreground hover:underline"
             >
-              <span className="text-foreground">Último partido:</span>{" "}
-              {lastGameLabel(
-                game,
-                found ? found.side === "home" : game.home === teamName,
+              <span className="truncate">
+                <span className="text-foreground">Último partido:</span>{" "}
+                {lastGameLabel(
+                  game,
+                  found ? found.side === "home" : game.home === teamName,
+                )}
+              </span>
+              {line && (
+                <span className="tabular">
+                  {line.points} pts · {line.rebounds} reb · {line.assists ?? 0}{" "}
+                  asist
+                </span>
               )}
-              {line &&
-                ` · ${line.points} pts, ${line.rebounds} reb, ${line.assists ?? 0} asist`}
             </Link>
           ) : (
             <span className="text-sm text-muted-foreground">

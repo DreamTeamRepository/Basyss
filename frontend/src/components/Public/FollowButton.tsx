@@ -29,7 +29,11 @@ export function FollowButton({
           : "Seguilo en este dispositivo: lo vas a ver primero en el inicio."
       }
       onClick={onToggle}
-      className={cn("h-9 shrink-0", following && "text-primary", className)}
+      className={cn(
+        "h-9 shrink-0",
+        following && "text-primary hover:text-primary",
+        className,
+      )}
     >
       <Star className={cn(following && "fill-current")} aria-hidden="true" />
       {following ? "Siguiendo" : "Seguir"}
