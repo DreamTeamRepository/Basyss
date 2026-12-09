@@ -110,6 +110,10 @@ def test_ranking_by_city_and_province(client: TestClient, db: Session) -> None:
     assert first["organization_slug"] == villa_maria.liga.organization.slug
     assert first["team_name"] == "Maxikiosco Tato"
     assert first["person_id"] == villa_maria.person_id(0)
+    # Enlaza al perfil de carrera por su link propio (E13.2).
+    profile = client.get(f"{API}/public/profiles/{first['profile_link']}")
+    assert profile.status_code == 200, profile.text
+    assert profile.json()["person_id"] == first["person_id"]
     positions = [e["position"] for e in city["entries"]]
     assert positions == list(range(1, len(positions) + 1))
 

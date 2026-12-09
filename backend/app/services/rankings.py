@@ -19,6 +19,7 @@ Reglas que sostiene este módulo:
   0014). Un jugador aparece en cada categoría de ranking donde jugó, con sus partidos
   de esa categoría de ranking.
 - Solo mayores a la fecha de hoy: un menor no aparece nunca (ni cuenta para el total).
+  Quién puede aparecer se decide en un solo lugar, `_can_rank`.
 """
 
 import uuid
@@ -89,6 +90,12 @@ def category_label(category: RankingCategory) -> RankingCategoryLabel:
         min_age=category.min_age,
         label=f"{category.name} {gender}".strip(),
     )
+
+
+def _can_rank(person: Person, as_of: date) -> bool:
+    """Si la persona puede aparecer en un ranking (y contar para el total): el único
+    filtro por persona, que usan el ranking y los lugares del perfil. Un menor no."""
+    return not people.is_minor(person, as_of)
 
 
 def _zone_code(organization: Organization, zone: RankingZone) -> str | None:
@@ -216,7 +223,7 @@ def _lines(
     found = []
     for box, game, person, category in rows:
         ranking_category_id = category.ranking_category_id
-        if people.is_minor(person, as_of) or ranking_category_id is None:
+        if not _can_rank(person, as_of) or ranking_category_id is None:
             continue
         found.append(
             _Line(
@@ -277,6 +284,7 @@ def _public_entry(
         position=entry.position,
         person_id=person.id,
         name=f"{person.first_name} {person.last_name}",
+        profile_link=person.profile_link,
         games=entry.games,
         efficiency_average=round(entry.average, 1),
         organization_name=organization.name,
@@ -374,7 +382,7 @@ def person_places(session: Session, person_id: uuid.UUID) -> PersonRankingPublic
         raise NotFoundError("Persona no encontrada")
     result = PersonRankingPublic(person_id=person.id, places=[])
     as_of = today()
-    if people.is_minor(person, as_of):
+    if not _can_rank(person, as_of):
         return result
     # Dónde jugó (categoría de ranking y organización), en la ventana.
     mine = session.exec(

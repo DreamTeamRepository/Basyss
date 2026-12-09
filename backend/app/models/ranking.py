@@ -109,6 +109,9 @@ class RankingEntryPublic(SQLModel):
     position: int
     person_id: uuid.UUID
     name: str
+    # El link propio del perfil de carrera (`/j/<link>`, E13.2); sin link (todavía no
+    # se asignó), la página no enlaza.
+    profile_link: str | None = None
     games: int
     # La valoración promedio, con un decimal.
     efficiency_average: float
