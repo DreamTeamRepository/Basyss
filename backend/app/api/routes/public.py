@@ -132,6 +132,7 @@ def _tournament(t: TournamentPublic, starts_on: date | None = None) -> PublicTou
 class _SideTeam(NamedTuple):
     brand: TeamBrand
     short_name: str
+    team_id: uuid.UUID
 
 
 def _registration_teams(
@@ -140,7 +141,7 @@ def _registration_teams(
     """El escudo (E11.2) y la sigla (E11.5) de cada inscripción del torneo."""
     brands = teams_service.team_brands(session, organization.id)
     return {
-        registration_id: _SideTeam(brands[team_id], short_name)
+        registration_id: _SideTeam(brands[team_id], short_name, team_id)
         for registration_id, team_id, short_name in session.exec(
             select(Registration.id, Registration.team_id, Team.short_name)
             .join(Team, col(Team.id) == Registration.team_id)
@@ -172,6 +173,8 @@ def _game(g: TournamentGamePublic, teams: dict[uuid.UUID, _SideTeam]) -> PublicG
         away_brand=away.brand if away else None,
         home_short_name=home.short_name if home else None,
         away_short_name=away.short_name if away else None,
+        home_team_id=home.team_id if home else None,
+        away_team_id=away.team_id if away else None,
     )
 
 
@@ -603,6 +606,7 @@ def read_public_team(
     minors = {p.id for _, p in entries if people.is_minor(p)}
     return PublicTeam(
         registration_id=registration.id,
+        team_id=team.id,
         name=team.name,
         players=[
             PublicTeamPlayer(

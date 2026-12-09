@@ -78,6 +78,10 @@ class PublicGame(SQLModel):
     # cupo todavía no tiene equipo.
     home_short_name: str | None = None
     away_short_name: str | None = None
+    # El equipo de cada lado (E13.5), el mismo en todos sus torneos: con él se siguen
+    # equipos desde el dispositivo. Null si el cupo todavía no tiene equipo.
+    home_team_id: uuid.UUID | None = None
+    away_team_id: uuid.UUID | None = None
 
 
 class PublicGroup(SQLModel):
@@ -118,6 +122,8 @@ class PublicTeamPlayer(SQLModel):
 
 class PublicTeam(SQLModel):
     registration_id: uuid.UUID
+    # El equipo (E13.5), el mismo en todos sus torneos: es lo que se sigue.
+    team_id: uuid.UUID
     name: str
     players: list[PublicTeamPlayer]
     games: list[PublicGame]
