@@ -103,3 +103,11 @@ def resolve_city(province_code: str | None, city_code: str | None) -> City | Non
         province_code=province.id,
         province_name=province.name,
     )
+
+
+def find_province(code: str) -> ProvincePublic | None:
+    return _georef().provinces.get(code)
+
+
+def find_locality(code: str) -> LocalityPublic | None:
+    return _georef().localities.get(code)

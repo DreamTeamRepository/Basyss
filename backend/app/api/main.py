@@ -14,6 +14,7 @@ from app.api.routes import (
     private,
     public,
     ranking_categories,
+    rankings,
     rosters,
     round_robin_fixtures,
     stages,
@@ -32,6 +33,7 @@ api_router.include_router(public.router)
 api_router.include_router(public.people_router)
 api_router.include_router(geo.router)
 api_router.include_router(ranking_categories.router)
+api_router.include_router(rankings.router)
 api_router.include_router(organizations.me_router)
 api_router.include_router(people.me_router)
 api_router.include_router(users.router)

@@ -25,6 +25,7 @@ RESERVED_SLUGS = frozenset(
         "login",
         "mesa",
         "plataforma",
+        "ranking",
         "recover-password",
         "reset-password",
         "settings",
