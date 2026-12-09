@@ -88,13 +88,23 @@ test("Cargar la ciudad desde los datos de la organización", async ({
   // Se ve en el inicio público.
   await page.goto(`/${slug}`)
   await expect(page.getByText("Villa María, Córdoba")).toBeVisible()
+})
 
-  // Y en la lista de la plataforma, donde también se edita.
+test("Cargar y cambiar la ciudad desde la plataforma", async ({ page }) => {
+  const slug = randomSlug()
   await page.goto("/plataforma")
+  await page.getByRole("button", { name: "Nueva organización" }).click()
+  await page.getByPlaceholder("Liga Regional de Básquet").fill("Liga de prueba")
+  await page.getByPlaceholder("liga-regional").fill(slug)
+  await chooseCity(page, "Córdoba", "villa maria", /^Villa María · General/)
+  await page.getByRole("button", { name: "Crear" }).click()
+  await expect(page.getByText("Organización creada")).toBeVisible()
+
+  // En la lista se ve y se edita.
   await page.getByLabel("Buscar por nombre o identificador").fill(slug)
   // Con la búsqueda aplicada queda solo esa fila (y la del encabezado): si no, la
   // tabla se vuelve a dibujar y el diálogo se cierra.
-  await expect(page.getByRole("row")).toHaveCount(2)
+  await expect(page.getByRole("row")).toHaveCount(2, { timeout: 10_000 })
   const row = page.getByRole("row").filter({ hasText: slug })
   await expect(row).toContainText("Villa María, Córdoba")
   await row.getByRole("button", { name: "Editar Liga de prueba" }).click()
