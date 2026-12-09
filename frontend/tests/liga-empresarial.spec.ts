@@ -115,7 +115,7 @@ test("El formato actual de la Liga Empresarial, de la temporada a la Fecha 1 pro
   await dialog.getByRole("button", { name: "Crear" }).click()
   await expect(page.getByText("Creaste la temporada 2026")).toBeVisible()
 
-  await page.getByRole("link", { name: "Categorías" }).click()
+  await page.getByRole("link", { name: "Categorías", exact: true }).click()
   await page.getByRole("button", { name: "Nueva categoría" }).click()
   await dialog.getByLabel("Nombre").fill("Primera masculino")
   await chooseOption(page, "Rama", "Masculino")

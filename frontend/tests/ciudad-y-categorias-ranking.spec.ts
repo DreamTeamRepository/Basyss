@@ -33,7 +33,7 @@ test("Cargar la ciudad desde los datos de la organización", async ({
 }) => {
   const slug = await createOrganization(page)
   await page.goto(`/${slug}/admin`)
-  await page.getByRole("link", { name: "Datos" }).click()
+  await page.getByRole("link", { name: "Datos", exact: true }).click()
   await expect(
     page.getByRole("heading", { name: "Datos de la organización" }),
   ).toBeVisible()
