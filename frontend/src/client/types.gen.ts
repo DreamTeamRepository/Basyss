@@ -352,6 +352,10 @@ export type CategoryCreate = {
      * Max Age
      */
     max_age?: number | null;
+    /**
+     * Ranking Category Id
+     */
+    ranking_category_id?: string | null;
 };
 
 /**
@@ -383,6 +387,10 @@ export type CategoryPublic = {
      */
     max_age: number | null;
     /**
+     * Ranking Category Id
+     */
+    ranking_category_id?: string | null;
+    /**
      * Created At
      */
     created_at: string;
@@ -391,7 +399,8 @@ export type CategoryPublic = {
 /**
  * CategoryUpdate
  *
- * Solo cambia lo que se manda. Las edades se borran mandándolas en null.
+ * Solo cambia lo que se manda. Las edades y la categoría de ranking se borran
+ * mandándolas en null.
  */
 export type CategoryUpdate = {
     /**
@@ -407,6 +416,10 @@ export type CategoryUpdate = {
      * Max Age
      */
     max_age?: number | null;
+    /**
+     * Ranking Category Id
+     */
+    ranking_category_id?: string | null;
 };
 
 /**
@@ -1633,6 +1646,38 @@ export type LineupUpdate = {
 };
 
 /**
+ * LocalitiesPublic
+ */
+export type LocalitiesPublic = {
+    /**
+     * Data
+     */
+    data: Array<LocalityPublic>;
+};
+
+/**
+ * LocalityPublic
+ */
+export type LocalityPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Province Id
+     */
+    province_id: string;
+    /**
+     * Department
+     */
+    department: string;
+};
+
+/**
  * MatchupPublic
  */
 export type MatchupPublic = {
@@ -1763,6 +1808,22 @@ export type MyOrganization = {
      * Is Demo
      */
     is_demo: boolean;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
+     * City Name
+     */
+    city_name?: string | null;
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * Province Name
+     */
+    province_name?: string | null;
     /**
      * Created At
      */
@@ -2001,6 +2062,14 @@ export type OrgSearch = {
  */
 export type OrganizationCreate = {
     /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
      * Name
      */
     name: string;
@@ -2026,6 +2095,14 @@ export type OrganizationCreate = {
  * OrganizationPlatformUpdate
  */
 export type OrganizationPlatformUpdate = {
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
     /**
      * Name
      */
@@ -2069,6 +2146,22 @@ export type OrganizationPublic = {
      */
     is_demo: boolean;
     /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
+     * City Name
+     */
+    city_name?: string | null;
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * Province Name
+     */
+    province_name?: string | null;
+    /**
      * Created At
      */
     created_at: string;
@@ -2077,8 +2170,19 @@ export type OrganizationPublic = {
 
 /**
  * OrganizationUpdate
+ *
+ * Solo cambia lo que se manda. La ciudad cambia si se manda la provincia o la
+ * localidad, y se valida con las dos.
  */
 export type OrganizationUpdate = {
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
     /**
      * Name
      */
@@ -2690,6 +2794,30 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * ProvincePublic
+ */
+export type ProvincePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * ProvincesPublic
+ */
+export type ProvincesPublic = {
+    /**
+     * Data
+     */
+    data: Array<ProvincePublic>;
+};
+
+/**
  * PublicAchievement
  */
 export type PublicAchievement = {
@@ -3120,6 +3248,22 @@ export type PublicOrganization = {
      * Is Demo
      */
     is_demo?: boolean;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
+     * City Name
+     */
+    city_name?: string | null;
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * Province Name
+     */
+    province_name?: string | null;
     /**
      * Tournaments
      */
@@ -3558,6 +3702,67 @@ export type PublicTournamentRoundAwards = {
      * Rounds
      */
     rounds: Array<PublicRoundAwards>;
+};
+
+/**
+ * RankingCategoriesPublic
+ */
+export type RankingCategoriesPublic = {
+    /**
+     * Data
+     */
+    data: Array<RankingCategoryPublic>;
+};
+
+/**
+ * RankingCategoryCreate
+ */
+export type RankingCategoryCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age?: number | null;
+};
+
+/**
+ * RankingCategoryPublic
+ */
+export type RankingCategoryPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age: number | null;
+};
+
+/**
+ * RankingCategoryUpdate
+ *
+ * Solo cambia lo que se manda. La edad mínima se borra mandándola en null.
+ */
+export type RankingCategoryUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    gender?: CategoryGender | null;
+    /**
+     * Min Age
+     */
+    min_age?: number | null;
 };
 
 /**
@@ -6516,6 +6721,125 @@ export type publicReadPublicAchievementsResponses = {
 };
 
 export type publicReadPublicAchievementsResponse = publicReadPublicAchievementsResponses[keyof publicReadPublicAchievementsResponses];
+
+export type geoReadProvincesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/geo/provinces';
+};
+
+export type geoReadProvincesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProvincesPublic;
+};
+
+export type geoReadProvincesResponse = geoReadProvincesResponses[keyof geoReadProvincesResponses];
+
+export type geoReadLocalitiesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Province
+         *
+         * Código de la provincia
+         */
+        province: string;
+    };
+    url: '/api/v1/geo/localities';
+};
+
+export type geoReadLocalitiesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type geoReadLocalitiesError = geoReadLocalitiesErrors[keyof geoReadLocalitiesErrors];
+
+export type geoReadLocalitiesResponses = {
+    /**
+     * Successful Response
+     */
+    200: LocalitiesPublic;
+};
+
+export type geoReadLocalitiesResponse = geoReadLocalitiesResponses[keyof geoReadLocalitiesResponses];
+
+export type rankingReadRankingCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ranking-categories';
+};
+
+export type rankingReadRankingCategoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingCategoriesPublic;
+};
+
+export type rankingReadRankingCategoriesResponse = rankingReadRankingCategoriesResponses[keyof rankingReadRankingCategoriesResponses];
+
+export type rankingCreateRankingCategoryData = {
+    body: RankingCategoryCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ranking-categories';
+};
+
+export type rankingCreateRankingCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rankingCreateRankingCategoryError = rankingCreateRankingCategoryErrors[keyof rankingCreateRankingCategoryErrors];
+
+export type rankingCreateRankingCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingCategoryPublic;
+};
+
+export type rankingCreateRankingCategoryResponse = rankingCreateRankingCategoryResponses[keyof rankingCreateRankingCategoryResponses];
+
+export type rankingUpdateRankingCategoryData = {
+    body: RankingCategoryUpdate;
+    path: {
+        /**
+         * Ranking Category Id
+         */
+        ranking_category_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ranking-categories/{ranking_category_id}';
+};
+
+export type rankingUpdateRankingCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rankingUpdateRankingCategoryError = rankingUpdateRankingCategoryErrors[keyof rankingUpdateRankingCategoryErrors];
+
+export type rankingUpdateRankingCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingCategoryPublic;
+};
+
+export type rankingUpdateRankingCategoryResponse = rankingUpdateRankingCategoryResponses[keyof rankingUpdateRankingCategoryResponses];
 
 export type usersReadMyOrganizationsData = {
     body?: never;

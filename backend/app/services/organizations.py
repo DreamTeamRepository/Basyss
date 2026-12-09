@@ -35,7 +35,7 @@ from app.models import (
     UserCreate,
     get_datetime_utc,
 )
-from app.services import people, schedule, teams
+from app.services import geo, people, schedule, teams
 from app.services.teams import remove_delegate_from_all_teams
 from app.utils import generate_invitation_email, invitation_link, send_email
 
@@ -58,9 +58,25 @@ def to_public(session: Session, organization: Organization) -> OrganizationPubli
         slug=organization.slug,
         is_active=organization.is_active,
         is_demo=organization.is_demo,
+        city_code=organization.city_code,
+        city_name=organization.city_name,
+        province_code=organization.province_code,
+        province_name=organization.province_name,
         created_at=organization.created_at,
         plan=PlanPublic.model_validate(plan, from_attributes=True),
     )
+
+
+def _set_city(
+    organization: Organization, province_code: str | None, city_code: str | None
+) -> None:
+    """La ciudad y la provincia, validadas contra Georef: los nombres salen de la
+    copia, no de lo que manda el navegador (ADR 0014)."""
+    city = geo.resolve_city(province_code, city_code)
+    organization.city_code = city.city_code if city else None
+    organization.city_name = city.city_name if city else None
+    organization.province_code = city.province_code if city else None
+    organization.province_name = city.province_name if city else None
 
 
 def create_organization(
@@ -72,6 +88,7 @@ def create_organization(
     organization = Organization(
         name=data.name, slug=data.slug, plan_id=plan.id, is_demo=data.is_demo
     )
+    _set_city(organization, data.province_code, data.city_code)
     session.add(organization)
     session.commit()
     session.refresh(organization)
@@ -93,6 +110,8 @@ def update_organization(
 ) -> Organization:
     if data.name is not None:
         organization.name = data.name
+    if {"province_code", "city_code"} & data.model_fields_set:
+        _set_city(organization, data.province_code, data.city_code)
     if isinstance(data, OrganizationPlatformUpdate):
         if data.plan_code is not None:
             organization.plan_id = _get_plan_by_code(session, data.plan_code).id

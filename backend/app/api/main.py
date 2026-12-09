@@ -4,6 +4,7 @@ from app.api.routes import (
     competition,
     fixtures,
     games,
+    geo,
     home,
     invitations,
     knockout_fixtures,
@@ -12,6 +13,7 @@ from app.api.routes import (
     people,
     private,
     public,
+    ranking_categories,
     rosters,
     round_robin_fixtures,
     stages,
@@ -28,6 +30,8 @@ api_router = APIRouter()
 api_router.include_router(login.router)
 api_router.include_router(public.router)
 api_router.include_router(public.people_router)
+api_router.include_router(geo.router)
+api_router.include_router(ranking_categories.router)
 api_router.include_router(organizations.me_router)
 api_router.include_router(people.me_router)
 api_router.include_router(users.router)

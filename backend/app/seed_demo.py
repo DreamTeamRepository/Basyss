@@ -129,6 +129,9 @@ DEMO_USERS: dict[str, tuple[str, str]] = {
     "arbitro": ("arbitro@example.com", "Juan Silbato"),
     "planillero": ("planillero@example.com", "Ana Planillera"),
 }
+# La ciudad de las organizaciones de la demo y de la liga piloto (códigos de Georef).
+VILLA_MARIA = {"province_code": "14", "city_code": "14042170"}
+
 VENUE = {
     "name": "Sociedad Sportiva Devoto (SSD)",
     "address": "Bv. Sarmiento 50",
@@ -439,12 +442,25 @@ def create_organization(
         session.commit()
     api = Api(client, superuser, slug)
     # La demo queda marcada como organización de demo (E11.1); la liga piloto, no.
-    api("post", "/organizations/", {"name": name, "slug": slug, "is_demo": demo})
+    # Todas en Villa María, Córdoba (E13.1).
+    api(
+        "post",
+        "/organizations/",
+        {"name": name, "slug": slug, "is_demo": demo, **VILLA_MARIA},
+    )
     organization = session.exec(
         select(Organization).where(Organization.slug == slug)
     ).one()
     add_member(session, organization.id, superuser, OrgRole.ORG_ADMIN)
     return organization, api
+
+
+def ranking_category_id(api: Api, name: str, gender: str = "male") -> str:
+    """El id de una categoría de ranking del catálogo (ADR 0014)."""
+    catalog = api("get", "/ranking-categories")["data"]
+    return str(
+        next(c["id"] for c in catalog if c["name"] == name and c["gender"] == gender)
+    )
 
 
 def brand_team(api: Api, team: dict[str, Any], primary: str, secondary: str) -> None:
@@ -542,7 +558,17 @@ def seed(
             "ends_on": (tuesday_7 + timedelta(weeks=5)).isoformat(),
         },
     )
-    category = api("post", "categories", {"name": "Masters", "gender": "male"})
+    # En la demo, Masters cuenta para el ranking como Libre; la de la liga piloto queda
+    # sin asociar hasta confirmarlo con la liga.
+    category = api(
+        "post",
+        "categories",
+        {
+            "name": "Masters",
+            "gender": "male",
+            "ranking_category_id": ranking_category_id(api, "Libre") if demo else None,
+        },
+    )
     venue = api("post", "venues", VENUE)
     tournament = api(
         "post",
@@ -834,7 +860,12 @@ def seed_league(
     category = api(
         "post",
         "categories",
-        {"name": league.category, "gender": "male", "min_age": league.min_age},
+        {
+            "name": league.category,
+            "gender": "male",
+            "min_age": league.min_age,
+            "ranking_category_id": ranking_category_id(api, league.ranking_category),
+        },
     )
     venue = api(
         "post",

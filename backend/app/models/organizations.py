@@ -113,10 +113,25 @@ class Organization(OrganizationBase, table=True):
     # Organización de demo (E11.1): datos de ejemplo. Solo la cambia el administrador de
     # la plataforma; sus datos no cuentan para la carrera de nadie fuera de ella.
     is_demo: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
+    # La ciudad y su provincia, con los códigos de Georef (ADR 0014). Los nombres los
+    # pone el servidor desde la copia de Georef y quedan guardados: si un código
+    # desaparece del listado, la organización no se rompe. Nulas hasta que se cargan.
+    city_code: str | None = Field(default=None, max_length=20)
+    city_name: str | None = Field(default=None, max_length=255)
+    province_code: str | None = Field(default=None, max_length=10)
+    province_name: str | None = Field(default=None, max_length=100)
     created_at: datetime = Field(default_factory=get_datetime_utc)
 
 
-class OrganizationCreate(OrganizationBase):
+class OrganizationCityInput(SQLModel):
+    """La ciudad de la organización: la provincia y la localidad de Georef, juntas o
+    ninguna (en null, se borran)."""
+
+    province_code: str | None = Field(default=None, max_length=10)
+    city_code: str | None = Field(default=None, max_length=20)
+
+
+class OrganizationCreate(OrganizationBase, OrganizationCityInput):
     plan_code: str = "gratis"
     # Si se indica, se invita a esa persona como administradora de la organización.
     admin_email: EmailStr | None = None
@@ -128,7 +143,10 @@ class OrganizationCreate(OrganizationBase):
         return _validate_slug(value)
 
 
-class OrganizationUpdate(SQLModel):
+class OrganizationUpdate(OrganizationCityInput):
+    """Solo cambia lo que se manda. La ciudad cambia si se manda la provincia o la
+    localidad, y se valida con las dos."""
+
     name: str | None = Field(default=None, min_length=1, max_length=255)
 
 
@@ -142,6 +160,10 @@ class OrganizationPublic(OrganizationBase):
     id: uuid.UUID
     is_active: bool
     is_demo: bool
+    city_code: str | None = None
+    city_name: str | None = None
+    province_code: str | None = None
+    province_name: str | None = None
     created_at: datetime
     plan: PlanPublic
 
