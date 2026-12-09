@@ -79,16 +79,22 @@ export function LocalityPicker({
 
   const selected = localities.data?.find((loc) => loc.id === value.city_code)
   const term = fold(search.trim())
-  const matches = useMemo(
-    () =>
-      (localities.data ?? []).filter(
-        (loc) =>
-          !term ||
-          fold(loc.name).includes(term) ||
-          fold(loc.department).includes(term),
-      ),
-    [localities.data, term],
-  )
+  const matches = useMemo(() => {
+    const all = localities.data ?? []
+    if (!term) return all
+    // Primero las que empiezan con lo buscado ("villa" trae Villa María antes que
+    // Barrio Villa del Parque); el resto mantiene el orden por nombre.
+    const starts: LocalityPublic[] = []
+    const contains: LocalityPublic[] = []
+    for (const loc of all) {
+      const name = fold(loc.name)
+      if (name.startsWith(term)) starts.push(loc)
+      else if (name.includes(term) || fold(loc.department).includes(term)) {
+        contains.push(loc)
+      }
+    }
+    return [...starts, ...contains]
+  }, [localities.data, term])
   const options = matches.slice(0, MAX_OPTIONS)
 
   // La opción marcada con el teclado siempre se ve.
