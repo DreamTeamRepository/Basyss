@@ -26,3 +26,6 @@ entre organizaciones.
   los de la persona, de 143 y 1 s a 9 y 0,07 s; el resumen de temporada, de 194 y 1,3 s a 19 y 0,13 s, y los premios
   de la fecha, de 25 y 0,25 s a 20 y 0,09 s. El tope es de 20 consultas por pedido (`test_achievements_queries.py`
   corta el CI) y los tiempos se miden en `.github/workflows/perf-logros.yml` (a mano o con la etiqueta `rendimiento`).
+- El ranking (E13.3) también se calcula al leer: cruza organizaciones y depende de la fecha (los últimos 12 meses
+  corren sin que nadie cargue nada), y es una sola consulta que agrupa las planillas. Tiene su prueba que cuenta
+  consultas.
