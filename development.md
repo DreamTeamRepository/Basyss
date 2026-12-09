@@ -55,6 +55,10 @@ ideal de la fecha): `uv run python -m app.rebuild_standings` los reconstruye des
 (récord personal, primer doble-doble…) no se guardan: se calculan desde las planillas y los premios guardados en cada
 lectura (`backend/app/services/achievements.py`), así que se rehacen solos cuando cambia una planilla.
 
+Los links propios del perfil de carrera (`/j/<nombre-apellido>`) se asignan solos con cada planilla; a quien le falte
+(un menor que cumplió 18, una organización que dejó de ser demo, una base anterior a E13.2) se los asigna
+`uv run python -m app.assign_profile_links` (idempotente; `rebuild_standings` también lo hace).
+
 Para medir las páginas de logros con historia: `uv run python scripts/perf_logros.py --temporadas 4` (desde
 `backend/`; borra y vuelve a crear la demo con cuatro temporadas).
 
