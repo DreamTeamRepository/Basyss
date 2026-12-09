@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import {
@@ -13,6 +14,10 @@ import {
   formatAgeRange,
   formatSeasonPeriod,
 } from "@/lib/competition"
+import {
+  rankingCategoriesQueryOptions,
+  rankingCategoryLabel,
+} from "@/lib/ranking"
 import CategoryDialog from "./CategoryDialog"
 import ConfirmDelete from "./ConfirmDelete"
 import { categoriesKey, seasonsKey } from "./queries"
@@ -90,6 +95,13 @@ export const getCategoryColumns = (
     cell: ({ row }) =>
       formatAgeRange(row.original) ?? <Empty label="Sin límite de edad" />,
   },
+  {
+    id: "ranking",
+    header: "Categoría de ranking",
+    cell: ({ row }) => (
+      <RankingCategoryName id={row.original.ranking_category_id ?? null} />
+    ),
+  },
   ...(canManage
     ? [
         {
@@ -114,3 +126,14 @@ export const getCategoryColumns = (
       ]
     : []),
 ]
+
+/** La categoría de ranking asociada (ADR 0014), del catálogo de la plataforma. */
+function RankingCategoryName({ id }: { id: string | null }) {
+  const { data } = useQuery({
+    ...rankingCategoriesQueryOptions(),
+    enabled: Boolean(id),
+  })
+  if (!id) return <Empty label="Ninguna" />
+  const category = data?.find((c) => c.id === id)
+  return category ? rankingCategoryLabel(category) : null
+}

@@ -1,6 +1,7 @@
 import {
   Building2,
   FilePen,
+  Layers,
   LayoutGrid,
   ListChecks,
   UserRound,
@@ -31,6 +32,11 @@ const platformItems: Item[] = [
   { icon: UserRound, title: "Personas", path: "/plataforma/personas" },
   { icon: FilePen, title: "Correcciones", path: "/plataforma/correcciones" },
   { icon: ListChecks, title: "Planes", path: "/plataforma/planes" },
+  {
+    icon: Layers,
+    title: "Categorías de ranking",
+    path: "/plataforma/categorias-ranking",
+  },
   { icon: Users, title: "Usuarios", path: "/admin" },
 ]
 

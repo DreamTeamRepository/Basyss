@@ -15,7 +15,7 @@ from app.models import (
 )
 from app.services import ranking_categories as service
 
-router = APIRouter(prefix="/ranking-categories", tags=["ranking-categories"])
+router = APIRouter(prefix="/ranking-categories", tags=["ranking"])
 
 
 @router.get("", response_model=RankingCategoriesPublic)

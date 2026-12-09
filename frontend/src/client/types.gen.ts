@@ -6758,48 +6758,48 @@ export type geoReadLocalitiesResponses = {
 
 export type geoReadLocalitiesResponse = geoReadLocalitiesResponses[keyof geoReadLocalitiesResponses];
 
-export type rankingCategoriesReadRankingCategoriesData = {
+export type rankingReadRankingCategoriesData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/api/v1/ranking-categories';
 };
 
-export type rankingCategoriesReadRankingCategoriesResponses = {
+export type rankingReadRankingCategoriesResponses = {
     /**
      * Successful Response
      */
     200: RankingCategoriesPublic;
 };
 
-export type rankingCategoriesReadRankingCategoriesResponse = rankingCategoriesReadRankingCategoriesResponses[keyof rankingCategoriesReadRankingCategoriesResponses];
+export type rankingReadRankingCategoriesResponse = rankingReadRankingCategoriesResponses[keyof rankingReadRankingCategoriesResponses];
 
-export type rankingCategoriesCreateRankingCategoryData = {
+export type rankingCreateRankingCategoryData = {
     body: RankingCategoryCreate;
     path?: never;
     query?: never;
     url: '/api/v1/ranking-categories';
 };
 
-export type rankingCategoriesCreateRankingCategoryErrors = {
+export type rankingCreateRankingCategoryErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type rankingCategoriesCreateRankingCategoryError = rankingCategoriesCreateRankingCategoryErrors[keyof rankingCategoriesCreateRankingCategoryErrors];
+export type rankingCreateRankingCategoryError = rankingCreateRankingCategoryErrors[keyof rankingCreateRankingCategoryErrors];
 
-export type rankingCategoriesCreateRankingCategoryResponses = {
+export type rankingCreateRankingCategoryResponses = {
     /**
      * Successful Response
      */
     200: RankingCategoryPublic;
 };
 
-export type rankingCategoriesCreateRankingCategoryResponse = rankingCategoriesCreateRankingCategoryResponses[keyof rankingCategoriesCreateRankingCategoryResponses];
+export type rankingCreateRankingCategoryResponse = rankingCreateRankingCategoryResponses[keyof rankingCreateRankingCategoryResponses];
 
-export type rankingCategoriesUpdateRankingCategoryData = {
+export type rankingUpdateRankingCategoryData = {
     body: RankingCategoryUpdate;
     path: {
         /**
@@ -6811,23 +6811,23 @@ export type rankingCategoriesUpdateRankingCategoryData = {
     url: '/api/v1/ranking-categories/{ranking_category_id}';
 };
 
-export type rankingCategoriesUpdateRankingCategoryErrors = {
+export type rankingUpdateRankingCategoryErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type rankingCategoriesUpdateRankingCategoryError = rankingCategoriesUpdateRankingCategoryErrors[keyof rankingCategoriesUpdateRankingCategoryErrors];
+export type rankingUpdateRankingCategoryError = rankingUpdateRankingCategoryErrors[keyof rankingUpdateRankingCategoryErrors];
 
-export type rankingCategoriesUpdateRankingCategoryResponses = {
+export type rankingUpdateRankingCategoryResponses = {
     /**
      * Successful Response
      */
     200: RankingCategoryPublic;
 };
 
-export type rankingCategoriesUpdateRankingCategoryResponse = rankingCategoriesUpdateRankingCategoryResponses[keyof rankingCategoriesUpdateRankingCategoryResponses];
+export type rankingUpdateRankingCategoryResponse = rankingUpdateRankingCategoryResponses[keyof rankingUpdateRankingCategoryResponses];
 
 export type usersReadMyOrganizationsData = {
     body?: never;
