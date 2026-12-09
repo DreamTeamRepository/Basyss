@@ -21,3 +21,8 @@ entre organizaciones.
 - Las jugadas de un partido en vivo no rehacen los premios, porque un partido en vivo no cuenta para ellos.
 - Una prueba con Hypothesis compara los premios guardados con los calculados desde cero, y otra cuenta las consultas
   de las páginas de logros: no pueden crecer con la cantidad de torneos.
+- Medido con `backend/scripts/perf_logros.py` (#262) sobre la demo de cuatro temporadas, con una persona que tiene
+  planilla en nueve torneos, en local (p50): los logros del partido pasaron de 145 consultas y 0,9 s a 12 y 0,14 s;
+  los de la persona, de 143 y 1 s a 9 y 0,07 s; el resumen de temporada, de 194 y 1,3 s a 19 y 0,13 s, y los premios
+  de la fecha, de 25 y 0,25 s a 20 y 0,09 s. El tope es de 20 consultas por pedido (`test_achievements_queries.py`
+  corta el CI) y los tiempos se miden en `.github/workflows/perf-logros.yml` (a mano o con la etiqueta `rendimiento`).
