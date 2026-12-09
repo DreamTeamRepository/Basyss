@@ -210,6 +210,10 @@ def read_public_organization(session: SessionDep, org: PublicOrgDep) -> Any:
         name=org.organization.name,
         slug=org.organization.slug,
         is_demo=org.organization.is_demo,
+        city_code=org.organization.city_code,
+        city_name=org.organization.city_name,
+        province_code=org.organization.province_code,
+        province_name=org.organization.province_name,
         tournaments=[
             _tournament(
                 t, seasons[t.season.id].starts_on if t.season.id in seasons else None

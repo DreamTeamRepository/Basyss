@@ -6,6 +6,8 @@ Reglas que sostiene este módulo:
 - El nombre es único dentro de la organización, sin distinguir mayúsculas ni espacios de
   más ("2027" y " 2027 " son la misma temporada).
 - No se borra una temporada ni una categoría que tenga torneos (409).
+- Una categoría se asocia solo a una categoría de ranking de su misma rama; una mixta,
+  a ninguna (ADR 0014, ver `ranking_categories.check_association`).
 """
 
 import uuid
@@ -25,6 +27,7 @@ from app.models import (
     Tournament,
 )
 from app.models.competition import check_ages, check_dates
+from app.services.ranking_categories import check_association
 
 SEASON_NOT_FOUND = "Esa temporada no existe en la organización"
 CATEGORY_NOT_FOUND = "Esa categoría no existe en la organización"
@@ -187,6 +190,7 @@ def create_category(
     _check_name(
         session, Category, organization, data.name, _category_conflict(data.name)
     )
+    check_association(session, data.gender, data.ranking_category_id)
     category = Category.model_validate(
         data, update={"organization_id": organization.id}
     )
@@ -217,6 +221,12 @@ def update_category(
         )
     except ValueError as error:
         raise DomainError(str(error)) from error
+    # Se valida lo que queda: cambiar la rama también puede dejar mal la asociación.
+    check_association(
+        session,
+        changes.get("gender", category.gender),
+        changes.get("ranking_category_id", category.ranking_category_id),
+    )
     category.sqlmodel_update(changes)
     return _save(session, category)
 
