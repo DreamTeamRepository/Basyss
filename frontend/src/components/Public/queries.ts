@@ -33,6 +33,15 @@ export const publicTournamentQueryOptions = (
     retry,
   })
 
+/** El perfil de carrera por el link propio (E13.2). */
+export const publicProfileQueryOptions = (link: string) =>
+  queryOptions({
+    queryKey: ["public", "profiles", link],
+    queryFn: async () =>
+      (await PublicService.readPublicProfile({ path: { link } })).data,
+    retry,
+  })
+
 export const STAT_LABELS: Record<string, string> = {
   points: "Puntos",
   rebounds: "Rebotes",

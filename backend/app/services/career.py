@@ -45,6 +45,7 @@ from app.models.public import (
     PublicProfile,
 )
 from app.services import achievements, people, profile_links, season_summary
+from app.services.teams import team_brands
 
 PROFILE_NOT_FOUND = "Perfil no encontrado"
 
@@ -194,9 +195,12 @@ def public_profile(session: Session, link: str) -> PublicProfile:
     entry = (
         session.get(RosterEntry, latest[-1].line.roster_entry_id) if latest else None
     )
+    team = max(current_rows, key=lambda row: (row[0].games, row[0].updated_at))[4]
     current = ProfileSeason(
         **tournaments[0].model_dump(),
         jersey_number=entry.jersey_number if entry else None,
+        team_short_name=team.short_name,
+        team_brand=team_brands(session, team.organization_id).get(team.id),
         leaders=season_summary.leader_places(session, current_tournament, person.id),
     )
     sides = _sides(session, played)

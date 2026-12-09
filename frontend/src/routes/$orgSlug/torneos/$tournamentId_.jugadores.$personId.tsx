@@ -194,6 +194,16 @@ function PublicPlayerPage() {
           {data.team_name} · {data.games}{" "}
           {data.games === 1 ? "partido" : "partidos"}
         </p>
+        {/* Su perfil de carrera por el link propio (E13.2); un menor no tiene. */}
+        {data.link && (
+          <Link
+            to="/j/$link"
+            params={{ link: data.link }}
+            className="mt-1 inline-block text-sm font-medium text-primary hover:underline"
+          >
+            Ver su carrera →
+          </Link>
+        )}
       </div>
       <section
         aria-label="Estadísticas"

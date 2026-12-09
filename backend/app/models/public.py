@@ -218,6 +218,9 @@ class ProfileSeason(ProfileTournament):
     """La temporada actual: su último torneo, con su lugar entre los líderes."""
 
     jersey_number: int | None = None
+    # El equipo con el que más jugó el torneo: su sigla y su escudo, para la cabecera.
+    team_short_name: str | None = None
+    team_brand: TeamBrand | None = None
     # Sus lugares entre los líderes del torneo, del mejor al peor (vacío si no alcanzó
     # el mínimo de partidos), como en el resumen de temporada.
     leaders: list[SeasonLeaderPlace] = []
