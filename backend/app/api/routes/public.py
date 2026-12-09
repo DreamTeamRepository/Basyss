@@ -61,6 +61,7 @@ from app.models.public import (
     PublicLiveGame,
     PublicOrganization,
     PublicPlayer,
+    PublicProfile,
     PublicRoundAwardPlayer,
     PublicRoundAwards,
     PublicShot,
@@ -75,9 +76,11 @@ from app.models.season_summary import PublicSeasonSummary
 from app.services import (
     achievements,
     box_scores,
+    career,
     live,
     people,
     player_stats,
+    profile_links,
     public_mvp,
     round_awards,
     schedule,
@@ -663,6 +666,7 @@ def read_public_player(
         efficiency_explained=EFFICIENCY_EXPLAINED,
         is_minor=minor,
         game_ids=player_stats.player_game_ids(session, tournament, person_id),
+        link=career.public_link(person),
     )
 
 
@@ -964,6 +968,7 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
 
     return PublicCareer(
         person_id=person.id,
+        link=person.profile_link,
         name=f"{person.first_name} {person.last_name}",
         is_demo=all(org.is_demo for _, _, org, _ in lines),
         games=sum(s.games for s, *_ in lines),
@@ -994,3 +999,32 @@ def read_public_achievements(session: SessionDep, person_id: uuid.UUID) -> Any:
     if not person:
         raise HTTPException(status_code=404, detail="Persona no encontrada")
     return achievements.person_achievements(session, person)
+
+
+# --- Perfil de carrera con link propio (E13.2) ----------------------------------------
+
+profiles_router = APIRouter(prefix="/public/profiles", tags=["public"])
+
+
+@profiles_router.get("/sitemap.xml", response_class=Response)
+def read_public_profiles_sitemap(session: SessionDep) -> Response:
+    """El sitemap de los perfiles de carrera (`/j/<link>`) de la plataforma: mayores con
+    carrera pública, sin los que salen solo de organizaciones de demo."""
+    base = f"{settings.FRONTEND_HOST.rstrip('/')}/j"
+    body = "".join(
+        f"<url><loc>{escape(f'{base}/{link}')}</loc></url>"
+        for link in profile_links.sitemap_links(session)
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    )
+    return Response(content=xml, media_type="application/xml")
+
+
+@profiles_router.get("/{link}", response_model=PublicProfile)
+def read_public_profile(session: SessionDep, link: str) -> Any:
+    """El perfil de carrera por el link propio (E13.2). Con un link viejo (el nombre
+    cambió, la persona se fusionó o dejó de ser solo de demo), el mismo perfil con el
+    link vigente en `link`: la página pasa a ese. 404 si no existe o es de un menor."""
+    return career.public_profile(session, link)

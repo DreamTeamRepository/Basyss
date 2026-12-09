@@ -87,9 +87,7 @@ def counted_organizations(
     return found
 
 
-def demo_only(
-    session: Session, organizations: Collection[Organization]
-) -> bool | None:
+def demo_only(session: Session, organizations: Collection[Organization]) -> bool | None:
     """Si la carrera de la persona sale solo de organizaciones de demo; None si ninguna
     cuenta para su carrera (todavía no tiene perfil)."""
     shown = achievements.career_organizations(session, organizations)
@@ -200,9 +198,7 @@ def refresh_tournament(session: Session, tournament_id: uuid.UUID) -> None:
     refresh_people(session, pending)
 
 
-def rename(
-    session: Session, person: Person, old_first: str, old_last: str
-) -> None:
+def rename(session: Session, person: Person, old_first: str, old_last: str) -> None:
     """Después de cambiar el nombre o el apellido: si tenía link, pasa al del nombre
     nuevo (el viejo redirige). Sin commit."""
     if not person.profile_link:
@@ -237,6 +233,25 @@ def resolve(session: Session, link: str) -> Person | None:
     return session.get(Person, redirect.person_id) if redirect else None
 
 
+def sitemap_links(session: Session) -> list[str]:
+    """Los links propios que se indexan: de mayores con carrera pública y que no sale
+    solo de organizaciones de demo (la demo no se indexa), en orden alfabético."""
+    organizations = counted_organizations(session)
+    links = []
+    for person in session.exec(
+        select(Person).where(col(Person.profile_link).is_not(None))
+    ).all():
+        if (
+            people.is_minor(person)
+            or not person.profile_link
+            or person.id not in organizations
+        ):
+            continue
+        if demo_only(session, organizations[person.id]) is False:
+            links.append(person.profile_link)
+    return sorted(links)
+
+
 def assign_all(session: Session) -> int:
     """Asigna o pone al día los links de todas las personas que les corresponde, en el
     orden en que se crearon. Idempotente. Devuelve cuántas tienen link."""
@@ -244,5 +259,7 @@ def assign_all(session: Session) -> int:
     refresh_people(session, list(organizations))
     session.commit()
     return len(
-        session.exec(select(Person.id).where(col(Person.profile_link).is_not(None))).all()
+        session.exec(
+            select(Person.id).where(col(Person.profile_link).is_not(None))
+        ).all()
     )

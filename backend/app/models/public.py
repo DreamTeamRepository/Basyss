@@ -12,7 +12,8 @@ from sqlmodel import SQLModel
 
 from app.domain.game_status import GameStatus
 from app.domain.results import Outcome
-from app.models.achievements import AchievementLine
+from app.models.achievements import AchievementLine, PublicAchievement
+from app.models.season_summary import SeasonLeaderPlace, SeasonTotals
 from app.models.teams import TeamBrand
 from app.models.tournaments import SponsorPublic
 
@@ -142,6 +143,8 @@ class PublicPlayer(SQLModel):
     # Los partidos terminados en los que tiene planilla, del primero al último: de ahí
     # sale la placa de su línea (E11.6).
     game_ids: list[uuid.UUID]
+    # Su link propio (E13.2), para "Ver su carrera"; null si es menor o no tiene.
+    link: str | None = None
 
 
 class PublicLineup(SQLModel):
@@ -184,6 +187,8 @@ class PublicCareer(SQLModel):
     mezcla organizaciones de demo con reales (E11.1, `app/domain/demo.py`)."""
 
     person_id: uuid.UUID
+    # Su link propio (E13.2), si ya lo tiene.
+    link: str | None = None
     # Si sale de organizaciones de demo (la persona no jugó en ninguna real).
     is_demo: bool = False
     name: str
@@ -192,6 +197,73 @@ class PublicCareer(SQLModel):
     rebounds: int
     assists: int
     tournaments: list[CareerTournament]
+
+
+# --- Perfil de carrera con link propio (E13.2) --------------------------------------
+
+
+class ProfileTournament(SQLModel):
+    """Un torneo de la carrera, con sus números (sumando sus inscripciones)."""
+
+    organization_slug: str
+    organization_name: str
+    tournament_id: uuid.UUID
+    tournament_name: str
+    season_name: str
+    team_name: str
+    totals: SeasonTotals
+
+
+class ProfileSeason(ProfileTournament):
+    """La temporada actual: su último torneo, con su lugar entre los líderes."""
+
+    jersey_number: int | None = None
+    # Sus lugares entre los líderes del torneo, del mejor al peor (vacío si no alcanzó
+    # el mínimo de partidos), como en el resumen de temporada.
+    leaders: list[SeasonLeaderPlace] = []
+
+
+class ProfileGame(SQLModel):
+    """Un partido que cuenta, para el partido a partido."""
+
+    game_id: uuid.UUID
+    played_at: datetime | None
+    organization_slug: str
+    tournament_id: uuid.UUID
+    tournament_name: str
+    round_name: str
+    team_name: str
+    opponent_name: str | None
+    team_score: int | None
+    opponent_score: int | None
+    line: AchievementLine
+
+
+class PublicProfile(SQLModel):
+    """El perfil de carrera de una persona mayor por su link propio (E13.2): su carrera
+    en todas las organizaciones que cuentan (las mismas que sus logros), su temporada
+    actual, sus logros y el partido a partido.
+
+    Si se pidió con un link viejo, `link` es el vigente: la página pasa a ese."""
+
+    link: str
+    person_id: uuid.UUID
+    first_name: str
+    last_name: str
+    name: str
+    # Si sale de organizaciones de demo (la persona no jugó en ninguna real).
+    is_demo: bool = False
+    # Si alguien ya la reclamó (por invitación).
+    claimed: bool = False
+    organizations: int
+    totals: SeasonTotals
+    current: ProfileSeason
+    # Del más nuevo al más viejo.
+    achievements: list[PublicAchievement]
+    # Del más viejo al más nuevo.
+    games: list[ProfileGame]
+    # Del más nuevo al más viejo.
+    tournaments: list[ProfileTournament]
 
 
 # --- Premios de la fecha (E12.3) -------------------------------------------------------

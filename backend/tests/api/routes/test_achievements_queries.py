@@ -150,7 +150,10 @@ class Historia:
         tournament, game, roster = self.played[-1]
         person = roster[game["home"]["registration_id"]][0]["person_id"]
         org = f"{API}/public/orgs/{self.liga.organization.slug}"
+        # El perfil por link propio (E13.2): el link sale de su carrera.
+        link = self.client.get(f"{API}/public/people/{person}/career").json()["link"]
         return {
+            "perfil": f"{API}/public/profiles/{link}",
             "partido": f"{org}/tournaments/{tournament}/games/{game['id']}/achievements",
             "persona": f"{API}/public/people/{person}/achievements",
             "resumen": f"{org}/tournaments/{tournament}/players/{person}/season-summary",
@@ -158,7 +161,8 @@ class Historia:
 
     def queries(self) -> dict[str, int]:
         counts = {}
-        for name, url in self.urls().items():
+        urls = self.urls()
+        for name, url in urls.items():
             with counting() as statements:
                 r = self.client.get(url)
             assert r.status_code == 200, r.text
