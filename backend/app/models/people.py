@@ -73,6 +73,11 @@ class Person(SQLModel, table=True):
     created_by_organization_id: uuid.UUID | None = Field(
         default=None, foreign_key="organization.id", ondelete="SET NULL"
     )
+    # El link propio del perfil de carrera (E13.2, `/j/<link>`): nace con el primer
+    # partido que cuenta siendo mayor (`app/services/profile_links.py`).
+    profile_link: str | None = Field(
+        default=None, max_length=100, unique=True, index=True
+    )
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
@@ -127,6 +132,20 @@ class PersonMerge(SQLModel, table=True):
     )
     merged_at: datetime = Field(default_factory=get_datetime_utc)
     source_snapshot: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+
+
+class ProfileLinkRedirect(SQLModel, table=True):
+    """Un link propio viejo (E13.2): el de antes de una corrección del nombre, el de la
+    demo o el de una persona fusionada. Redirige al link vigente de la persona y nunca
+    se reasigna a otra."""
+
+    __tablename__ = "profile_link_redirect"
+
+    link: str = Field(primary_key=True, max_length=100)
+    person_id: uuid.UUID = Field(
+        foreign_key="person.id", nullable=False, ondelete="CASCADE", index=True
+    )
+    created_at: datetime = Field(default_factory=get_datetime_utc)
 
 
 class IdentityCorrection(SQLModel, table=True):

@@ -145,6 +145,7 @@ from app.models.people import (
     PersonMergeCreate,
     PersonPublic,
     PersonRole,
+    ProfileLinkRedirect,
 )
 from app.models.player_stats import (
     LeaderPublic,
@@ -338,6 +339,7 @@ __all__ = [
     "PersonMergeCreate",
     "PersonPublic",
     "PersonRole",
+    "ProfileLinkRedirect",
     "RESERVED_SLUGS",
     "Feature",
     "Invitation",

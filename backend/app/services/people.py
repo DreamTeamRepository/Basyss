@@ -325,12 +325,20 @@ def _apply_identity(session: Session, person: Person, changes: dict[str, Any]) -
             raise ConflictError(
                 "Ya hay otra persona con ese documento: si son la misma, pedí una fusión"
             )
+    old_name = (person.first_name, person.last_name)
     for key, value in changes.items():
         if key in ("first_name", "last_name"):
             value = value.strip()
         setattr(person, key, value)
     person.updated_at = get_datetime_utc()
     session.add(person)
+    if (person.first_name, person.last_name) != old_name:
+        # El link propio pasa al del nombre nuevo y el viejo redirige (E13.2). Adentro:
+        # `profile_links` usa este módulo.
+        from app.services import profile_links
+
+        session.flush()
+        profile_links.rename(session, person, *old_name)
 
 
 def _ensure_not_refereeing(
@@ -712,7 +720,11 @@ def merge_people(
         vote.person_id = target.id
         session.add(vote)
 
+    # El link propio de la de origen (y sus links viejos) redirigen a la de destino.
+    from app.services import profile_links
+
     snapshot = source.model_dump(mode="json", warnings=False)
+    profile_links.merge(session, source, target)
     user_id = source.user_id
     target.photo_key = target.photo_key or source.photo_key
 
@@ -737,6 +749,8 @@ def merge_people(
         session.flush()
         for tournament_id in touched:
             projections.refresh_tournament(session, tournament_id)
+    session.flush()
+    profile_links.refresh_people(session, [target.id])
     session.commit()
     session.refresh(target)
     return target

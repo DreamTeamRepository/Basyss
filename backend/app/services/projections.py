@@ -17,6 +17,9 @@ que cambia algo de un partido del torneo. Se llama desde:
 - la fusión de dos personas de la misma organización (`people.merge_people`), que borra
   la persona en la organización de origen.
 
+Al final asigna el link propio (E13.2, `profile_links.refresh_tournament`) a quienes
+tienen su primer partido que cuenta en el torneo siendo mayores.
+
 `rebuild_all` las reconstruye para todos los torneos (`python -m app.rebuild_standings`).
 """
 
@@ -25,7 +28,7 @@ import uuid
 from sqlmodel import Session, col, select
 
 from app.models import Game, GameStatus, Group, GroupFormat, Stage, Tournament
-from app.services import player_stats, round_awards, standings
+from app.services import player_stats, profile_links, round_awards, standings
 
 COUNTED = (GameStatus.FINAL, GameStatus.CLOSED)
 
@@ -45,6 +48,7 @@ def refresh_tournament(session: Session, tournament_id: uuid.UUID) -> None:
         standings.refresh_group(session, group_id)
     player_stats.refresh_tournament(session, tournament_id)
     round_awards.refresh_tournament(session, tournament_id)
+    profile_links.refresh_tournament(session, tournament_id)
 
 
 def refresh_game(session: Session, game: Game) -> None:
@@ -58,9 +62,11 @@ def counts(game: Game) -> bool:
 
 
 def rebuild_all(session: Session) -> int:
-    """Reconstruye las proyecciones de todos los torneos. Devuelve cuántos."""
+    """Reconstruye las proyecciones de todos los torneos y asigna los links propios que
+    falten (o cambien). Devuelve cuántos torneos."""
     ids = session.exec(select(Tournament.id)).all()
     for tournament_id in ids:
         refresh_tournament(session, tournament_id)
+    profile_links.assign_all(session)
     session.commit()
     return len(ids)
