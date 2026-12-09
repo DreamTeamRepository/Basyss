@@ -20,4 +20,5 @@ partido puede subir de nivel (por ejemplo, de solo resultado a planilla posterio
 
 - **Solo totales por jugador**: es más simple de cargar, pero no da minutos, +/- ni quintetos, y no permite corregir
   una jugada puntual.
-- **Calcular en cada consulta**: no escala con el público mirando en vivo.
+- **Calcular en cada consulta**: no escala con el público mirando en vivo. Los logros personales sí se calculan al
+  leer, sobre los premios guardados (ADR 0013).

@@ -3,8 +3,9 @@
 Reglas que sostiene este módulo (la suma está en `app/domain/box_score.aggregate`):
 - Cuentan las planillas de los partidos finalizados o cerrados del torneo.
 - `PlayerTournamentStats` se reescribe entera para el torneo en la misma transacción que
-  cada planilla o cambio de estado (`refresh_tournament`, sin commit). `rebuild_all` la
-  reconstruye desde cero para todos los torneos.
+  cada planilla o cambio de estado (`refresh_tournament`, sin commit, desde
+  `projections.refresh_tournament`). `rebuild_all` la reconstruye desde cero para todos
+  los torneos.
 - Por partido, la planilla misma (`box_score_line`). Por equipo y por organización, se
   suman al leer desde la proyección del jugador.
 """
@@ -41,6 +42,7 @@ from app.models import (
     StatLeadersPublic,
     StatTotals,
     Team,
+    TeamBrand,
     TeamStatsPublic,
     Tournament,
     TournamentLeadersPublic,
@@ -211,10 +213,15 @@ def read_tournament_stats(
 
 
 def read_leaders(
-    session: Session, tournament: Tournament, limit: int | None = 5
+    session: Session,
+    tournament: Tournament,
+    limit: int | None = 5,
+    *,
+    brands: bool = True,
 ) -> TournamentLeadersPublic:
     """Los líderes del torneo en cada estadística (E6.5), desde la proyección. Con
-    `limit=None`, el ranking entero (para el lugar de cada uno en su resumen, E12.7)."""
+    `limit=None`, el ranking entero (para el lugar de cada uno en su resumen, E12.7);
+    con `brands=False`, sin la sigla ni la marca de los equipos (dos consultas menos)."""
     data = read_tournament_stats(session, tournament)
     team_games = {t.registration_id: t.games for t in data.teams}
     candidates = [
@@ -229,15 +236,17 @@ def read_leaders(
     ]
     percent = effective_ruleset(tournament.ruleset).leaders_min_games_percent
     # La sigla y la marca de cada equipo inscripto, para la placa de líderes (E11.8).
-    brands = team_brands(session, tournament.organization_id)
-    sides = {
-        registration_id: (short_name, brands.get(team_id))
-        for registration_id, team_id, short_name in session.exec(
-            select(Registration.id, Registration.team_id, Team.short_name)
-            .join(Team, col(Team.id) == col(Registration.team_id))
-            .where(Registration.tournament_id == tournament.id)
-        ).all()
-    }
+    sides: dict[uuid.UUID, tuple[str | None, TeamBrand | None]] = {}
+    if brands:
+        by_team = team_brands(session, tournament.organization_id)
+        sides = {
+            registration_id: (short_name, by_team.get(team_id))
+            for registration_id, team_id, short_name in session.exec(
+                select(Registration.id, Registration.team_id, Team.short_name)
+                .join(Team, col(Team.id) == col(Registration.team_id))
+                .where(Registration.tournament_id == tournament.id)
+            ).all()
+        }
     stats = []
     for stat in LEADER_STATS:
         ranking = []

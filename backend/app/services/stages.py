@@ -268,6 +268,16 @@ def _resolve_positions(
     return resolved
 
 
+def _refresh(session: Session, tournament_id: uuid.UUID) -> None:
+    """Rehace las proyecciones del torneo (`projections`): una fase o un cuadro de más
+    o de menos cambia si terminó el torneo, y el orden, el de las fechas con premios.
+    Los cupos no: solo se tocan sin fixture, y un cuadro sin fechas no tiene premios."""
+    # Adentro: `projections` lee el formato del torneo de este módulo.
+    from app.services import projections
+
+    projections.refresh_tournament(session, tournament_id)
+
+
 def list_stages(
     session: Session, organization: Organization, tournament_id: uuid.UUID
 ) -> list[StagePublic]:
@@ -333,6 +343,7 @@ def create_stage(
     ).one()
     stage = Stage(tournament_id=tournament.id, name=name, order=(last or 0) + 1)
     session.add(stage)
+    _refresh(session, tournament.id)
     session.commit()
     session.refresh(stage)
     return stage
@@ -387,6 +398,7 @@ def reorder_stages(
     for stage in fmt.stages:
         stage.order = order[stage.id]
         session.add(stage)
+    _refresh(session, tournament.id)
     session.commit()
     return load_format(session, tournament).stages_public()
 
@@ -425,6 +437,7 @@ def delete_stage(
     for index, other in enumerate((s for s in fmt.stages if s.id != stage.id), start=1):
         other.order = index
         session.add(other)
+    _refresh(session, tournament.id)
     session.commit()
     return stage
 
@@ -509,6 +522,7 @@ def create_group(
     session.flush()
     count = _add_slots(session, organization, group, data.slots) if data.slots else 0
     _check_third_place(group, count)
+    _refresh(session, stage.tournament_id)
     session.commit()
     session.refresh(group)
     return group
@@ -541,6 +555,7 @@ def update_group(
         _check_third_place(group, _slot_count(session, group))
     group.updated_at = get_datetime_utc()
     session.add(group)
+    _refresh(session, stage.tournament_id)
     session.commit()
     session.refresh(group)
     return group
@@ -568,6 +583,7 @@ def delete_group(
     session.delete(group)
     session.flush()
     _renumber_groups(session, group.stage_id)
+    _refresh(session, tournament_id)
     session.commit()
     return group
 
@@ -605,6 +621,7 @@ def reorder_groups(
     for order, group_id in enumerate(group_ids, start=1):
         groups[group_id].order = order
         session.add(groups[group_id])
+    _refresh(session, stage.tournament_id)
     session.commit()
     session.refresh(stage)
     return stage

@@ -50,10 +50,13 @@ las que no existen; `--reset` borra las tres y las vuelve a crear (tarda unos mi
 `FASTAPI_ENV=development` (está en el `.env`) salvo con `--produccion` (ver `deployment.md`). Detalle en
 `backend/app/seed_demo.py`.
 
-Si algo no cierra en una tabla de posiciones o en las estadísticas: `uv run python -m app.rebuild_standings` las
-reconstruye desde cero. Los logros (récord personal, primer doble-doble…) no se guardan: se calculan desde las planillas
-en cada lectura (`backend/app/services/achievements.py`), así que se rehacen solos cuando cambia una planilla o las
-estadísticas reconstruidas.
+Si algo no cierra en una tabla de posiciones, en las estadísticas o en los premios (MVP del partido, MVP y equipo
+ideal de la fecha): `uv run python -m app.rebuild_standings` los reconstruye desde cero (ADR 0013). Los demás logros
+(récord personal, primer doble-doble…) no se guardan: se calculan desde las planillas y los premios guardados en cada
+lectura (`backend/app/services/achievements.py`), así que se rehacen solos cuando cambia una planilla.
+
+Para medir las páginas de logros con historia: `uv run python scripts/perf_logros.py --temporadas 4` (desde
+`backend/`; borra y vuelve a crear la demo con cuatro temporadas).
 
 En Windows:
 - Los scripts `.sh` se corren con Git Bash; en PowerShell, `bash` abre el de WSL.

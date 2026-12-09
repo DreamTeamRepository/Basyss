@@ -2,8 +2,10 @@
 de placas de su página pública.
 
 Reglas que sostiene este módulo (las decisiones están en `app/domain/season_summary.py`):
-- Se calcula **al leer**, como los logros (E12.1): no hay tabla ni nada que reconstruir.
-  Una corrección (o reabrir un partido) se ve en la próxima lectura.
+- Se calcula **al leer**, como los logros (E12.1), sobre las proyecciones guardadas: las
+  estadísticas (`PlayerTournamentStats`) y los premios del torneo (`round_awards`, que
+  dicen si terminó y los lados de cada partido, #262). Una corrección (o reabrir un
+  partido) rehace las proyecciones y se ve en la próxima lectura.
 - Existe solo cuando terminó el torneo entero (cada partido finalizado o cerrado, salvo
   los de una serie ya definida) y para quien jugó en él con planilla. Un menor no tiene
   resumen.
@@ -14,13 +16,13 @@ Reglas que sostiene este módulo (las decisiones están en `app/domain/season_su
   que cuentan para su carrera (`achievements.career_organizations`). Una organización de
   demo compara solo con organizaciones de demo y una real, solo con reales: la demo
   nunca se mezcla con lo real (E11.1).
-- Los logros y premios son los de sus logros (`achievements.people_achievements`) que
+- Los logros y premios son los de sus logros (`achievements.person_history`) que
   pasaron en este torneo.
 """
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import datetime
 
 from sqlmodel import Session, col, func, select
@@ -37,6 +39,7 @@ from app.domain.season_summary import (
 )
 from app.models import (
     AchievementLine,
+    AwardGame,
     BoxScoreLine,
     Category,
     DetailLevel,
@@ -69,7 +72,6 @@ from app.services import (
     people,
     player_stats,
     round_awards,
-    schedule,
     sponsors,
 )
 from app.services.teams import team_brands
@@ -129,12 +131,13 @@ def _totals(rows: Iterable[PlayerTournamentStats]) -> SeasonTotals:
 
 def _person_stats(
     session: Session, person_id: uuid.UUID
-) -> list[tuple[PlayerTournamentStats, Tournament, Organization]]:
-    """Los números de la persona en cada torneo (de organizaciones activas)."""
+) -> list[tuple[PlayerTournamentStats, Tournament, Organization, Season]]:
+    """Los números de la persona en cada torneo (de organizaciones activas), con la
+    temporada de cada torneo (así no se pide aparte, #262)."""
     return [
-        (stats, tournament, organization)
-        for stats, tournament, organization in session.exec(
-            select(PlayerTournamentStats, Tournament, Organization)
+        (stats, tournament, organization, season)
+        for stats, tournament, organization, season in session.exec(
+            select(PlayerTournamentStats, Tournament, Organization, Season)
             .join(
                 OrgPerson, col(OrgPerson.id) == col(PlayerTournamentStats.org_person_id)
             )
@@ -143,6 +146,7 @@ def _person_stats(
                 col(Tournament.id) == col(PlayerTournamentStats.tournament_id),
             )
             .join(Organization, col(Organization.id) == col(Tournament.organization_id))
+            .join(Season, col(Season.id) == col(Tournament.season_id))
             .where(OrgPerson.person_id == person_id, col(Organization.is_active))
         ).all()
         if stats.games > 0
@@ -183,7 +187,7 @@ def _previous(
     organization: Organization,
     tournament: Tournament,
     person_id: uuid.UUID,
-    rows: list[tuple[PlayerTournamentStats, Tournament, Organization]],
+    rows: list[tuple[PlayerTournamentStats, Tournament, Organization, Season]],
 ) -> SeasonPrevious | None:
     # La demo compara con la demo y lo real con lo real; después, la regla de la carrera.
     same = [row for row in rows if row[2].is_demo == organization.is_demo]
@@ -203,12 +207,11 @@ def _previous(
     if previous_id is None:
         return None
     chosen = [row for row in others if row[1].id == previous_id]
-    _, previous, previous_org = chosen[0]
-    season = session.get(Season, previous.season_id)
+    _, previous, previous_org, season = chosen[0]
     return SeasonPrevious(
         tournament_id=previous.id,
         tournament_name=previous.name,
-        season_name=season.name if season else "",
+        season_name=season.name,
         organization_slug=previous_org.slug,
         organization_name=previous_org.name,
         totals=_totals(stats for stats, *_ in chosen),
@@ -218,7 +221,7 @@ def _previous(
 def _leader_places(
     session: Session, tournament: Tournament, person_id: uuid.UUID
 ) -> list[SeasonLeaderPlace]:
-    ranking = player_stats.read_leaders(session, tournament, limit=None)
+    ranking = player_stats.read_leaders(session, tournament, limit=None, brands=False)
     places = []
     for stat in ranking.stats:
         mine = [leader for leader in stat.leaders if leader.person_id == person_id]
@@ -243,63 +246,45 @@ def _leader_places(
 
 def _best_game(
     session: Session,
-    organization: Organization,
     tournament: Tournament,
-    person_id: uuid.UUID,
+    played: list[achievements.PlayedGame],
+    teams: Mapping[uuid.UUID, Team],
 ) -> SeasonBestGame | None:
-    rows = session.exec(
-        select(BoxScoreLine, Game)
-        .join(Game, col(Game.id) == col(BoxScoreLine.game_id))
-        .join(Group, col(Group.id) == col(Game.group_id))
-        .join(Stage, col(Stage.id) == col(Group.stage_id))
-        .join(RosterEntry, col(RosterEntry.id) == col(BoxScoreLine.roster_entry_id))
-        .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
-        .where(
-            Stage.tournament_id == tournament.id,
-            OrgPerson.person_id == person_id,
-            col(Game.status).in_(COUNTED_STATUS),
-            col(Game.detail_level).in_(DETAILED),
-        )
-    ).all()
+    """El mejor partido de la persona en el torneo. `played`: sus partidos que cuentan
+    (de `achievements.person_history`); `teams`: el equipo de cada inscripción."""
+    mine = {p.game.id: p for p in played if p.tournament.id == tournament.id}
     lines = {
-        game.id: (line, StatLine(**{name: getattr(line, name) for name in COUNTED}))
-        for line, game in rows
+        game_id: StatLine(**{name: getattr(p.line, name) for name in COUNTED})
+        for game_id, p in mine.items()
     }
     best = best_game(
         SummaryGame(
-            game=game.id,
-            played_at=game.scheduled_at or game.created_at,
-            line=lines[game.id][1],
+            game=game_id,
+            played_at=p.game.scheduled_at or p.game.created_at,
+            line=lines[game_id],
         )
-        for _, game in rows
+        for game_id, p in mine.items()
     )
     if best is None or not isinstance(best.game, uuid.UUID):
         return None
-    line, stat_line = lines[best.game]
-    [public] = [
-        g
-        for g in schedule.tournament_games(session, organization, tournament.id)
-        if g.id == best.game
-    ]
-    home = public.home.registration_id == line.registration_id
-    rival = public.away if home else public.home
-    short_names = dict(
-        session.exec(
-            select(Registration.id, Team.short_name)
-            .join(Team, col(Team.id) == col(Registration.team_id))
-            .where(Registration.tournament_id == tournament.id)
-        ).all()
-    )
+    chosen, stat_line = mine[best.game], lines[best.game]
+    line, game, round_name = chosen.line, chosen.game, chosen.round_name
+    # Los lados del partido como los muestra el fixture, de los premios guardados (#262).
+    sides = session.get(AwardGame, best.game)
+    if sides is None:
+        return None
+    home = sides.home_registration_id == line.registration_id
+    rival_id = sides.away_registration_id if home else sides.home_registration_id
+    rival_label = sides.away_label if home else sides.home_label
+    rival = teams.get(rival_id) if rival_id else None
     return SeasonBestGame(
-        game_id=public.id,
-        played_at=public.scheduled_at,
-        round_name=public.round_name,
-        opponent_name=rival.label,
-        opponent_short_name=short_names.get(rival.registration_id)
-        if rival.registration_id
-        else None,
-        team_score=public.home_score if home else public.away_score,
-        opponent_score=public.away_score if home else public.home_score,
+        game_id=game.id,
+        played_at=game.scheduled_at,
+        round_name=round_name,
+        opponent_name=rival.name if rival else rival_label,
+        opponent_short_name=rival.short_name if rival else None,
+        team_score=game.home_score if home else game.away_score,
+        opponent_score=game.away_score if home else game.home_score,
         line=AchievementLine(
             **{
                 stat: stat_value(stat_line, stat)
@@ -345,28 +330,28 @@ def season_summary(
     mine = [row for row in rows if row[1].id == tournament.id]
     if not mine:
         return None
-    awards = round_awards.tournament_awards(session, tournament)
-    if not awards.finished:
+    if not round_awards.is_finished(session, tournament.id):
         return None
-    best = _best_game(session, organization, tournament, person_id)
+    # Los equipos de la organización (y su marca) en una consulta, y el de cada
+    # inscripción del torneo en otra.
+    brands = team_brands(session, organization.id)
+    teams = dict(
+        session.exec(
+            select(Registration.id, Team)
+            .join(Team, col(Team.id) == col(Registration.team_id))
+            .where(Registration.tournament_id == tournament.id)
+        ).all()
+    )
+    found_all, played = achievements.person_history(session, person)
+    best = _best_game(session, tournament, played, teams)
     if best is None:
         return None
     # El equipo con el que más jugó (si pasó de uno a otro en el torneo).
     main = max((stats for stats, *_ in mine), key=lambda s: (s.games, s.updated_at))
-    team = session.exec(
-        select(Team)
-        .join(Registration, col(Registration.team_id) == col(Team.id))
-        .where(Registration.id == main.registration_id)
-    ).one()
-    season = session.get(Season, tournament.season_id)
+    team = teams[main.registration_id]
+    season = mine[0][3]
     category = session.get(Category, tournament.category_id)
-    found = [
-        a
-        for a in achievements.people_achievements(session, [person_id]).get(
-            person_id, []
-        )
-        if a.tournament_id == tournament.id
-    ]
+    found = [a for a in found_all if a.tournament_id == tournament.id]
     counts: dict[str, int] = defaultdict(int)
     for a in found:
         if a.kind in AWARD_KINDS:
@@ -378,12 +363,12 @@ def season_summary(
         organization_name=organization.name,
         tournament_id=tournament.id,
         tournament_name=tournament.name,
-        season_name=season.name if season else "",
+        season_name=season.name,
         category_name=category.name if category else "",
         registration_id=main.registration_id,
         team_name=team.name,
         team_short_name=team.short_name,
-        team_brand=team_brands(session, organization.id).get(team.id),
+        team_brand=brands.get(team.id),
         sponsor=sponsors.public_sponsor(plan, tournament, storage),
         totals=_totals(stats for stats, *_ in mine),
         leaders=_leader_places(session, tournament, person_id),

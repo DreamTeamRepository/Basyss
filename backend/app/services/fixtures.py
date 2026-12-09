@@ -34,6 +34,7 @@ from app.models import (
     OrgPerson,
     Round,
     RoundPublic,
+    Stage,
 )
 
 TO_BE_DEFINED = "A definir"
@@ -247,4 +248,16 @@ def delete_fixture(session: Session, group: Group) -> None:
     # Las rondas se llevan en cascada (en la base) sus cruces y partidos.
     for round_ in session.exec(select(Round).where(Round.group_id == group.id)).all():
         session.delete(round_)
+    refresh_projections(session, group)
     session.commit()
+
+
+def refresh_projections(session: Session, group: Group) -> None:
+    """Rehace las proyecciones del torneo del cuadro (`projections`), sin commit: un
+    fixture nuevo o borrado cambia si terminó el torneo."""
+    # Adentro: `projections` arma el fixture con este módulo.
+    from app.services import projections
+
+    stage = session.get(Stage, group.stage_id)
+    assert stage  # Clave obligatoria.
+    projections.refresh_tournament(session, stage.tournament_id)

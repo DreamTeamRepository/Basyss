@@ -2,10 +2,12 @@
 
 Reglas que sostiene este módulo (el cálculo está en `app/domain/standings.py`):
 - La tabla guardada (`StandingRow`) se reescribe entera, en la misma transacción, cada
-  vez que cambia algo que la afecta: un resultado o un estado. `refresh_group` no hace
+  vez que cambia algo que la afecta: un resultado o un estado (con las demás
+  proyecciones del torneo, `projections.refresh_tournament`). `refresh_group` no hace
   commit.
-- `rebuild_all` la reconstruye desde cero para todos los cuadros (comando
-  `python -m app.rebuild_standings`); da lo mismo que la guardada.
+- `rebuild_all` la reconstruye desde cero para todos los cuadros; el comando
+  `python -m app.rebuild_standings` rehace todas las proyecciones
+  (`projections.rebuild_all`). Da lo mismo que la guardada.
 - Solo los cuadros todos contra todos tienen tabla (409 en la API para los demás).
 """
 

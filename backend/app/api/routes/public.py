@@ -40,6 +40,7 @@ from app.models import (
     PublicMvpVoteCreate,
     Registration,
     RosterEntry,
+    Round,
     Season,
     Stage,
     StandingsPublic,
@@ -448,22 +449,58 @@ def read_public_round_awards(
     tournament = tournaments_service.get_tournament(
         session, org.organization, tournament_id
     )
-    awards = round_awards.tournament_awards(session, tournament)
+    # Los premios guardados (#262): sin guardar todavía, no hay premios.
+    awards = round_awards.stored_awards(session, tournament.id)
+    if awards is None or not awards.rounds:
+        return PublicTournamentRoundAwards(tournament_id=tournament.id, rounds=[])
     teams = _registration_teams(session, org.organization, tournament.id)
-    closest = [r.closest_game for r in awards.rounds if r.closest_game]
-    schedule.annotate(session, org.organization, closest)
+    team_names = dict(
+        session.exec(
+            select(Registration.id, Team.name)
+            .join(Team, col(Team.id) == col(Registration.team_id))
+            .where(Registration.tournament_id == tournament.id)
+        ).all()
+    )
+    where = {
+        round_id: (round_name, group, stage_name)
+        for round_id, round_name, group, stage_name in session.exec(
+            select(Round.id, Round.name, Group, Stage.name)
+            .join(Group, col(Group.id) == col(Round.group_id))
+            .join(Stage, col(Stage.id) == col(Group.stage_id))
+            .where(col(Round.id).in_([r.round_id for r in awards.rounds]))
+        ).all()
+    }
+    persons = dict(
+        session.exec(
+            select(OrgPerson.id, Person)
+            .join(Person, col(Person.id) == col(OrgPerson.person_id))
+            .where(
+                col(OrgPerson.id).in_(
+                    {a.org_person_id for r in awards.rounds for a in r.ideal_team}
+                )
+            )
+        ).all()
+    )
+    closest = round_awards.games_public(
+        session,
+        tournament,
+        awards,
+        {r.closest_game_id for r in awards.rounds if r.closest_game_id},
+        team_names,
+    )
+    schedule.annotate(session, org.organization, list(closest.values()))
 
     def player(position: int, award: round_awards.AwardLine) -> PublicRoundAwardPlayer:
-        minor = people.is_minor(award.person)
-        team = awards.format.teams.get(award.registration_id)
+        person = persons[award.org_person_id]
+        minor = people.is_minor(person)
         side = teams.get(award.registration_id)
         return PublicRoundAwardPlayer(
             position=position,
-            person_id=award.person.id,
-            name=_public_name(award.person.first_name, award.person.last_name, minor),
+            person_id=person.id,
+            name=_public_name(person.first_name, person.last_name, minor),
             is_minor=minor,
             registration_id=award.registration_id,
-            team_name=team.name if team else "",
+            team_name=team_names.get(award.registration_id, ""),
             team_short_name=side.short_name if side else None,
             team_brand=side.brand if side else None,
             game_id=award.game_id,
@@ -477,18 +514,20 @@ def read_public_round_awards(
 
     rounds = []
     for r in awards.rounds:
+        round_name, group, stage_name = where[r.round_id]
         ideal = [player(n, a) for n, a in enumerate(r.ideal_team, start=1)]
+        game = closest.get(r.closest_game_id) if r.closest_game_id else None
         rounds.append(
             PublicRoundAwards(
                 round_id=r.round_id,
-                round_name=r.round_name,
-                group_id=r.group.id,
-                group_name=r.group.name,
-                stage_name=r.stage_name,
-                group_format=r.group.format,
+                round_name=round_name,
+                group_id=group.id,
+                group_name=group.name,
+                stage_name=stage_name,
+                group_format=group.format,
                 mvp=ideal[0],
                 ideal_team=ideal,
-                closest_game=_game(r.closest_game, teams) if r.closest_game else None,
+                closest_game=_game(game, teams) if game else None,
             )
         )
     return PublicTournamentRoundAwards(tournament_id=tournament.id, rounds=rounds)

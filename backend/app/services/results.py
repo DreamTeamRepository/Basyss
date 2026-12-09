@@ -25,7 +25,7 @@ from app.models import (
     User,
     get_datetime_utc,
 )
-from app.services import standings
+from app.services import projections
 from app.services.game_status import record_correction
 
 
@@ -83,7 +83,7 @@ def save_result(
     game.updated_at = get_datetime_utc()
     session.add(game)
     session.flush()
-    standings.refresh_group(session, game.group_id)
+    projections.refresh_game(session, game)
     session.commit()
     session.refresh(game)
     return game

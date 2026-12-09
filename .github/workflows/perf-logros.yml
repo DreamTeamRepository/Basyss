@@ -1,0 +1,66 @@
+name: Rendimiento de los logros
+
+# Mide las páginas de logros, el resumen de temporada y los premios de la fecha con la
+# demo de cuatro temporadas (#262, `backend/scripts/perf_logros.py`). No corta nada: el
+# tope de consultas lo cuida `test_achievements_queries.py` en Test Backend. Corre a mano
+# o en un PR con la etiqueta `rendimiento`.
+on:
+  workflow_dispatch:
+    inputs:
+      temporadas:
+        description: Temporadas de la demo
+        default: "4"
+      repeticiones:
+        description: Pedidos por página
+        default: "20"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+permissions:
+  contents: read
+
+jobs:
+  perf-logros:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'rendimiento')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "latest-known"
+      - run: docker compose down -v --remove-orphans
+      - run: docker compose up -d --wait db mailpit
+      - name: Migrate DB
+        run: uv run bash scripts/prestart.sh
+        working-directory: backend
+      - name: Medir
+        run: >-
+          uv run python scripts/perf_logros.py
+          --temporadas "${TEMPORADAS}" --repeticiones "${REPETICIONES}"
+          --salida perf-logros.md --json perf-logros.json
+        working-directory: backend
+        env:
+          # Como en los tests: la app no pide el frontend construido.
+          FASTAPI_ENV: development
+          TEMPORADAS: ${{ inputs.temporadas || '4' }}
+          REPETICIONES: ${{ inputs.repeticiones || '20' }}
+      - run: docker compose down -v --remove-orphans
+        if: always()
+      - name: Guardar la medición
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: perf-logros
+          path: |
+            backend/perf-logros.md
+            backend/perf-logros.json
+          if-no-files-found: ignore

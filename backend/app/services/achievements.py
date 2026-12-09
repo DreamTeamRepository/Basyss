@@ -1,9 +1,10 @@
 """Logros de las personas (E12.1), para las páginas públicas.
 
 Reglas que sostiene este módulo (la detección está en `app/domain/achievements.py`):
-- Se calculan **al leer**, desde las planillas: no hay tabla ni nada que reconstruir, y
-  una corrección de la planilla (o un cambio de plan, de organización de demo, de fecha
-  del partido) se ve en la próxima lectura.
+- Se calculan **al leer**, desde las planillas y los premios guardados de cada torneo
+  (ADR 0013): no hay tabla de logros, y una corrección de la planilla (que rehace los
+  premios en la misma transacción) o un cambio de plan, de organización de demo o de
+  fecha del partido se ve en la próxima lectura.
 - Cuentan los partidos finalizados o cerrados con planilla posterior o jugada a jugada,
   de las organizaciones que cuentan para la carrera de la persona
   (`career_organizations`): activas, sin mezclar demo con reales y que publican páginas
@@ -14,9 +15,10 @@ Reglas que sostiene este módulo (la detección está en `app/domain/achievement
 - Para sumar una fuente de logros que no sale de la línea de la persona sola (MVP del
   partido, de la fecha, equipo ideal, MVP del público), se suma en `_detect`.
 - Premios (E12.3): el MVP del partido, el MVP de la fecha y el equipo ideal de la fecha
-  salen de `app/services/round_awards.py`, calculados en el torneo de cada partido con
-  todos sus jugadores. El de la fecha va en el partido donde la persona hizo su mejor
-  línea de esa fecha.
+  se leen de la proyección guardada de cada torneo (`app/services/round_awards.py`,
+  #262), calculada con todos sus jugadores. El de la fecha va en el partido donde la
+  persona hizo su mejor línea de esa fecha. Un torneo sin premios guardados no suma
+  premios (no hay un segundo camino que los calcule al leer).
 """
 
 import uuid
@@ -92,7 +94,7 @@ def career_organizations(
 
 
 @dataclass(frozen=True)
-class _Played:
+class PlayedGame:
     """Un partido de una persona, con lo que se publica de dónde pasó."""
 
     person_id: uuid.UUID
@@ -106,16 +108,18 @@ class _Played:
     sponsor: SponsorPublic | None = None
 
 
-def _played(session: Session, person_ids: Collection[uuid.UUID]) -> list[_Played]:
+def _played(session: Session, person_ids: Collection[uuid.UUID]) -> list[PlayedGame]:
+    """Los partidos que cuentan de esas personas, en dos consultas (#262): las líneas con
+    su partido y su equipo, y dónde está cada fecha (torneo y organización)."""
     if not person_ids:
         return []
     rows = session.exec(
-        select(BoxScoreLine, OrgPerson.person_id, Game, Stage.tournament_id)
+        select(BoxScoreLine, OrgPerson.person_id, Game, Team.name)
         .join(RosterEntry, col(RosterEntry.id) == col(BoxScoreLine.roster_entry_id))
         .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
         .join(Game, col(Game.id) == col(BoxScoreLine.game_id))
-        .join(Group, col(Group.id) == col(Game.group_id))
-        .join(Stage, col(Stage.id) == col(Group.stage_id))
+        .join(Registration, col(Registration.id) == col(BoxScoreLine.registration_id))
+        .join(Team, col(Team.id) == col(Registration.team_id))
         .where(
             col(OrgPerson.person_id).in_(set(person_ids)),
             col(Game.status).in_(COUNTED_STATUS),
@@ -124,61 +128,41 @@ def _played(session: Session, person_ids: Collection[uuid.UUID]) -> list[_Played
     ).all()
     if not rows:
         return []
-    tournaments = {
-        t.id: t
-        for t in session.exec(
-            select(Tournament).where(col(Tournament.id).in_({row[3] for row in rows}))
-        )
-    }
-    organizations = {
-        org.id: org
-        for org in session.exec(
-            select(Organization).where(
-                col(Organization.id).in_(
-                    {t.organization_id for t in tournaments.values()}
-                )
-            )
-        )
-    }
-    rounds = dict(
-        session.exec(
-            select(Round.id, Round.name).where(
-                col(Round.id).in_({game.round_id for _, _, game, _ in rows})
-            )
+    where = {
+        round_id: (round_name, tournament, organization)
+        for round_id, round_name, tournament, organization in session.exec(
+            select(Round.id, Round.name, Tournament, Organization)
+            .join(Group, col(Group.id) == col(Round.group_id))
+            .join(Stage, col(Stage.id) == col(Group.stage_id))
+            .join(Tournament, col(Tournament.id) == col(Stage.tournament_id))
+            .join(Organization, col(Organization.id) == col(Tournament.organization_id))
+            .where(col(Round.id).in_({game.round_id for _, _, game, _ in rows}))
         ).all()
-    )
+    }
     storage = get_storage()
-    tournament_sponsors = {}
-    for tournament in tournaments.values():
-        plan = session.get(Plan, organizations[tournament.organization_id].plan_id)
-        tournament_sponsors[tournament.id] = (
-            sponsors.public_sponsor(plan, tournament, storage) if plan else None
-        )
-    teams = dict(
-        session.exec(
-            select(Registration.id, Team.name)
-            .join(Team, col(Team.id) == col(Registration.team_id))
-            .where(
-                col(Registration.id).in_({line.registration_id for line, *_ in rows})
+    tournament_sponsors: dict[uuid.UUID, SponsorPublic | None] = {}
+    for _, tournament, organization in where.values():
+        if tournament.id not in tournament_sponsors:
+            plan = session.get(Plan, organization.plan_id)
+            tournament_sponsors[tournament.id] = (
+                sponsors.public_sponsor(plan, tournament, storage) if plan else None
             )
-        ).all()
-    )
     return [
-        _Played(
+        PlayedGame(
             person_id=person_id,
             line=line,
             game=game,
-            round_name=rounds.get(game.round_id, ""),
-            tournament=tournaments[tournament_id],
-            organization=organizations[tournaments[tournament_id].organization_id],
-            team_name=teams.get(line.registration_id, ""),
-            sponsor=tournament_sponsors[tournament_id],
+            round_name=where[game.round_id][0],
+            tournament=where[game.round_id][1],
+            organization=where[game.round_id][2],
+            team_name=team_name,
+            sponsor=tournament_sponsors[where[game.round_id][1].id],
         )
-        for line, person_id, game, tournament_id in rows
+        for line, person_id, game, team_name in rows
     ]
 
 
-def _opponents(session: Session, played: list[_Played]) -> dict[uuid.UUID, str]:
+def _opponents(session: Session, played: list[PlayedGame]) -> dict[uuid.UUID, str]:
     """El rival de cada línea (por id de la línea): el otro cupo del partido."""
     slots = {
         slot_id
@@ -213,7 +197,7 @@ def _stat_line(line: BoxScoreLine) -> StatLine:
 def _public(
     achievement: Achievement,
     person: Person,
-    played: _Played,
+    played: PlayedGame,
     opponent: str | None,
 ) -> PublicAchievement:
     stat_line = _stat_line(played.line)
@@ -253,36 +237,19 @@ def _public(
     )
 
 
-@dataclass(frozen=True)
-class _Awards:
-    """Los premios de los torneos de las personas (E12.3): el MVP de cada partido y,
-    por (persona, partido), el MVP de la fecha y el equipo ideal de la fecha."""
-
-    game_mvps: dict[uuid.UUID, uuid.UUID]
-    round_mvps: set[tuple[uuid.UUID, uuid.UUID]]
-    ideal_teams: set[tuple[uuid.UUID, uuid.UUID]]
-
-
-def _awards(session: Session, played: Iterable[_Played]) -> _Awards:
-    result = _Awards(game_mvps={}, round_mvps=set(), ideal_teams=set())
-    tournaments = {p.tournament.id: p.tournament for p in played}
-    for tournament in tournaments.values():
-        awards = round_awards.tournament_awards(session, tournament)
-        result.game_mvps.update(awards.game_mvps)
-        for round_ in awards.rounds:
-            mvp = round_.ideal_team[0]
-            result.round_mvps.add((mvp.person.id, mvp.game_id))
-            result.ideal_teams.update(
-                (line.person.id, line.game_id) for line in round_.ideal_team
-            )
-    return result
+def _awards(
+    session: Session, played: Iterable[PlayedGame]
+) -> round_awards.PersonAwards:
+    """Los premios guardados de los torneos de esos partidos (#262): siempre las mismas
+    consultas, sin importar cuántos torneos jugó cada persona."""
+    return round_awards.person_awards(session, {p.tournament.id for p in played})
 
 
 def _detect(
-    played: list[_Played],
-    awards: _Awards,
+    played: list[PlayedGame],
+    awards: round_awards.PersonAwards,
     public_mvps: dict[uuid.UUID, tuple[uuid.UUID, int]] | None = None,
-) -> list[tuple[Achievement, _Played]]:
+) -> list[tuple[Achievement, PlayedGame]]:
     """Los logros de UNA persona sobre sus partidos que cuentan, del más viejo al más
     nuevo. Acá se suman las fuentes que no salen de su línea sola (E12.3 en adelante):
     `public_mvps`, el MVP del público de cada partido (persona y votos, E12.6)."""
@@ -308,20 +275,34 @@ def _detect(
 
 
 def people_achievements(
-    session: Session, person_ids: Collection[uuid.UUID]
+    session: Session,
+    person_ids: Collection[uuid.UUID],
+    persons: Collection[Person] | None = None,
 ) -> dict[uuid.UUID, list[PublicAchievement]]:
-    """Los logros públicos de cada persona (mayor), del más viejo al más nuevo."""
+    """Los logros públicos de cada persona (mayor), del más viejo al más nuevo. Con
+    `persons`, las personas ya leídas (no se vuelven a pedir)."""
+    found = (
+        persons
+        if persons is not None
+        else session.exec(select(Person).where(col(Person.id).in_(set(person_ids))))
+    )
     adults = {
         person.id: person
-        for person in session.exec(
-            select(Person).where(col(Person.id).in_(set(person_ids)))
-        )
-        if not people.is_minor(person)
+        for person in found
+        if person.id in person_ids and not people.is_minor(person)
     }
-    by_person: dict[uuid.UUID, list[_Played]] = defaultdict(list)
+    by_person: dict[uuid.UUID, list[PlayedGame]] = defaultdict(list)
     for p in _played(session, list(adults)):
         by_person[p.person_id].append(p)
-    counted: dict[uuid.UUID, list[_Played]] = {}
+    return _achievements(session, adults, by_person)
+
+
+def _achievements(
+    session: Session,
+    adults: dict[uuid.UUID, Person],
+    by_person: dict[uuid.UUID, list[PlayedGame]],
+) -> dict[uuid.UUID, list[PublicAchievement]]:
+    counted: dict[uuid.UUID, list[PlayedGame]] = {}
     for person_id, played in by_person.items():
         shown = career_organizations(session, (p.organization for p in played))
         counted[person_id] = [p for p in played if p.organization.id in shown]
@@ -339,8 +320,23 @@ def people_achievements(
     }
 
 
+def person_history(
+    session: Session, person: Person
+) -> tuple[list[PublicAchievement], list[PlayedGame]]:
+    """Los logros de la persona (vacíos si es menor) y sus partidos que cuentan, de todas
+    sus organizaciones (sin la regla de la carrera): el resumen de temporada saca de ahí
+    su mejor partido sin volver a pedir las planillas (#262)."""
+    played = _played(session, [person.id])
+    if people.is_minor(person):
+        return [], played
+    found = _achievements(
+        session, {person.id: person}, {person.id: played} if played else {}
+    )
+    return found.get(person.id, []), played
+
+
 def person_achievements(session: Session, person: Person) -> PersonAchievementsPublic:
-    found = people_achievements(session, [person.id]).get(person.id, [])
+    found = people_achievements(session, [person.id], [person]).get(person.id, [])
     # Del partido más nuevo al más viejo; dentro de un partido, en el orden de siempre.
     order = {game_id: index for index, game_id in enumerate(a.game_id for a in found)}
     newest_first = sorted(found, key=lambda a: -order[a.game_id])

@@ -59,6 +59,7 @@ Uso (desde `backend/`, con la base de desarrollo):
 
     uv run python -m app.seed_demo            # crea las que no existen
     uv run python -m app.seed_demo --reset    # borra las tres y las vuelve a crear
+    uv run python -m app.seed_demo --reset --temporadas 4   # con 3 temporadas anteriores
 
 Solo corre con `FASTAPI_ENV=development`, salvo con `--produccion`.
 """
@@ -815,29 +816,20 @@ def last_weekday(today: date, weekday: int) -> date:
 
 
 def seed_league(
-    session: Session, client: Any, today: date, league: DemoLeague
+    session: Session,
+    client: Any,
+    today: date,
+    league: DemoLeague,
+    seasons: int = 1,
 ) -> Organization:
     """Arma una organización de demo con su torneo todos contra todos (E11.4): las fechas
-    jugadas con planilla (algunos partidos jugada a jugada) y el resto programadas."""
+    jugadas con planilla (algunos partidos jugada a jugada) y el resto programadas.
+
+    Con `seasons` > 1 suma antes las temporadas anteriores, una por año, con los mismos
+    equipos y jugadores y todas las fechas jugadas y cerradas: sirve para medir con
+    historia (`scripts/perf_logros.py`, #262)."""
     organization, api = create_organization(
         session, client, league.slug, league.name, demo=True
-    )
-    rounds_count = len(league.teams) - 1
-    last_played = last_weekday(today, league.weekday)
-    days = [
-        last_played + timedelta(weeks=i - league.played_rounds + 1)
-        for i in range(rounds_count)
-    ]
-    joined_on = days[0] - timedelta(weeks=2)
-
-    season = api(
-        "post",
-        "seasons",
-        {
-            "name": league.season,
-            "starts_on": joined_on.isoformat(),
-            "ends_on": (days[-1] + timedelta(weeks=1)).isoformat(),
-        },
     )
     category = api(
         "post",
@@ -852,6 +844,53 @@ def seed_league(
             "address": league.venue.address,
             "city": league.venue.city,
             "province": league.venue.province,
+        },
+    )
+    # --- Equipos con colores y escudo (los mismos en todas las temporadas) -------------
+    teams = [
+        api("post", "teams", {"name": team.name, "short_name": team.short_name})
+        for team in league.teams
+    ]
+    for team, data in zip(teams, league.teams, strict=True):
+        brand_team(api, team, data.primary_color, data.secondary_color)
+    for back in reversed(range(seasons)):
+        _seed_league_season(
+            session, api, organization, today, league, category, venue, teams, back
+        )
+    return organization
+
+
+def _seed_league_season(
+    session: Session,
+    api: Api,
+    organization: Organization,
+    today: date,
+    league: DemoLeague,
+    category: dict[str, Any],
+    venue: dict[str, Any],
+    teams: list[dict[str, Any]],
+    back: int,
+) -> None:
+    """El torneo de la temporada de hace `back` años (0 es la actual, con las fechas
+    `played_rounds` jugadas; las anteriores, enteras y solo con planilla)."""
+    rounds_count = len(league.teams) - 1
+    played_rounds = league.played_rounds if back == 0 else rounds_count
+    last_played = last_weekday(today, league.weekday) - timedelta(weeks=52 * back)
+    days = [
+        last_played + timedelta(weeks=i - played_rounds + 1)
+        for i in range(rounds_count)
+    ]
+    joined_on = days[0] - timedelta(weeks=2)
+
+    season = api(
+        "post",
+        "seasons",
+        {
+            "name": league.season
+            if back == 0
+            else f"{league.season} (hace {back} {'año' if back == 1 else 'años'})",
+            "starts_on": joined_on.isoformat(),
+            "ends_on": (days[-1] + timedelta(weeks=1)).isoformat(),
         },
     )
     tournament = api(
@@ -871,13 +910,7 @@ def seed_league(
     t = f"tournaments/{tournament['id']}"
     add_sponsor(session, organization, api, t, league.sponsor)
 
-    # --- Equipos con colores y escudo, inscripción y planteles -------------------------
-    teams = [
-        api("post", "teams", {"name": team.name, "short_name": team.short_name})
-        for team in league.teams
-    ]
-    for team, data in zip(teams, league.teams, strict=True):
-        brand_team(api, team, data.primary_color, data.secondary_color)
+    # --- Inscripción y planteles -------------------------------------------------------
     registrations = api(
         "post", f"{t}/registrations", {"team_ids": [team["id"] for team in teams]}
     )["data"]
@@ -933,12 +966,14 @@ def seed_league(
         )
 
     # --- Las fechas jugadas: planilla en todas, algunas jugada a jugada ----------------
-    for r_index, round_ in enumerate(rounds[: league.played_rounds]):
+    # Las temporadas anteriores, solo con planilla (más rápido) y con otro azar.
+    prefix = league.slug if back == 0 else f"{league.slug}-{back}"
+    for r_index, round_ in enumerate(rounds[:played_rounds]):
         for g_index, game in enumerate(round_["games"]):
             g = f"{t}/games/{game['id']}"
             home = game["home"]["registration_id"]
             away = game["away"]["registration_id"]
-            rng = random.Random(f"{league.slug}-{r_index}-{g_index}")
+            rng = random.Random(f"{prefix}-{r_index}-{g_index}")
             lineups = {}
             for reg in (home, away):
                 lineup = rng.sample(roster[reg], min(MAX_LINEUP, len(roster[reg])))
@@ -953,7 +988,7 @@ def seed_league(
                         ]
                     },
                 )
-            if (r_index, g_index) in league.play_by_play:
+            if back == 0 and (r_index, g_index) in league.play_by_play:
                 api("post", f"{g}/status", {"status": "live"})
                 plays = simulate_game(
                     rng,
@@ -988,7 +1023,6 @@ def seed_league(
                         {"lines": box_score_lines(rng, lineups[reg], points)},
                     )
             api("post", f"{g}/status", {"status": "closed"})
-    return organization
 
 
 def seed_all(
@@ -999,15 +1033,17 @@ def seed_all(
     users: dict[str, tuple[str, str]] | None = None,
     password: str = PASSWORD,
     only: set[str] | None = None,
+    seasons: int = 1,
 ) -> list[Organization]:
     """Arma las tres organizaciones de demo (o solo las de `only`), en orden: las
-    personas compartidas nacen en la Liga Empresarial."""
+    personas compartidas nacen en la Liga Empresarial. Con `seasons` > 1, el Maxi y el
+    Verano suman las temporadas anteriores (`seed_league`)."""
     created = []
     if only is None or SLUG in only:
         created.append(seed(session, client, today, users=users, password=password))
     for league in LEAGUES:
         if only is None or league.slug in only:
-            created.append(seed_league(session, client, today, league))
+            created.append(seed_league(session, client, today, league, seasons))
     return created
 
 
@@ -1036,6 +1072,14 @@ def main(argv: list[str] | None = None) -> None:
         default=[],
         choices=list(DEMO_USERS),
         help="No crea ese usuario",
+    )
+    parser.add_argument(
+        "--temporadas",
+        type=int,
+        default=1,
+        metavar="N",
+        help="Temporadas del Maxi y del Verano (las anteriores, enteras): para medir "
+        "con historia",
     )
     args = parser.parse_args(argv)
     check_environment(args.produccion)
@@ -1075,6 +1119,7 @@ def main(argv: list[str] | None = None) -> None:
                 users=users,
                 password=password,
                 only=missing,
+                seasons=max(1, args.temporadas),
             )
         for organization in created:
             logger.info("Listo: %s en /%s", organization.name, organization.slug)
