@@ -49,6 +49,8 @@ jobs:
           --salida perf-logros.md --json perf-logros.json
         working-directory: backend
         env:
+          # Como en los tests: la app no pide el frontend construido.
+          FASTAPI_ENV: development
           TEMPORADAS: ${{ inputs.temporadas || '4' }}
           REPETICIONES: ${{ inputs.repeticiones || '20' }}
       - run: docker compose down -v --remove-orphans
