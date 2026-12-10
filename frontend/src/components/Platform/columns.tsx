@@ -12,23 +12,23 @@ import ToggleOrganization from "./ToggleOrganization"
 
 export const columns: ColumnDef<DataTableFeatures, OrganizationPublic>[] = [
   {
+    // El identificador va debajo del nombre (no en su columna): con la ciudad y
+    // Editar, la tabla entra entera a 1440 px.
     accessorKey: "name",
     header: "Nombre",
     cell: ({ row }) => (
-      <RouterLink
-        to="/$orgSlug/admin"
-        params={{ orgSlug: row.original.slug }}
-        className="font-medium underline-offset-4 hover:underline"
-      >
-        {row.original.name}
-      </RouterLink>
-    ),
-  },
-  {
-    accessorKey: "slug",
-    header: "Identificador",
-    cell: ({ row }) => (
-      <span className="text-muted-foreground">/{row.original.slug}</span>
+      <div className="flex flex-col">
+        <RouterLink
+          to="/$orgSlug/admin"
+          params={{ orgSlug: row.original.slug }}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {row.original.name}
+        </RouterLink>
+        <span className="text-xs font-normal text-muted-foreground">
+          /{row.original.slug}
+        </span>
+      </div>
     ),
   },
   {

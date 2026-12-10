@@ -111,12 +111,17 @@ test("Cargar y cambiar la ciudad desde la plataforma", async ({ page }) => {
   await expect(page.getByRole("row")).toHaveCount(2, { timeout: 10_000 })
   const row = page.getByRole("row").filter({ hasText: slug })
   await expect(row).toContainText("Villa María, Córdoba")
-  // Con la columna de la ciudad, la tabla se desplaza adentro de su borde: la página
-  // no se ensancha (antes, "Desactivar" quedaba cortado a 1440 px).
+  // Con la columna de la ciudad, la tabla entra entera y la página no se ensancha
+  // (antes, "Desactivar" quedaba cortado a 1440 px).
   expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
+    await page.evaluate(() => {
+      const table = document.querySelector("table")?.parentElement
+      return (
+        document.documentElement.scrollWidth <= window.innerWidth &&
+        !!table &&
+        table.scrollWidth <= table.clientWidth
+      )
+    }),
   ).toBe(true)
   await row.getByRole("button", { name: "Editar Liga de prueba" }).click()
   const dialog = page.getByRole("dialog")
