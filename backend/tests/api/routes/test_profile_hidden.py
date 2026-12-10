@@ -1,7 +1,7 @@
 """Ocultar el perfil de carrera (E13.4): solo la cuenta que reclamó a la persona lo
 cambia. Oculto, su link propio (y los viejos), su página en cada torneo, su carrera, sus
-logros, su resumen de temporada y su placa del MVP del público no están, y no entra en
-los sitemaps; la planilla, los líderes, el equipo ideal y el plantel siguen igual, con
+logros, su resumen de temporada, su lugar en el ranking y su placa del MVP del público
+no están, y no entra en los sitemaps; la planilla, los líderes, el equipo ideal y el plantel siguen igual, con
 `profile_hidden` para no enlazar a una página que no existe."""
 
 import uuid
@@ -17,6 +17,13 @@ from tests.api.routes.test_public_mvp import Partido
 from tests.api.routes.test_round_awards import Torneo
 from tests.utils.liga import Liga
 from tests.utils.organization import create_member
+from tests.utils.ranking import (
+    ROSARIO,
+    SANTA_FE,
+    LigaDeZona,
+    adults,
+    ranking_category_id,
+)
 
 API = settings.API_V1_STR
 WHATSAPP = "WhatsApp/2.23.20.0 A"
@@ -280,3 +287,65 @@ def test_merge_keeps_it_hidden(
     assert r.status_code == 200, r.text
     assert r.json()["profile_hidden"] is True and r.json()["claimed"] is True
     assert client.get(f"{API}/public/profiles/{o.link}").status_code == 404
+
+
+def test_hidden_player_leaves_the_ranking(client: TestClient, db: Session) -> None:
+    """Oculto, no aparece en el ranking ni ocupa lugar: los de abajo suben uno. Su
+    lugar en el ranking (el del perfil) tampoco está; al volver a mostrarlo, vuelve."""
+    last = f"Oculto{uuid.uuid4().hex[:6]}"
+    liga = LigaDeZona(
+        client,
+        db,
+        adults(*(f"{name} {last}" for name in ("Ana", "Bea", "Ceci", "Dora", "Eva"))),
+        province=SANTA_FE,
+        city=ROSARIO,
+        ranking="Maxi +45",
+    )
+    liga.season([6, 5, 4, 3, 2])
+    ana, bea, ceci = (liga.person_id(n) for n in range(3))
+
+    def entries() -> list[dict[str, Any]]:
+        r = client.get(
+            f"{API}/public/rankings",
+            params={
+                "ranking_category_id": ranking_category_id(client, "Maxi +45"),
+                "zone": "city",
+                "code": ROSARIO,
+            },
+        )
+        assert r.status_code == 200, r.text
+        found: list[dict[str, Any]] = r.json()["entries"]
+        return found
+
+    def positions() -> dict[str, int]:
+        return {
+            e["person_id"]: e["position"]
+            for e in entries()
+            if e["person_id"] in (ana, bea, ceci)
+        }
+
+    def places(person_id: str) -> list[Any]:
+        r = client.get(f"{API}/public/rankings/people/{person_id}")
+        assert r.status_code == 200, r.text
+        found: list[Any] = r.json()["places"]
+        return found
+
+    before = positions()
+    total = len(entries())
+    assert before[ana] < before[bea] < before[ceci]
+    assert places(ana)
+
+    headers = claim(client, db, liga.liga, ana)
+    hide(client, headers)
+    after = positions()
+    assert ana not in after
+    assert after == {bea: before[bea] - 1, ceci: before[ceci] - 1}
+    assert len(entries()) == total - 1
+    assert places(ana) == []
+    assert {p["total"] for p in places(bea) if p["zone"]["kind"] == "city"} == {
+        total - 1
+    }
+
+    hide(client, headers, hidden=False)
+    assert positions() == before
+    assert places(ana)

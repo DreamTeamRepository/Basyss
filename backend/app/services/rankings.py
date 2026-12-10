@@ -19,6 +19,7 @@ Reglas que sostiene este módulo:
   0014). Un jugador aparece en cada categoría de ranking donde jugó, con sus partidos
   de esa categoría de ranking.
 - Solo mayores a la fecha de hoy: un menor no aparece nunca (ni cuenta para el total).
+  Tampoco quien ocultó su perfil de carrera (E13.4): no ocupa lugar y los demás suben.
   Quién puede aparecer se decide en un solo lugar, `_can_rank`.
 """
 
@@ -94,8 +95,9 @@ def category_label(category: RankingCategory) -> RankingCategoryLabel:
 
 def _can_rank(person: Person, as_of: date) -> bool:
     """Si la persona puede aparecer en un ranking (y contar para el total): el único
-    filtro por persona, que usan el ranking y los lugares del perfil. Un menor no."""
-    return not people.is_minor(person, as_of)
+    filtro por persona, que usan el ranking y los lugares del perfil. Un menor no, ni
+    quien ocultó su perfil de carrera (E13.4)."""
+    return not person.profile_hidden and not people.is_minor(person, as_of)
 
 
 def _zone_code(organization: Organization, zone: RankingZone) -> str | None:
@@ -377,7 +379,8 @@ def options(session: Session) -> RankingOptionsPublic:
 def person_places(session: Session, person_id: uuid.UUID) -> PersonRankingPublic:
     """Los lugares de una persona en los rankings de su ciudad y su provincia, en cada
     categoría de ranking donde jugó: "2° en Villa María · Maxi +35 masculino". Solo
-    donde aparece (llegó al mínimo). Un menor no aparece en ninguno."""
+    donde aparece (llegó al mínimo). Un menor no aparece en ninguno, ni quien ocultó su
+    perfil de carrera (E13.4)."""
     person = session.get(Person, person_id)
     if not person:
         raise NotFoundError("Persona no encontrada")
