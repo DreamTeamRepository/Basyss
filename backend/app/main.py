@@ -55,7 +55,8 @@ async def link_previews(
         and previews.is_preview_bot(request.headers.get("user-agent", ""))
     ):
         html = previews.render(
-            previews.read_index(FRONTEND_DIR), previews.preview_for(path)
+            previews.read_index(FRONTEND_DIR),
+            previews.preview_for(path, request.url.query),
         )
         return HTMLResponse(html)
     return await call_next(request)
