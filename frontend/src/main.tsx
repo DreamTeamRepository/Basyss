@@ -4,7 +4,11 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query"
-import { createRouter, RouterProvider } from "@tanstack/react-router"
+import {
+  createRouter,
+  RouterProvider,
+  stringifySearchWith,
+} from "@tanstack/react-router"
 import { AxiosError } from "axios"
 import { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
@@ -50,7 +54,31 @@ const queryClient = new QueryClient({
   }),
 })
 
-const router = createRouter({ routeTree })
+// Los filtros de la URL son textos: sin comillas alrededor de los que parecen números
+// (`?ciudad=14042170`, no `?ciudad=%2214042170%22`), para que los links se lean y se
+// compartan bien, y se leen como textos (un DNI buscado no pasa a número). Solo se
+// leen como JSON los que empiezan con comillas, corchetes o llaves (los links viejos);
+// un texto así se escribe entre comillas, para volver igual.
+const parseJsonLooking = (value: string) => {
+  if (!/^["[{]/.test(value)) throw new Error("No es JSON")
+  return JSON.parse(value)
+}
+const parseSearch = (searchStr: string) => {
+  const query: Record<string, unknown> = {}
+  for (const [key, value] of new URLSearchParams(searchStr)) {
+    try {
+      query[key] = parseJsonLooking(value)
+    } catch {
+      query[key] = value
+    }
+  }
+  return query
+}
+const router = createRouter({
+  routeTree,
+  parseSearch,
+  stringifySearch: stringifySearchWith(JSON.stringify, parseJsonLooking),
+})
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router

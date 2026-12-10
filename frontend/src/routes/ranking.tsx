@@ -353,7 +353,7 @@ function RankingTable({ ranking }: { ranking: RankingPublic }) {
                   <TableCell className="text-right type-score text-lg">
                     {entry.position}
                   </TableCell>
-                  <TableCell className="max-w-64">
+                  <TableCell className="w-full max-w-0">
                     {entry.profile_link ? (
                       <Link
                         to="/j/$link"
