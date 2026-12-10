@@ -276,7 +276,8 @@ def _public_entry(
     organizations: dict[uuid.UUID, Organization],
     teams: dict[uuid.UUID, str],
 ) -> RankingEntryPublic:
-    person = persons[entry.person]  # type: ignore[index]
+    assert isinstance(entry.person, uuid.UUID)
+    person = persons[entry.person]
     where = entry.latest
     assert isinstance(where, _Where)
     organization = organizations[where.organization_id]
@@ -411,6 +412,7 @@ def person_places(session: Session, person_id: uuid.UUID) -> PersonRankingPublic
     ).all()
     if not mine:
         return result
+    person_id = person.id
     organizations = _zone_organizations(
         session, RankingZone.PROVINCE, {org.province_code or "" for _, org in mine}
     )
@@ -440,7 +442,7 @@ def person_places(session: Session, person_id: uuid.UUID) -> PersonRankingPublic
             ],
             as_of,
         )
-        own = next((e for e in entries if e.person == person.id), None)
+        own = next((e for e in entries if e.person == person_id), None)
         if not own:
             return None
         return PersonRankingPlace(
