@@ -72,14 +72,22 @@ DETAILED = (DetailLevel.BOX_SCORE, DetailLevel.PLAY_BY_PLAY)
 
 
 def career_organizations(
-    session: Session, organizations: Iterable[Organization]
+    session: Session,
+    organizations: Iterable[Organization],
+    plans: dict[uuid.UUID, Plan | None] | None = None,
 ) -> set[uuid.UUID]:
     """Las organizaciones (activas) de una persona que cuentan para su carrera y sus
     logros. Primero sin mezclar demo con reales (E11.1) y después las que publican: quien
-    jugó en una real nunca ve su carrera armada con la demo, aunque la real no publique."""
+    jugó en una real nunca ve su carrera armada con la demo, aunque la real no publique.
+
+    `plans`: los planes ya leídos, para quien la llama por muchas personas (el sitemap
+    de perfiles, la asignación de links): se comparten entre llamadas y cada plan se lee
+    una vez. El mapa de identidad de la sesión no alcanza: guarda referencias débiles y
+    el plan se vuelve a pedir en cada llamada."""
     unique = {org.id: org for org in organizations if org.is_active}
     counted = without_demo_mix(unique.values(), lambda org: org.is_demo)
-    plans: dict[uuid.UUID, Plan | None] = {}
+    if plans is None:
+        plans = {}
     shown = set()
     for org in counted:
         if org.plan_id not in plans:
@@ -304,8 +312,9 @@ def _achievements(
     by_person: dict[uuid.UUID, list[PlayedGame]],
 ) -> dict[uuid.UUID, list[PublicAchievement]]:
     counted: dict[uuid.UUID, list[PlayedGame]] = {}
+    plans: dict[uuid.UUID, Plan | None] = {}
     for person_id, played in by_person.items():
-        shown = career_organizations(session, (p.organization for p in played))
+        shown = career_organizations(session, (p.organization for p in played), plans)
         counted[person_id] = [p for p in played if p.organization.id in shown]
     opponents = _opponents(session, [p for ps in counted.values() for p in ps])
     awards = _awards(session, (p for ps in counted.values() for p in ps))
