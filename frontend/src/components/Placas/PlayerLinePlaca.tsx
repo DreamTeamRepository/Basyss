@@ -63,7 +63,8 @@ export const lineSide = (
 }
 
 /** Si se puede armar la placa de la línea: un partido terminado, con planilla (la línea
- * está en ella) y de un mayor. Nunca de un menor (E11.6). */
+ * está en ella) y de un mayor. Nunca de un menor (E11.6) ni de quien ocultó su perfil de
+ * carrera (E13.4). */
 export const canPlacaLine = (
   game: PublicGame | null | undefined,
   line: BoxScoreLinePublic | null | undefined,
@@ -72,6 +73,7 @@ export const canPlacaLine = (
     game &&
       line &&
       !line.is_minor &&
+      !line.profile_hidden &&
       (game.status === "final" || game.status === "closed") &&
       game.home_score !== null &&
       game.away_score !== null,
