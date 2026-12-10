@@ -238,5 +238,9 @@ test("Quien reclamó su persona oculta su perfil de carrera y lo vuelve a mostra
   await expect(page).toHaveURL(new RegExp(`/j/${link}$`))
   await expect(page.getByRole("heading", { level: 1 })).toContainText(last)
   await page.goto(`/${slug}/torneos/${tournamentId}/partidos/${gameId}`)
-  await expect(page.getByRole("link", { name })).toBeVisible()
+  // Su nombre en la planilla vuelve a llevar a su página (y vuelven sus logros).
+  await expect(page.getByRole("link", { name, exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: `MVP del partido: ${name}` }),
+  ).toBeVisible()
 })
