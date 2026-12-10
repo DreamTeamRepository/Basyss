@@ -230,6 +230,7 @@ def _box_players(
                 first_name=line.first_name,
                 last_name=f"{line.last_name[:1]}." if minor else line.last_name,
                 is_minor=minor,
+                profile_hidden=person.profile_hidden,
                 jersey_number=line.jersey_number,
                 side="home" if side == "home" else "away",
                 team_name=team.team_name,

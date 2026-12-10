@@ -1,12 +1,11 @@
 import { queryOptions } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-
 import {
   type PublicRoundAwards,
   PublicService,
   type SponsorPublic,
 } from "@/client"
 import { RoundAwardsPlacaButton } from "@/components/Placas/RoundAwardsPlaca"
+import { PlayerPageLink } from "@/components/Public/PlayerPageLink"
 import { cn } from "@/lib/utils"
 import { publicKey } from "./queries"
 import TeamCrest from "./TeamCrest"
@@ -83,17 +82,15 @@ export function RoundAwardsPanel({
                   size="sm"
                 />
                 <span className="min-w-0 truncate">
-                  <Link
-                    to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
-                    params={{
-                      orgSlug,
-                      tournamentId,
-                      personId: player.person_id,
-                    }}
-                    className={cn("hover:underline", mvp && "font-semibold")}
+                  <PlayerPageLink
+                    orgSlug={orgSlug}
+                    tournamentId={tournamentId}
+                    personId={player.person_id}
+                    hidden={player.profile_hidden}
+                    className={cn(mvp && "font-semibold")}
                   >
                     {player.name}
-                  </Link>{" "}
+                  </PlayerPageLink>{" "}
                   <span className="text-muted-foreground">
                     {player.team_short_name ?? player.team_name}
                   </span>

@@ -13,6 +13,7 @@ import { type IdentityUpdate, type PersonPublic, UsersService } from "@/client"
 import { validationField } from "@/components/People/errors"
 import IdentityFields from "@/components/People/IdentityFields"
 import PersonAvatar from "@/components/People/PersonAvatar"
+import CareerVisibility from "@/components/UserSettings/CareerVisibility"
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import { LoadingButton } from "@/components/ui/loading-button"
@@ -196,6 +197,10 @@ const MyPerson = () => {
           </div>
         </>
       )}
+      <CareerVisibility
+        person={person}
+        queryKey={myPersonQueryOptions().queryKey}
+      />
     </div>
   )
 }

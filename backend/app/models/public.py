@@ -119,6 +119,8 @@ class PublicTeamPlayer(SQLModel):
     # Los menores, con nombre e inicial (y nunca con foto).
     name: str
     jersey_number: int | None
+    # Ocultó su perfil de carrera (E13.4): sin link a su página ni a su perfil.
+    profile_hidden: bool = False
 
 
 class PublicTeam(SQLModel):
@@ -292,6 +294,8 @@ class PublicRoundAwardPlayer(SQLModel):
     person_id: uuid.UUID
     name: str
     is_minor: bool = False
+    # Ocultó su perfil de carrera (E13.4): sin link a su página ni a su perfil.
+    profile_hidden: bool = False
     registration_id: uuid.UUID
     team_name: str
     team_short_name: str | None = None

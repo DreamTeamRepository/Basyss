@@ -275,6 +275,10 @@ export type BoxScoreLinePublic = {
      * Is Minor
      */
     is_minor?: boolean;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
 };
 
 /**
@@ -1484,6 +1488,10 @@ export type LeaderPublic = {
      */
     team_short_name?: string | null;
     team_brand?: TeamBrand | null;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
 };
 
 /**
@@ -2296,6 +2304,14 @@ export type PersonPublic = {
      * Created At
      */
     created_at: string;
+    /**
+     * Profile Link
+     */
+    profile_link?: string | null;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
 };
 
 /**
@@ -2963,6 +2979,18 @@ export type ProfileTournament = {
 };
 
 /**
+ * ProfileVisibilityUpdate
+ *
+ * Ocultar o volver a mostrar el perfil de carrera (E13.4).
+ */
+export type ProfileVisibilityUpdate = {
+    /**
+     * Hidden
+     */
+    hidden: boolean;
+};
+
+/**
  * ProvincePublic
  */
 export type ProvincePublic = {
@@ -3323,6 +3351,10 @@ export type PublicMvpPlayer = {
      */
     is_minor?: boolean;
     /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
+    /**
      * Jersey Number
      */
     jersey_number: number | null;
@@ -3603,6 +3635,10 @@ export type PublicRoundAwardPlayer = {
      */
     is_minor?: boolean;
     /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
+    /**
      * Registration Id
      */
     registration_id: string;
@@ -3842,6 +3878,10 @@ export type PublicTeamPlayer = {
      * Jersey Number
      */
     jersey_number: number | null;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
 };
 
 /**
@@ -7424,6 +7464,31 @@ export type usersUpdateMyPersonResponses = {
 };
 
 export type usersUpdateMyPersonResponse = usersUpdateMyPersonResponses[keyof usersUpdateMyPersonResponses];
+
+export type usersUpdateMyProfileVisibilityData = {
+    body: ProfileVisibilityUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/person/profile-visibility';
+};
+
+export type usersUpdateMyProfileVisibilityErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersUpdateMyProfileVisibilityError = usersUpdateMyProfileVisibilityErrors[keyof usersUpdateMyProfileVisibilityErrors];
+
+export type usersUpdateMyProfileVisibilityResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonPublic;
+};
+
+export type usersUpdateMyProfileVisibilityResponse = usersUpdateMyProfileVisibilityResponses[keyof usersUpdateMyProfileVisibilityResponses];
 
 export type usersReadUsersData = {
     body?: never;

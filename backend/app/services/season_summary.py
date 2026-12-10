@@ -8,7 +8,7 @@ Reglas que sostiene este módulo (las decisiones están en `app/domain/season_su
   partido) rehace las proyecciones y se ve en la próxima lectura.
 - Existe solo cuando terminó el torneo entero (cada partido finalizado o cerrado, salvo
   los de una serie ya definida) y para quien jugó en él con planilla. Un menor no tiene
-  resumen.
+  resumen; quien ocultó su perfil de carrera (E13.4), tampoco (404).
 - Los números son los de la página del jugador en el torneo (`PlayerTournamentStats`);
   el mejor partido sale de sus líneas de planilla y su lugar en los líderes, del ranking
   entero del torneo (`player_stats.read_leaders`).
@@ -37,6 +37,7 @@ from app.domain.season_summary import (
     best_game,
     previous_tournament,
 )
+from app.errors import NotFoundError
 from app.models import (
     AchievementLine,
     AwardGame,
@@ -322,8 +323,11 @@ def season_summary(
     person_id: uuid.UUID,
 ) -> PublicSeasonSummary | None:
     """El resumen de la persona en el torneo, o None si todavía no hay: el torneo no
-    terminó, no jugó con planilla o es menor."""
+    terminó, no jugó con planilla o es menor. Si ocultó su perfil (E13.4), no hay
+    resumen ni placas: 404, como su página en el torneo."""
     person = session.get(Person, person_id)
+    if person and person.profile_hidden:
+        raise NotFoundError("Jugador no encontrado")
     if not person or people.is_minor(person):
         return None
     rows = _person_stats(session, person_id)

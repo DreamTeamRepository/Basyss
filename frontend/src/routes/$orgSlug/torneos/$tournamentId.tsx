@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
-
+import { createFileRoute } from "@tanstack/react-router"
 import { PublicService, type SponsorPublic } from "@/client"
 import { RoundPreviewPlacaButton } from "@/components/Placas"
 import {
@@ -8,6 +7,7 @@ import {
   statsWithLeaders,
 } from "@/components/Placas/LeadersPlaca"
 import { TablePlacaButton } from "@/components/Placas/TablePlaca"
+import { PlayerPageLink } from "@/components/Public/PlayerPageLink"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import {
   publicKey,
@@ -145,17 +145,14 @@ function PublicLeaders({
                     >
                       <span className="min-w-0 truncate">
                         {leader.position}.{" "}
-                        <Link
-                          to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
-                          params={{
-                            orgSlug,
-                            tournamentId,
-                            personId: leader.person_id,
-                          }}
-                          className="hover:underline"
+                        <PlayerPageLink
+                          orgSlug={orgSlug}
+                          tournamentId={tournamentId}
+                          personId={leader.person_id}
+                          hidden={leader.profile_hidden}
                         >
                           {leader.name}
-                        </Link>{" "}
+                        </PlayerPageLink>{" "}
                         <span className="text-muted-foreground">
                           {leader.team_name}
                         </span>

@@ -315,7 +315,7 @@ def read_public_box_score(
         session, org.organization, tournament_id, game_id
     )
     box = box_scores.read_box_score(session, org.organization, tournament, game)
-    minors = _minors(
+    minors, hidden = _flags(
         session,
         [
             line.person_id
@@ -324,12 +324,14 @@ def read_public_box_score(
             for line in team.lines
         ],
     )
-    # El MVP es una de estas líneas (el mismo objeto): sale igual.
+    # El MVP es una de estas líneas (el mismo objeto): sale igual. Quien ocultó su
+    # perfil (E13.4) sigue en la planilla con su nombre, sin link ni placa.
     for team in (box.home, box.away):
         for line in team.lines if team else []:
             if line.person_id in minors:
                 line.last_name = f"{line.last_name[:1]}."
                 line.is_minor = True
+            line.profile_hidden = line.person_id in hidden
     return box
 
 
@@ -421,23 +423,27 @@ def read_public_leaders(
         session, org.organization, tournament_id
     )
     leaders = player_stats.read_leaders(session, tournament)
-    minors = _minors(
-        session, [leader.person_id for stat in leaders.stats for leader in stat.leaders]
-    )
+    ids = {leader.person_id for stat in leaders.stats for leader in stat.leaders}
+    persons = {
+        p.id: p
+        for p in (
+            session.exec(select(Person).where(col(Person.id).in_(ids))) if ids else []
+        )
+    }
     # Con el nombre y el apellido de la persona, no partiendo el nombre completo: con un
     # nombre compuesto ("Juan Pablo Pérez") la inicial sería la del segundo nombre.
     names = {
         p.id: _public_name(p.first_name, p.last_name, minor=True)
-        for p in (
-            session.exec(select(Person).where(col(Person.id).in_(minors)))
-            if minors
-            else []
-        )
+        for p in persons.values()
+        if people.is_minor(p)
     }
     for stat in leaders.stats:
         for leader in stat.leaders:
             if leader.person_id in names:
                 leader.name = names[leader.person_id]
+            person = persons.get(leader.person_id)
+            # Sigue entre los líderes, sin link a su página (E13.4).
+            leader.profile_hidden = bool(person and person.profile_hidden)
     return leaders
 
 
@@ -509,6 +515,7 @@ def read_public_round_awards(
             person_id=person.id,
             name=_public_name(person.first_name, person.last_name, minor),
             is_minor=minor,
+            profile_hidden=person.profile_hidden,
             registration_id=award.registration_id,
             team_name=team_names.get(award.registration_id, ""),
             team_short_name=side.short_name if side else None,
@@ -551,14 +558,29 @@ EFFICIENCY_EXPLAINED = (
 )
 
 
-def _minors(session: SessionDep, person_ids: list[uuid.UUID]) -> set[uuid.UUID]:
-    """Los menores entre esas personas: en público se muestran con nombre e inicial."""
+def _flags(
+    session: SessionDep, person_ids: list[uuid.UUID]
+) -> tuple[set[uuid.UUID], set[uuid.UUID]]:
+    """Entre esas personas, los menores (en público, con nombre e inicial) y quienes
+    ocultaron su perfil de carrera (E13.4: sin link a su página): una consulta."""
     if not person_ids:
-        return set()
+        return set(), set()
     people_rows = session.exec(
         select(Person).where(col(Person.id).in_(set(person_ids)))
+    ).all()
+    return (
+        {p.id for p in people_rows if people.is_minor(p)},
+        {p.id for p in people_rows if p.profile_hidden},
     )
-    return {p.id for p in people_rows if people.is_minor(p)}
+
+
+def _visible_player(session: SessionDep, person_id: uuid.UUID) -> Person:
+    """La persona de la página del jugador en un torneo: 404 si ocultó su perfil de
+    carrera (E13.4), como si no estuviera."""
+    person = session.get(Person, person_id)
+    if not person or person.profile_hidden:
+        raise HTTPException(status_code=404, detail="Jugador no encontrado")
+    return person
 
 
 def _public_name(first: str, last: str, minor: bool) -> str:
@@ -618,6 +640,7 @@ def read_public_team(
                     person.first_name, person.last_name, person.id in minors
                 ),
                 jersey_number=entry.jersey_number,
+                profile_hidden=person.profile_hidden,
             )
             for entry, person in entries
         ],
@@ -643,7 +666,8 @@ def read_public_player(
     tournament_id: uuid.UUID,
     person_id: uuid.UUID,
 ) -> Any:
-    """El jugador en el torneo, con sus totales, promedios y la valoración explicada."""
+    """El jugador en el torneo, con sus totales, promedios y la valoración explicada.
+    404 si ocultó su perfil de carrera (E13.4)."""
     if not org.player_stats:
         raise HTTPException(
             status_code=404, detail="Esta organización no publica jugadores"
@@ -651,12 +675,11 @@ def read_public_player(
     tournament = tournaments_service.get_tournament(
         session, org.organization, tournament_id
     )
+    person = _visible_player(session, person_id)
     stats = player_stats.read_tournament_stats(session, tournament)
     line = next((p for p in stats.players if p.person_id == person_id), None)
     if line is None:
         raise HTTPException(status_code=404, detail="Jugador no encontrado")
-    person = session.get(Person, person_id)
-    assert person
     minor = people.is_minor(person)
     return PublicPlayer(
         person_id=person_id,
@@ -839,10 +862,12 @@ def read_public_player_shots(
     tournament_id: uuid.UUID,
     person_id: uuid.UUID,
 ) -> Any:
-    """El mapa de tiros del jugador en el torneo (E10.6)."""
+    """El mapa de tiros del jugador en el torneo (E10.6). 404 si ocultó su perfil de
+    carrera (E13.4)."""
     tournament = tournaments_service.get_tournament(
         session, org.organization, tournament_id
     )
+    _visible_player(session, person_id)
     entries = session.exec(
         select(RosterEntry)
         .join(OrgPerson, col(OrgPerson.id) == col(RosterEntry.org_person_id))
@@ -905,7 +930,8 @@ def live_game(
 @router.get("/sitemap.xml", response_class=Response)
 def read_public_sitemap(session: SessionDep, org: PublicOrgDep) -> Response:
     """El sitemap de las páginas públicas de la organización (E10.3): inicio, torneos,
-    equipos, partidos y jugadores mayores (los menores no se indexan)."""
+    equipos, partidos y jugadores mayores (los menores no se indexan, ni quienes
+    ocultaron su perfil de carrera, E13.4)."""
     base = f"{settings.FRONTEND_HOST.rstrip('/')}/{org.organization.slug}"
     urls = [base]
     for t in tournaments_service.list_tournaments(session, org.organization):
@@ -924,11 +950,11 @@ def read_public_sitemap(session: SessionDep, org: PublicOrgDep) -> Response:
                 session, org.organization, t.id
             )
             players = player_stats.read_tournament_stats(session, tournament).players
-            minors = _minors(session, [p.person_id for p in players])
+            minors, hidden = _flags(session, [p.person_id for p in players])
             urls += [
                 f"{tb}/jugadores/{p.person_id}"
                 for p in players
-                if p.person_id not in minors
+                if p.person_id not in minors | hidden
             ]
     body = "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls)
     xml = (
@@ -946,9 +972,10 @@ people_router = APIRouter(prefix="/public/people", tags=["public"])
 @people_router.get("/{person_id}/career", response_model=PublicCareer)
 def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
     """Las estadísticas de una persona sumando todos sus torneos en las organizaciones
-    públicas (E10.1). Un menor no tiene perfil público (404)."""
+    públicas (E10.1). Un menor no tiene perfil público (404), ni quien lo ocultó
+    (E13.4)."""
     person = session.get(Person, person_id)
-    if not person or people.is_minor(person):
+    if not person or not people.has_public_profile(person):
         raise HTTPException(status_code=404, detail="Perfil no encontrado")
     rows = session.exec(
         select(PlayerTournamentStats, Tournament, Organization, Team)
@@ -1002,9 +1029,9 @@ def read_public_career(session: SessionDep, person_id: uuid.UUID) -> Any:
 def read_public_achievements(session: SessionDep, person_id: uuid.UUID) -> Any:
     """Los logros de una persona en todas sus organizaciones públicas (E12.1), del más
     nuevo al más viejo. Salen de los mismos partidos que su carrera. Un menor no tiene
-    logros públicos: la lista viene vacía."""
+    logros públicos: la lista viene vacía. Si ocultó su perfil de carrera (E13.4), 404."""
     person = session.get(Person, person_id)
-    if not person:
+    if not person or person.profile_hidden:
         raise HTTPException(status_code=404, detail="Persona no encontrada")
     return achievements.person_achievements(session, person)
 

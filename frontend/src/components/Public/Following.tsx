@@ -336,10 +336,20 @@ function FollowedPlayer({
   const name = stats.data?.name ?? player.name
   const teamName = stats.data?.team_name
   const loading = career.isPending || stats.isPending
+  // Sin su página en el torneo (por ejemplo, ocultó su perfil de carrera, E13.4): el
+  // nombre que se guardó al seguirlo, sin link, y se lo puede dejar de seguir.
+  const unavailable = !loading && stats.isError
   return (
     <li className="flex items-center gap-2 py-2">
       {loading ? (
         <Skeleton className="h-10 flex-1" />
+      ) : unavailable ? (
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-1">
+          <span className="truncate font-medium">{name}</span>
+          <span className="text-sm text-muted-foreground">
+            Su perfil no está disponible
+          </span>
+        </div>
       ) : (
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-1">
           <Link

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-
 import { PublicService } from "@/client"
 import { FollowButton } from "@/components/Public/FollowButton"
+import { PlayerPageLink } from "@/components/Public/PlayerPageLink"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import { publicKey } from "@/components/Public/queries"
 import ShotMap from "@/components/Public/ShotMap"
@@ -98,13 +98,14 @@ function PublicTeamPage() {
                 {p.jersey_number ?? "–"}
               </span>{" "}
               {data.player_stats ? (
-                <Link
-                  to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
-                  params={{ orgSlug, tournamentId, personId: p.person_id }}
-                  className="hover:underline"
+                <PlayerPageLink
+                  orgSlug={orgSlug}
+                  tournamentId={tournamentId}
+                  personId={p.person_id}
+                  hidden={p.profile_hidden}
                 >
                   {p.name}
-                </Link>
+                </PlayerPageLink>
               ) : (
                 p.name
               )}

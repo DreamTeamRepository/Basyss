@@ -94,6 +94,8 @@ class LeaderPublic(SQLModel):
     registration_id: uuid.UUID | None = None
     team_short_name: str | None = None
     team_brand: TeamBrand | None = None
+    # Ocultó su perfil de carrera (E13.4): sin link a su página ni a su perfil.
+    profile_hidden: bool = False
 
 
 class StatLeadersPublic(SQLModel):

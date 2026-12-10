@@ -12,6 +12,7 @@ Reglas que sostiene este módulo (la detección está en `app/domain/achievement
 - Orden: fecha y hora del partido; un partido sin fecha usa la de su creación (cuando se
   armó el fixture), que no cambia al cargar o corregir la planilla.
 - Solo mayores: un menor no tiene logros públicos (ni en su página ni en la del partido).
+  Tampoco quien ocultó su perfil de carrera (E13.4).
 - Para sumar una fuente de logros que no sale de la línea de la persona sola (MVP del
   partido, de la fecha, equipo ideal, MVP del público), se suma en `_detect`.
 - Premios (E12.3): el MVP del partido, el MVP de la fecha y el equipo ideal de la fecha
@@ -279,8 +280,8 @@ def people_achievements(
     person_ids: Collection[uuid.UUID],
     persons: Collection[Person] | None = None,
 ) -> dict[uuid.UUID, list[PublicAchievement]]:
-    """Los logros públicos de cada persona (mayor), del más viejo al más nuevo. Con
-    `persons`, las personas ya leídas (no se vuelven a pedir)."""
+    """Los logros públicos de cada persona (mayor y con el perfil sin ocultar), del más
+    viejo al más nuevo. Con `persons`, las personas ya leídas (no se vuelven a pedir)."""
     found = (
         persons
         if persons is not None
@@ -289,7 +290,7 @@ def people_achievements(
     adults = {
         person.id: person
         for person in found
-        if person.id in person_ids and not people.is_minor(person)
+        if person.id in person_ids and people.has_public_profile(person)
     }
     by_person: dict[uuid.UUID, list[PlayedGame]] = defaultdict(list)
     for p in _played(session, list(adults)):
@@ -323,11 +324,11 @@ def _achievements(
 def person_history(
     session: Session, person: Person
 ) -> tuple[list[PublicAchievement], list[PlayedGame]]:
-    """Los logros de la persona (vacíos si es menor) y sus partidos que cuentan, de todas
+    """Los logros de la persona (vacíos si es menor o lo ocultó) y sus partidos que cuentan, de todas
     sus organizaciones (sin la regla de la carrera): el resumen de temporada saca de ahí
     su mejor partido sin volver a pedir las planillas (#262)."""
     played = _played(session, [person.id])
-    if people.is_minor(person):
+    if not people.has_public_profile(person):
         return [], played
     found = _achievements(
         session, {person.id: person}, {person.id: played} if played else {}
