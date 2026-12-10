@@ -1,7 +1,6 @@
 """Alineaciones por la API (E6.1): carga desde el plantel, reglas, permisos y acceso
 cruzado."""
 
-import random
 from typing import Any
 
 import pytest
@@ -11,6 +10,7 @@ from sqlmodel import Session
 from app.models import OrgRole
 from tests.utils.liga import Liga, regular_season
 from tests.utils.organization import Member, create_member
+from tests.utils.utils import unique_document
 
 
 class Alineacion:
@@ -34,7 +34,7 @@ class Alineacion:
                 "last_name": last,
                 "birth_date": "1980-01-01",
                 "document_type": "dni",
-                "document_number": str(random.randint(10_000_000, 99_999_999)),
+                "document_number": unique_document(),
                 "roles": roles,
             },
         )
@@ -51,7 +51,7 @@ class Alineacion:
                     "last_name": "Prueba",
                     "birth_date": "1995-01-01",
                     "document_type": "dni",
-                    "document_number": str(random.randint(10_000_000, 99_999_999)),
+                    "document_number": unique_document(),
                     "jersey_number": n,
                 },
             )
@@ -191,7 +191,7 @@ def test_the_staff_does_not_play(a: Alineacion) -> None:
             "last_name": "Asistente",
             "birth_date": "1980-01-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
         },
     )
     for entry in (dt, assistant):

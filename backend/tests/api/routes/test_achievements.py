@@ -2,7 +2,6 @@
 cronológico, una corrección de la planilla que baja el récord lo saca, los menores no
 tienen logros públicos, la demo no se mezcla con lo real y acceso cruzado."""
 
-import random
 import uuid
 from collections.abc import Collection
 from typing import Any
@@ -15,6 +14,7 @@ from app.models import Person, Plan
 from tests.api.routes.test_career import mark_demo
 from tests.api.routes.test_lineups import Alineacion
 from tests.utils.liga import Liga
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 # Los tipos de E12.1. Las pruebas de este archivo miran solo esos: los que suman las
@@ -231,7 +231,7 @@ def test_a_minor_has_no_public_achievements(client: TestClient, db: Session) -> 
             "last_name": "Pequeño",
             "birth_date": "2012-05-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 77,
         },
     )

@@ -145,6 +145,8 @@ function PublicPlayerPage() {
           },
         })
       ).data,
+    // Sin página del jugador (sin partidos u oculta, E13.4) da 404: no se reintenta.
+    retry: false,
   })
   const { data: tournament } = useQuery(
     publicTournamentQueryOptions(orgSlug, tournamentId),
@@ -165,7 +167,7 @@ function PublicPlayerPage() {
   if (isError || !data)
     return (
       <p className="text-muted-foreground">
-        Este jugador todavía no tiene partidos en el torneo.
+        No hay una página de este jugador en el torneo.
       </p>
     )
   const per = (total: number) =>

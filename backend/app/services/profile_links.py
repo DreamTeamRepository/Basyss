@@ -42,6 +42,7 @@ from app.models import (
     Organization,
     OrgPerson,
     Person,
+    Plan,
     ProfileLinkRedirect,
     RosterEntry,
     Stage,
@@ -88,10 +89,15 @@ def counted_organizations(
     return found
 
 
-def demo_only(session: Session, organizations: Collection[Organization]) -> bool | None:
+def demo_only(
+    session: Session,
+    organizations: Collection[Organization],
+    plans: dict[uuid.UUID, Plan | None] | None = None,
+) -> bool | None:
     """Si la carrera de la persona sale solo de organizaciones de demo; None si ninguna
-    cuenta para su carrera (todavía no tiene perfil)."""
-    shown = achievements.career_organizations(session, organizations)
+    cuenta para su carrera (todavía no tiene perfil). `plans`: los planes ya leídos,
+    compartidos entre personas (ver `achievements.career_organizations`)."""
+    shown = achievements.career_organizations(session, organizations, plans)
     if not shown:
         return None
     return all(org.is_demo for org in organizations if org.id in shown)
@@ -153,10 +159,11 @@ def refresh_people(session: Session, person_ids: Collection[uuid.UUID]) -> None:
         ).all()
     }
     organizations = counted_organizations(session, list(persons))
+    plans: dict[uuid.UUID, Plan | None] = {}
     for person_id, person in persons.items():
         if people.is_minor(person):
             continue
-        demo = demo_only(session, organizations.get(person_id, []))
+        demo = demo_only(session, organizations.get(person_id, []), plans)
         if demo is None:
             continue
         assign(session, person, demo)
@@ -248,6 +255,8 @@ def sitemap_links(session: Session) -> list[str]:
     (E13.4) y que no sale solo de organizaciones de demo (la demo no se indexa), en
     orden alfabético."""
     organizations = counted_organizations(session)
+    # Cada plan se lee una vez: sin esto, una consulta por persona.
+    plans: dict[uuid.UUID, Plan | None] = {}
     links = []
     for person in session.exec(
         select(Person).where(col(Person.profile_link).is_not(None))
@@ -258,7 +267,7 @@ def sitemap_links(session: Session) -> list[str]:
             or person.id not in organizations
         ):
             continue
-        if demo_only(session, organizations[person.id]) is False:
+        if demo_only(session, organizations[person.id], plans) is False:
             links.append(person.profile_link)
     return sorted(links)
 

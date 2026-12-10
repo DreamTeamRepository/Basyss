@@ -15,6 +15,7 @@ from app.models import Game, GameStatus, OrgRole, get_datetime_utc
 from tests.utils.liga import Liga, regular_season
 from tests.utils.organization import create_member, create_organization, platform_admin
 from tests.utils.user import user_authentication_headers
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 
@@ -265,7 +266,7 @@ def test_search_finds_tournaments_teams_people_and_venues(
             "last_name": "Silbato",
             "birth_date": "1990-01-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "roles": ["referee"],
         },
     )
@@ -333,7 +334,7 @@ def test_search_stays_in_the_organization_and_hides_people_from_players(
             "last_name": "Pito",
             "birth_date": "1990-01-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "roles": ["referee"],
         },
     )

@@ -2,7 +2,6 @@
 en el orden de las fechas de los partidos (no en el de carga), un partido de menos de
 10 la corta, el hito cae en el partido que cruza el número y un menor no tiene ninguno."""
 
-import random
 import uuid
 from typing import Any
 
@@ -12,6 +11,7 @@ from sqlmodel import Session
 from app.models import Person
 from tests.api.routes.test_achievements import Equipo
 from tests.api.routes.test_achievements import person_achievements as achievements
+from tests.utils.utils import unique_document
 
 # Los tipos de E12.2. Los premios de E12.3 (MVP del partido, de la fecha, equipo
 # ideal) caen en estos mismos partidos y se prueban en `test_round_awards.py`.
@@ -92,7 +92,7 @@ def test_a_minor_has_no_milestones_or_streaks(client: TestClient, db: Session) -
             "last_name": "Goleador",
             "birth_date": "2012-05-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 77,
         },
     )

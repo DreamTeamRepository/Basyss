@@ -1,7 +1,6 @@
 """Páginas públicas de equipo y jugador (E6.6): plantel, partidos y estadísticas, la
 valoración explicada y los menores con nombre e inicial."""
 
-import random
 from typing import Any
 
 import pytest
@@ -12,6 +11,7 @@ from app.core.config import settings
 from tests.api.routes.test_box_scores import box, finish, lines
 from tests.api.routes.test_lineups import Alineacion
 from tests.utils.liga import Liga
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 
@@ -28,7 +28,7 @@ def a(client: TestClient, db: Session) -> Alineacion:
             "last_name": "Pequeño",
             "birth_date": "2012-05-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 77,
         },
     )
@@ -93,7 +93,7 @@ def test_player_line_for_the_placa(a: Alineacion) -> None:
             "last_name": "Chiquita",
             "birth_date": "2013-03-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 88,
         },
     )
@@ -138,7 +138,7 @@ def test_leaders_with_brand_and_minor(a: Alineacion) -> None:
             "last_name": "Pérez",
             "birth_date": "2011-03-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 78,
         },
     )

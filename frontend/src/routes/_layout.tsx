@@ -26,7 +26,7 @@ function Layout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-card">
+      <SidebarInset className="min-w-0 bg-card">
         <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur-sm supports-[backdrop-filter]:bg-card/75">
           <SidebarTrigger className="text-muted-foreground" />
           <SearchCommand />

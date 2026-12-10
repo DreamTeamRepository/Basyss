@@ -197,6 +197,10 @@ test("Quien reclamó su persona oculta su perfil de carrera y lo vuelve a mostra
   await expect(
     page.getByRole("heading", { name: "No encontramos este perfil" }),
   ).toBeVisible()
+  await page.goto(playerPage)
+  await expect(
+    page.getByText("No hay una página de este jugador en el torneo."),
+  ).toBeVisible()
   // La planilla del partido sigue con su nombre y sus puntos, sin link.
   await page.goto(`/${slug}/torneos/${tournamentId}/partidos/${gameId}`)
   const row = page.getByRole("row", { name: new RegExp(name) })

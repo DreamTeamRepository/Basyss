@@ -15,9 +15,11 @@ from app import assign_profile_links
 from app.core.config import settings
 from app.domain import profile_link
 from app.models import Person
+from tests.api.routes.test_achievements_queries import counting
 from tests.api.routes.test_box_scores import box, finish, lines
 from tests.api.routes.test_career import mark_demo
 from tests.api.routes.test_lineups import Alineacion
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 WHATSAPP = "WhatsApp/2.23.20.0 A"
@@ -29,7 +31,7 @@ def unique(prefix: str) -> str:
 
 
 def document() -> str:
-    return str(random.randint(10_000_000, 99_999_999))
+    return unique_document()
 
 
 def add_player(
@@ -312,6 +314,27 @@ def test_sitemap_lists_public_profiles(client: TestClient, db: Session) -> None:
     assert f"<loc>{base}/j/{link_of(db, adult['person_id'])}</loc>" in r.text
     assert f"sol-{last.lower()}" not in r.text
     assert link_of(db, minor["person_id"]) is None
+
+
+def test_sitemap_queries_do_not_grow(client: TestClient, db: Session) -> None:
+    """El sitemap de perfiles lee cada plan una vez: las consultas no crecen con la
+    cantidad de personas (antes, una por persona con link)."""
+    a = Alineacion(client, db)
+    add_player(a, a.home, "Ana", unique("Mapa"))
+    play(a)
+    with counting() as before:
+        assert client.get(f"{API}/public/profiles/sitemap.xml").status_code == 200
+    b = Alineacion(client, db)
+    for n in range(4):
+        add_player(b, b.home, f"Ana{'abcd'[n]}", unique("Mapa"))
+    play(b)
+    with counting() as after:
+        r = client.get(f"{API}/public/profiles/sitemap.xml")
+        assert r.status_code == 200
+    # Las personas, sus organizaciones y un plan por cada plan distinto (en la corrida
+    # entera hay más planes de otras pruebas): no una consulta por persona.
+    assert len(after) == len(before), after
+    assert len(after) < r.text.count("<loc>")
 
 
 def test_backfill_assigns_missing_links(client: TestClient, db: Session) -> None:
