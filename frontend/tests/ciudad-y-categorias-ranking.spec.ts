@@ -71,6 +71,10 @@ test("Cargar la ciudad desde los datos de la organización", async ({
   await page.getByRole("combobox", { name: "Ciudad", exact: true }).click()
   const search = page.getByRole("combobox", { name: "Buscar la ciudad" })
   await expect(search).toBeFocused()
+  // La lista se abre en un diálogo con nombre (axe: aria-dialog-name).
+  await expect(
+    page.getByRole("dialog", { name: "Elegir la ciudad" }),
+  ).toBeVisible()
   await search.fill("villa nueva")
   await expect(
     page.getByRole("option", { name: /^Villa Nueva · General San Martín/ }),
@@ -107,6 +111,13 @@ test("Cargar y cambiar la ciudad desde la plataforma", async ({ page }) => {
   await expect(page.getByRole("row")).toHaveCount(2, { timeout: 10_000 })
   const row = page.getByRole("row").filter({ hasText: slug })
   await expect(row).toContainText("Villa María, Córdoba")
+  // Con la columna de la ciudad, la tabla se desplaza adentro de su borde: la página
+  // no se ensancha (antes, "Desactivar" quedaba cortado a 1440 px).
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true)
   await row.getByRole("button", { name: "Editar Liga de prueba" }).click()
   const dialog = page.getByRole("dialog")
   await chooseCity(page, "Santa Fe", "rosario", /^Rosario · Rosario/)

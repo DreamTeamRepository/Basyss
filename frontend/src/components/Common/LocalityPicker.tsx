@@ -180,7 +180,7 @@ export function LocalityPicker({
                 variant="outline"
                 role="combobox"
                 aria-expanded={open}
-                aria-haspopup="listbox"
+                aria-haspopup="dialog"
                 aria-labelledby={cityLabelId}
                 aria-describedby={error ? errorId : undefined}
                 aria-invalid={Boolean(error)}
@@ -196,6 +196,7 @@ export function LocalityPicker({
             </PopoverTrigger>
             <PopoverContent
               align="start"
+              aria-label="Elegir la ciudad"
               className="w-(--radix-popover-trigger-width) min-w-72 p-0"
             >
               <input
