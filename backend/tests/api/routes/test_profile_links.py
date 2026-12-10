@@ -331,8 +331,10 @@ def test_sitemap_queries_do_not_grow(client: TestClient, db: Session) -> None:
     with counting() as after:
         r = client.get(f"{API}/public/profiles/sitemap.xml")
         assert r.status_code == 200
-    assert len(after) == len(before) <= 4, after
-    assert r.text.count("<loc>") > 4
+    # Las personas, sus organizaciones y un plan por cada plan distinto (en la corrida
+    # entera hay más planes de otras pruebas): no una consulta por persona.
+    assert len(after) == len(before), after
+    assert len(after) < r.text.count("<loc>")
 
 
 def test_backfill_assigns_missing_links(client: TestClient, db: Session) -> None:
