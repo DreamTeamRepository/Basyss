@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Share2 } from "lucide-react"
 import { useState } from "react"
@@ -10,6 +11,7 @@ import type {
   SeasonLeaderPlace,
 } from "@/client"
 import { AchievementCards } from "@/components/Public/Achievements"
+import { personRankingQueryOptions } from "@/components/Public/queries"
 import TeamCrest from "@/components/Public/TeamCrest"
 import { Button } from "@/components/ui/button"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
@@ -179,10 +181,67 @@ function CurrentSeason({ season }: { season: ProfileSeason }) {
   )
 }
 
-/** El ranking de su categoría en su ciudad y su provincia (E13.3): todavía no hay, así
- * que no se muestra nada. Queda el lugar en la página. */
-function ProfileRanking(_props: { profile: PublicProfile }) {
-  return null
+/** Su lugar en el ranking de cada categoría de ranking donde llega al mínimo, en su
+ * ciudad y en su provincia (E13.3): "2° en Villa María · Maxi +35 masculino". Cada
+ * lugar lleva a ese ranking. Si no rankea en ninguno, no se muestra. */
+function ProfileRanking({ profile }: { profile: PublicProfile }) {
+  const { data } = useQuery(personRankingQueryOptions(profile.person_id))
+  const places = data?.places ?? []
+  if (places.length === 0) return null
+  return (
+    <section aria-labelledby="ranking" className="flex flex-col gap-2">
+      <h2
+        id="ranking"
+        className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold"
+      >
+        Ranking
+        <small className="text-xs font-medium text-muted-foreground">
+          Valoración promedio · últimos 12 meses
+        </small>
+      </h2>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {places.map((place) => {
+          const where =
+            place.zone.kind === "city"
+              ? { ciudad: place.zone.code }
+              : { provincia: place.zone.code }
+          return (
+            <li
+              key={`${place.ranking_category.id}-${place.zone.kind}`}
+              className="rounded-xl border bg-card"
+            >
+              <Link
+                to="/ranking"
+                search={{ categoria: place.ranking_category.id, ...where }}
+                className="flex items-center gap-3 rounded-xl p-3 hover:bg-muted/60"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "type-score w-14 shrink-0 text-right text-4xl",
+                    place.position <= 3 && "text-win",
+                  )}
+                >
+                  {place.position}°
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-semibold">
+                    {place.position}° en {place.zone.name} ·{" "}
+                    {place.ranking_category.label}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    de {place.total} ·{" "}
+                    {plural(place.games, "partido", "partidos")} ·{" "}
+                    {average(place.efficiency_average)} de valoración
+                  </span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
 }
 
 /** Los puntos partido a partido, en una línea (el mejor partido, marcado). */

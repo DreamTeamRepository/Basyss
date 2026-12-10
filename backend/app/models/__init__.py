@@ -187,11 +187,20 @@ from app.models.public_mvp import (
     PublicMvpVoteCreate,
 )
 from app.models.ranking import (
+    PersonRankingPlace,
+    PersonRankingPublic,
     RankingCategoriesPublic,
     RankingCategory,
     RankingCategoryCreate,
+    RankingCategoryLabel,
     RankingCategoryPublic,
     RankingCategoryUpdate,
+    RankingEntryPublic,
+    RankingOptionCategory,
+    RankingOptionsPublic,
+    RankingPublic,
+    RankingZone,
+    RankingZonePublic,
 )
 from app.models.rosters import (
     RosterCandidate,
@@ -522,5 +531,14 @@ __all__ = [
     "RankingCategoryPublic",
     "RankingCategoriesPublic",
     "RankingCategoryUpdate",
+    "RankingCategoryLabel",
+    "RankingEntryPublic",
+    "RankingOptionCategory",
+    "RankingOptionsPublic",
+    "RankingPublic",
+    "RankingZone",
+    "RankingZonePublic",
+    "PersonRankingPlace",
+    "PersonRankingPublic",
     "get_datetime_utc",
 ]

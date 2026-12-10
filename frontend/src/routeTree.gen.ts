@@ -14,6 +14,7 @@ import { Route as OrgSlugRouteImport } from './routes/$orgSlug'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as OrgSlugIndexRouteImport } from './routes/$orgSlug/index'
@@ -74,6 +75,11 @@ const InvitacionRoute = InvitacionRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RankingRoute = RankingRouteImport.update({
+  id: '/ranking',
+  path: '/ranking',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecoverPasswordRoute = RecoverPasswordRouteImport.update({
@@ -290,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/$orgSlug': typeof OrgSlugRouteWithChildren
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
+  '/ranking': typeof RankingRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/plataforma': typeof LayoutPlataformaRouteRouteWithChildren
@@ -332,6 +339,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
+  '/ranking': typeof RankingRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof LayoutAdminRoute
@@ -374,6 +382,7 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
+  '/ranking': typeof RankingRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_layout/plataforma': typeof LayoutPlataformaRouteRouteWithChildren
@@ -419,6 +428,7 @@ export interface FileRouteTypes {
     | '/$orgSlug'
     | '/invitacion'
     | '/login'
+    | '/ranking'
     | '/recover-password'
     | '/reset-password'
     | '/plataforma'
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/'
     | '/invitacion'
     | '/login'
+    | '/ranking'
     | '/recover-password'
     | '/reset-password'
     | '/admin'
@@ -502,6 +513,7 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/invitacion'
     | '/login'
+    | '/ranking'
     | '/recover-password'
     | '/reset-password'
     | '/_layout/plataforma'
@@ -547,6 +559,7 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   InvitacionRoute: typeof InvitacionRoute
   LoginRoute: typeof LoginRoute
+  RankingRoute: typeof RankingRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   JLinkRoute: typeof JLinkRoute
@@ -588,6 +601,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ranking': {
+      id: '/ranking'
+      path: '/ranking'
+      fullPath: '/ranking'
+      preLoaderRoute: typeof RankingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recover-password': {
@@ -987,6 +1007,7 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   InvitacionRoute: InvitacionRoute,
   LoginRoute: LoginRoute,
+  RankingRoute: RankingRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   JLinkRoute: JLinkRoute,
