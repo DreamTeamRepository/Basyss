@@ -4,7 +4,7 @@ La base de pruebas es una sola para toda la corrida: cada prueba mira solo a sus
 jugadores (con nombres propios) y usa una categoría de ranking distinta para que el
 orden no dependa de lo que cargaron las demás."""
 
-import random
+import itertools
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -29,9 +29,12 @@ from tests.utils.ranking import (
 API = settings.API_V1_STR
 
 
+_tags = itertools.count(100_000)
+
+
 def tag() -> str:
-    """Un apellido que no usa otra prueba."""
-    return f"R{random.randint(100_000, 999_999)}"
+    """Un apellido que no usa otra prueba (la base de pruebas es una por corrida)."""
+    return f"R{next(_tags)}"
 
 
 def ranking(

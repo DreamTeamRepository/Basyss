@@ -3,7 +3,6 @@ la fecha completa, los W.O. no cuentan ni bloquean, el desempate, el menor con i
 la serie que ya tiene ganador, los logros de la persona (cuántas veces fue MVP del
 partido) y acceso cruzado."""
 
-import random
 import uuid
 from typing import Any
 
@@ -14,6 +13,7 @@ from app.core.config import settings
 from app.models import Plan
 from tests.api.routes.test_knockout_fixtures import build, knockout
 from tests.utils.liga import LIGA_EMPRESARIAL, Liga
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 
@@ -69,7 +69,7 @@ class Torneo:
                 "last_name": last,
                 "birth_date": birth_date,
                 "document_type": "dni",
-                "document_number": str(random.randint(10_000_000, 99_999_999)),
+                "document_number": unique_document(),
                 "jersey_number": self.jerseys,
             },
         )

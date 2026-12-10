@@ -4,7 +4,6 @@ premios guardados hacen que leer los logros no vuelva a armar el fixture de cada
 de cada jugador (antes, unas 20 consultas más por torneo). Los tiempos se miden aparte,
 en `.github/workflows/perf-logros.yml` (`scripts/perf_logros.py`)."""
 
-import random
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -16,6 +15,7 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.core.db import engine
 from tests.utils.liga import LIGA_EMPRESARIAL, Liga
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 MAX_QUERIES = 20
@@ -46,10 +46,7 @@ class Historia:
         self.client = client
         self.liga = Liga(client, db, LIGA_EMPRESARIAL[:2])
         teams = [r["team"]["id"] for r in self.liga.registrations]
-        people = {
-            team: [str(random.randint(10_000_000, 99_999_999)) for _ in range(PLAYERS)]
-            for team in teams
-        }
+        people = {team: [unique_document() for _ in range(PLAYERS)] for team in teams}
         self.played: list[tuple[str, dict[str, Any], dict[str, list[Any]]]] = []
         for n in range(tournaments):
             if n == 0:

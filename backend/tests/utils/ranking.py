@@ -2,7 +2,6 @@
 con su ciudad, un torneo de una categoría asociada a una categoría de ranking, seis
 equipos en todos contra todos y los partidos del primer equipo con planilla."""
 
-import random
 import uuid
 from datetime import datetime
 from typing import Any
@@ -13,6 +12,7 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.models import Game
 from tests.utils.liga import LIGA_EMPRESARIAL, Liga
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 CORDOBA = "14"
@@ -30,7 +30,7 @@ def ranking_category_id(client: TestClient, name: str, gender: str = "male") -> 
 
 
 def document() -> str:
-    return str(random.randint(10_000_000, 99_999_999))
+    return unique_document()
 
 
 class LigaDeZona:

@@ -2,7 +2,6 @@
 planillero, el atajo para programar una fecha, los avisos, la vista por fecha y mis
 partidos."""
 
-import random
 import uuid
 from typing import Any
 
@@ -16,6 +15,7 @@ from app.services import organizations as org_service
 from tests.utils.liga import Liga, regular_season
 from tests.utils.organization import Member, create_member, platform_admin
 from tests.utils.user import user_authentication_headers
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 # Sábado 7 de marzo de 2026 en Argentina (UTC−3).
@@ -64,7 +64,7 @@ class Programacion:
                 "last_name": last_name,
                 "birth_date": "1990-01-01",
                 "document_type": "dni",
-                "document_number": str(random.randint(10_000_000, 99_999_999)),
+                "document_number": unique_document(),
                 "roles": roles,
             },
         )
@@ -201,7 +201,7 @@ def test_validations(client: TestClient, db: Session, p: Programacion) -> None:
             "last_name": "Ajeno",
             "birth_date": "1990-01-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "roles": ["referee"],
         },
     )
