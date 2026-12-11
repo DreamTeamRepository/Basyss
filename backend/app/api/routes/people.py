@@ -36,6 +36,7 @@ from app.models import (
     PersonMergeCreate,
     PersonPublic,
     PersonRole,
+    ProfileVisibilityUpdate,
 )
 from app.services import organizations as org_service
 from app.services import people as service
@@ -297,4 +298,18 @@ def update_my_person(
     data: IdentityUpdate,
 ) -> Any:
     person = service.update_my_identity(session, current_user, data)
+    return service.person_public(session, person, storage)
+
+
+@me_router.put("/person/profile-visibility", response_model=PersonPublic)
+def update_my_profile_visibility(
+    session: SessionDep,
+    storage: StorageDep,
+    current_user: CurrentUser,
+    data: ProfileVisibilityUpdate,
+) -> Any:
+    """Oculta (`hidden: true`) o vuelve a mostrar el perfil de carrera de la persona
+    que reclamó la cuenta (E13.4): su link propio, su ranking, su página en cada torneo,
+    sus logros y sus placas individuales. Sus planillas siguen siendo del torneo."""
+    person = service.set_my_profile_hidden(session, current_user, data.hidden)
     return service.person_public(session, person, storage)

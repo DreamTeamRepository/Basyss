@@ -8,7 +8,7 @@ Reglas que sostiene este módulo (las decisiones están en `app/domain/season_su
   partido) rehace las proyecciones y se ve en la próxima lectura.
 - Existe solo cuando terminó el torneo entero (cada partido finalizado o cerrado, salvo
   los de una serie ya definida) y para quien jugó en él con planilla. Un menor no tiene
-  resumen.
+  resumen; quien ocultó su perfil de carrera (E13.4), tampoco (404).
 - Los números son los de la página del jugador en el torneo (`PlayerTournamentStats`);
   el mejor partido sale de sus líneas de planilla y su lugar en los líderes, del ranking
   entero del torneo (`player_stats.read_leaders`).
@@ -37,6 +37,7 @@ from app.domain.season_summary import (
     best_game,
     previous_tournament,
 )
+from app.errors import NotFoundError
 from app.models import (
     AchievementLine,
     AwardGame,
@@ -91,7 +92,7 @@ def _percent(made: int, attempted: int) -> float | None:
     return round(100 * made / attempted, 1) if attempted else None
 
 
-def _totals(rows: Iterable[PlayerTournamentStats]) -> SeasonTotals:
+def tournament_totals(rows: Iterable[PlayerTournamentStats]) -> SeasonTotals:
     """Los números de un torneo, sumando sus inscripciones (si pasó de un equipo a
     otro del mismo torneo)."""
     sums: dict[str, int] = defaultdict(int)
@@ -214,11 +215,11 @@ def _previous(
         season_name=season.name,
         organization_slug=previous_org.slug,
         organization_name=previous_org.name,
-        totals=_totals(stats for stats, *_ in chosen),
+        totals=tournament_totals(stats for stats, *_ in chosen),
     )
 
 
-def _leader_places(
+def leader_places(
     session: Session, tournament: Tournament, person_id: uuid.UUID
 ) -> list[SeasonLeaderPlace]:
     ranking = player_stats.read_leaders(session, tournament, limit=None, brands=False)
@@ -322,8 +323,11 @@ def season_summary(
     person_id: uuid.UUID,
 ) -> PublicSeasonSummary | None:
     """El resumen de la persona en el torneo, o None si todavía no hay: el torneo no
-    terminó, no jugó con planilla o es menor."""
+    terminó, no jugó con planilla o es menor. Si ocultó su perfil (E13.4), no hay
+    resumen ni placas: 404, como su página en el torneo."""
     person = session.get(Person, person_id)
+    if person and person.profile_hidden:
+        raise NotFoundError("Jugador no encontrado")
     if not person or people.is_minor(person):
         return None
     rows = _person_stats(session, person_id)
@@ -370,8 +374,8 @@ def season_summary(
         team_short_name=team.short_name,
         team_brand=brands.get(team.id),
         sponsor=sponsors.public_sponsor(plan, tournament, storage),
-        totals=_totals(stats for stats, *_ in mine),
-        leaders=_leader_places(session, tournament, person_id),
+        totals=tournament_totals(stats for stats, *_ in mine),
+        leaders=leader_places(session, tournament, person_id),
         best_game=best,
         previous=_previous(session, organization, tournament, person_id, rows),
         awards=SeasonAwards(**counts),

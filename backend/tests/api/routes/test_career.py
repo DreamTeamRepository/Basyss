@@ -2,7 +2,6 @@
 públicas de la persona; un menor no tiene perfil público; las organizaciones de demo
 no se mezclan con las reales (E11.1)."""
 
-import random
 import uuid
 
 from fastapi.testclient import TestClient
@@ -12,6 +11,7 @@ from app.core.config import settings
 from app.models import Organization, OrgPerson, Plan, PlayerTournamentStats
 from tests.api.routes.test_box_scores import box, finish, lines
 from tests.api.routes.test_lineups import Alineacion
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 
@@ -172,7 +172,7 @@ def test_minor_has_no_public_profile(client: TestClient, db: Session) -> None:
             "last_name": "Pequeño",
             "birth_date": "2012-05-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 77,
         },
     )

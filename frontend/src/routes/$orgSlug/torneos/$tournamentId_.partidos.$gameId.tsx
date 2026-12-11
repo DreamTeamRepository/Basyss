@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
-
 import { PublicService, type TeamBoxScorePublic } from "@/client"
 import { STATUS_LABELS } from "@/components/Games/GameResultDialog"
 import { PlayerLinePlacaButton, ResultPlacaButton } from "@/components/Placas"
 import { GameAchievements } from "@/components/Public/Achievements"
 import { PlayByPlay, useLivePlays } from "@/components/Public/LivePlays"
+import { PlayerPageLink } from "@/components/Public/PlayerPageLink"
 import PublicMvpPoll from "@/components/Public/PublicMvpPoll"
 import {
   publicKey,
@@ -97,13 +97,14 @@ function TeamBox({
               <TableRow key={line.roster_entry_id}>
                 <TableCell className="font-medium whitespace-nowrap">
                   {line.jersey_number ?? "–"}{" "}
-                  <Link
-                    to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
-                    params={{ orgSlug, tournamentId, personId: line.person_id }}
-                    className="hover:underline"
+                  <PlayerPageLink
+                    orgSlug={orgSlug}
+                    tournamentId={tournamentId}
+                    personId={line.person_id}
+                    hidden={line.profile_hidden}
                   >
                     {line.first_name} {line.last_name}
-                  </Link>
+                  </PlayerPageLink>
                 </TableCell>
                 {COLUMNS.map(([name, value]) => (
                   <TableCell key={name} className="text-right tabular">

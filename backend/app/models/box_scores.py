@@ -69,6 +69,9 @@ class BoxScoreLinePublic(BoxScoreStats):
     # En la planilla pública: un menor va con nombre e inicial y sin placa individual
     # (E11.6).
     is_minor: bool = False
+    # Ocultó su perfil de carrera (E13.4): la línea sigue igual, pero sin link a su
+    # página ni a su perfil y sin placa individual.
+    profile_hidden: bool = False
 
 
 class TeamBoxScorePublic(SQLModel):

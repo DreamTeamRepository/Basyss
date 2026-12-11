@@ -24,6 +24,7 @@ from app.models import (
 from app.services import round_awards
 from tests.api.routes.test_knockout_fixtures import build, knockout
 from tests.api.routes.test_round_awards import Torneo, kinds, person_achievements
+from tests.utils.utils import unique_document
 
 API = app_settings.API_V1_STR
 AWARD_KINDS = ("game_mvp", "round_mvp", "round_ideal_team")
@@ -202,7 +203,7 @@ def test_merge_keeps_the_awards(
             "last_name": "Carga",
             "birth_date": "1995-01-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 99,
         },
     )

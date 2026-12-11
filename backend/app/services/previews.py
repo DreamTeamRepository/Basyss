@@ -6,7 +6,11 @@ Los bots de vista previa no ejecutan JavaScript y muchos no piden HTML (no manda
 
 La portada (`/`) tiene la suya, para quien organiza una liga; el resto, la general.
 Las páginas públicas (#47) suman la suya (torneo, fixture, tabla, partido) en
-`preview_for`, sin revelar organizaciones que no son públicas (ADR 0003).
+`preview_for`, sin revelar organizaciones que no son públicas (ADR 0003). El perfil de
+carrera por link propio (`/j/<link>`, E13.2) también, con la imagen general (ADR 0012) y
+nunca para un menor (que no tiene perfil). El ranking (`/ranking`, E13.3) arma la suya
+con los filtros del link ("Ranking Maxi +35 masculino · Villa María"), con la imagen
+general.
 """
 
 import contextlib
@@ -68,7 +72,7 @@ def is_page(path: str) -> bool:
     return not path.startswith(NOT_PAGES)
 
 
-def preview_for(path: str) -> Preview:
+def preview_for(path: str, query: str = "") -> Preview:
     """La vista previa de la página: la de la organización, el torneo o el partido si son
     públicos (#47 y E5.6); si no, la general (sin revelar qué organizaciones existen)."""
     base = settings.FRONTEND_HOST.rstrip("/")
@@ -78,6 +82,12 @@ def preview_for(path: str) -> Preview:
             description=LANDING_DESCRIPTION,
             url=f"{base}/",
             image=f"{base}{LANDING_IMAGE_PATH}",
+        )
+    if path.strip("/") == RANKING_PATH:
+        return Preview(
+            *_ranking_preview(query),
+            url=f"{base}/{RANKING_PATH}" + (f"?{query}" if query else ""),
+            image=f"{base}{IMAGE_PATH}",
         )
     title, description = (
         f"{settings.PROJECT_NAME}: fixture, tabla y resultados",
@@ -103,6 +113,8 @@ def _public_preview(path: str) -> tuple[str, str] | None:
     parts = [p for p in path.split("/") if p]
     if not parts:
         return None
+    if parts[0] == "j" and len(parts) == 2:
+        return _profile_preview(parts[1])
     with Session(engine) as session:
         org = session.exec(
             select(Organization).where(Organization.slug == parts[0])
@@ -139,6 +151,85 @@ def _public_preview(path: str) -> tuple[str, str] | None:
             f"{tournament.name} · {org.name}",
             "Fixture, tabla de posiciones y resultados.",
         )
+
+
+RANKING_PATH = "ranking"
+RANKING_TITLE = "Ranking de jugadores"
+RANKING_DESCRIPTION = (
+    "Los jugadores de cada categoría por valoración promedio en los últimos 12 meses, "
+    "por ciudad y por provincia."
+)
+
+
+def _ranking_preview(query: str) -> tuple[str, str]:
+    """El título con la categoría de ranking y la zona del link
+    (`?categoria=<id>&ciudad=<código>` o `&provincia=<código>`); si faltan o no
+    existen, el general del ranking."""
+    from urllib.parse import parse_qs
+
+    from sqlmodel import Session
+
+    from app.core.db import engine
+    from app.domain.ranking import MIN_GAMES
+    from app.models import RankingCategory, RankingZone
+    from app.services import rankings
+
+    general = f"{RANKING_TITLE} · {settings.PROJECT_NAME}", RANKING_DESCRIPTION
+    params = {key: values[0] for key, values in parse_qs(query).items()}
+    zone, code = (
+        (RankingZone.CITY, params["ciudad"])
+        if params.get("ciudad")
+        else (RankingZone.PROVINCE, params.get("provincia", ""))
+    )
+    with contextlib.suppress(Exception), Session(engine) as session:
+        category = session.get(RankingCategory, uuid.UUID(params["categoria"]))
+        if category is None:
+            return general
+        label = rankings.category_label(category).label
+        if not code:
+            return f"Ranking {label}", RANKING_DESCRIPTION
+        place = rankings.zone_public(zone, code).name
+        return (
+            f"Ranking {label} · {place}",
+            f"Los jugadores de {place} por valoración promedio en los últimos 12 "
+            f"meses, con al menos {MIN_GAMES} partidos.",
+        )
+    return general
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def _profile_preview(link: str) -> tuple[str, str] | None:
+    """El perfil de carrera: el nombre y su carrera (partidos, puntos y organizaciones).
+    None si no hay perfil (menor, link que no existe): queda la general."""
+    from sqlmodel import Session
+
+    from app.core.db import engine
+    from app.errors import NotFoundError
+    from app.services import career
+
+    with Session(engine) as session:
+        try:
+            profile = career.public_profile(session, link)
+        except NotFoundError:
+            return None
+    totals = profile.totals
+    where = (
+        profile.tournaments[0].organization_name
+        if profile.organizations == 1
+        else _count(profile.organizations, "organización", "organizaciones")
+    )
+    average = f"{totals.points_average:.1f}".replace(".", ",")
+    description = (
+        f"{_count(totals.games, 'partido', 'partidos')} · "
+        f"{_count(totals.points, 'punto', 'puntos')} ({average} por partido) · "
+        f"{where}"
+    )
+    if profile.is_demo:
+        description += " · Datos de ejemplo"
+    return f"{profile.name} · Perfil de carrera", description
 
 
 def render(index_html: str, preview: Preview) -> str:

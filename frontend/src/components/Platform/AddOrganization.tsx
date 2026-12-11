@@ -7,6 +7,11 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { type OrganizationCreate, OrganizationsService } from "@/client"
+import {
+  type CityValue,
+  LocalityPicker,
+  NO_CITY,
+} from "@/components/Common/LocalityPicker"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -92,6 +97,9 @@ const AddOrganization = () => {
   const [isOpen, setIsOpen] = useState(false)
   // Mientras no lo toque a mano, el identificador sigue al nombre.
   const [slugTouched, setSlugTouched] = useState(false)
+  // La ciudad es opcional al crearla: la puede cargar después su administrador.
+  const [city, setCity] = useState<CityValue>(NO_CITY)
+  const [cityError, setCityError] = useState<string>()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
 
@@ -113,9 +121,19 @@ const AddOrganization = () => {
       )
       form.reset()
       setSlugTouched(false)
+      setCity(NO_CITY)
       setIsOpen(false)
     },
     onError: (error) => {
+      // 422 con un texto (no de un campo): la ciudad que rechazó el servidor.
+      if (
+        error instanceof AxiosError &&
+        error.response?.status === 422 &&
+        typeof error.response.data?.detail === "string"
+      ) {
+        setCityError(extractErrorMessage(error))
+        return
+      }
       const field = fieldWithError(error)
       if (field) {
         form.setError(field, { message: extractErrorMessage(error) })
@@ -130,7 +148,17 @@ const AddOrganization = () => {
   })
 
   const onSubmit = ({ name, slug, admin_email, is_demo }: FormData) => {
-    mutation.mutate({ name, slug, admin_email: admin_email || null, is_demo })
+    if (city.province_code && !city.city_code) {
+      setCityError("Elegí la ciudad o quitá la provincia")
+      return
+    }
+    mutation.mutate({
+      name,
+      slug,
+      admin_email: admin_email || null,
+      is_demo,
+      ...city,
+    })
   }
 
   const onOpenChange = (open: boolean) => {
@@ -138,6 +166,8 @@ const AddOrganization = () => {
     if (!open) {
       form.reset()
       setSlugTouched(false)
+      setCity(NO_CITY)
+      setCityError(undefined)
     }
   }
 
@@ -149,7 +179,7 @@ const AddOrganization = () => {
           Nueva organización
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Nueva organización</DialogTitle>
           <DialogDescription>
@@ -216,6 +246,15 @@ const AddOrganization = () => {
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+
+              <LocalityPicker
+                value={city}
+                onChange={(value) => {
+                  setCity(value)
+                  setCityError(undefined)
+                }}
+                error={cityError}
               />
 
               <FormField

@@ -81,6 +81,12 @@ def is_minor(person: Person, today: date | None = None) -> bool:
     return age_on(person.birth_date, today or _today()) < ADULT_AGE
 
 
+def has_public_profile(person: Person) -> bool:
+    """Si la persona tiene perfil de carrera público (y con él, página del jugador en
+    cada torneo, logros, ranking y placas individuales): mayor y sin ocultar (E13.4)."""
+    return not person.profile_hidden and not is_minor(person)
+
+
 # --- Lecturas ----------------------------------------------------------------------
 
 
@@ -325,12 +331,20 @@ def _apply_identity(session: Session, person: Person, changes: dict[str, Any]) -
             raise ConflictError(
                 "Ya hay otra persona con ese documento: si son la misma, pedí una fusión"
             )
+    old_name = (person.first_name, person.last_name)
     for key, value in changes.items():
         if key in ("first_name", "last_name"):
             value = value.strip()
         setattr(person, key, value)
     person.updated_at = get_datetime_utc()
     session.add(person)
+    if (person.first_name, person.last_name) != old_name:
+        # El link propio pasa al del nombre nuevo y el viejo redirige (E13.2). Adentro:
+        # `profile_links` usa este módulo.
+        from app.services import profile_links
+
+        session.flush()
+        profile_links.rename(session, person, *old_name)
 
 
 def _ensure_not_refereeing(
@@ -557,6 +571,8 @@ def person_public(session: Session, person: Person, storage: Storage) -> PersonP
         claimed=person.user_id is not None,
         organization_count=len(_organization_ids(session, person.id)),
         created_at=person.created_at,
+        profile_link=None if is_minor(person) else person.profile_link,
+        profile_hidden=person.profile_hidden,
     )
 
 
@@ -712,9 +728,16 @@ def merge_people(
         vote.person_id = target.id
         session.add(vote)
 
+    # El link propio de la de origen (y sus links viejos) redirigen a la de destino.
+    from app.services import profile_links
+
     snapshot = source.model_dump(mode="json", warnings=False)
+    profile_links.merge(session, source, target)
     user_id = source.user_id
     target.photo_key = target.photo_key or source.photo_key
+    # Si cualquiera de las dos había ocultado su perfil (E13.4), queda oculto: lo vuelve
+    # a mostrar quien la reclamó.
+    target.profile_hidden = target.profile_hidden or source.profile_hidden
 
     session.delete(source)
     session.flush()
@@ -737,6 +760,8 @@ def merge_people(
         session.flush()
         for tournament_id in touched:
             projections.refresh_tournament(session, tournament_id)
+    session.flush()
+    profile_links.refresh_people(session, [target.id])
     session.commit()
     session.refresh(target)
     return target
@@ -794,6 +819,20 @@ def update_my_identity(session: Session, user: User, data: IdentityUpdate) -> Pe
             "El documento solo lo corrige el administrador de la plataforma"
         )
     _apply_identity(session, person, changes)
+    session.commit()
+    session.refresh(person)
+    return person
+
+
+def set_my_profile_hidden(session: Session, user: User, hidden: bool) -> Person:
+    """Oculta o vuelve a mostrar el perfil de carrera (E13.4). Solo la cuenta que
+    reclamó a la persona: no hay otro camino (ni la organización ni la plataforma)."""
+    person = my_person(session, user)
+    if not person:
+        raise NotFoundError("Tu cuenta no está vinculada a ninguna persona")
+    person.profile_hidden = hidden
+    person.updated_at = get_datetime_utc()
+    session.add(person)
     session.commit()
     session.refresh(person)
     return person

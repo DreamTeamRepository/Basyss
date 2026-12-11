@@ -1,4 +1,5 @@
 import {
+  Building2,
   CalendarRange,
   Contact,
   Layers,
@@ -69,6 +70,12 @@ export const organizationItems = (
           icon: Users,
           title: "Miembros",
           path: `/${organization.slug}/admin/miembros`,
+        },
+        // El nombre y la ciudad (E13.1).
+        {
+          icon: Building2,
+          title: "Datos",
+          path: `/${organization.slug}/admin/datos`,
         },
       ]
     : []),

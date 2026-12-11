@@ -63,6 +63,12 @@ from app.models.games import (
     TournamentGamePublic,
     TournamentGamesPublic,
 )
+from app.models.geo import (
+    LocalitiesPublic,
+    LocalityPublic,
+    ProvincePublic,
+    ProvincesPublic,
+)
 from app.models.home import (
     HomePending,
     HomeRoundToSchedule,
@@ -101,6 +107,7 @@ from app.models.organizations import (
     MembersPublic,
     MyOrganization,
     Organization,
+    OrganizationCityInput,
     OrganizationCreate,
     OrganizationPlatformUpdate,
     OrganizationPublic,
@@ -138,6 +145,8 @@ from app.models.people import (
     PersonMergeCreate,
     PersonPublic,
     PersonRole,
+    ProfileLinkRedirect,
+    ProfileVisibilityUpdate,
 )
 from app.models.player_stats import (
     LeaderPublic,
@@ -176,6 +185,22 @@ from app.models.public_mvp import (
     PublicMvpPollPublic,
     PublicMvpVote,
     PublicMvpVoteCreate,
+)
+from app.models.ranking import (
+    PersonRankingPlace,
+    PersonRankingPublic,
+    RankingCategoriesPublic,
+    RankingCategory,
+    RankingCategoryCreate,
+    RankingCategoryLabel,
+    RankingCategoryPublic,
+    RankingCategoryUpdate,
+    RankingEntryPublic,
+    RankingOptionCategory,
+    RankingOptionsPublic,
+    RankingPublic,
+    RankingZone,
+    RankingZonePublic,
 )
 from app.models.rosters import (
     RosterCandidate,
@@ -315,6 +340,8 @@ __all__ = [
     "PersonMergeCreate",
     "PersonPublic",
     "PersonRole",
+    "ProfileLinkRedirect",
+    "ProfileVisibilityUpdate",
     "RESERVED_SLUGS",
     "Feature",
     "Invitation",
@@ -494,5 +521,24 @@ __all__ = [
     "AwardRound",
     "AwardRoundPlayer",
     "AwardTournament",
+    "LocalitiesPublic",
+    "LocalityPublic",
+    "ProvincePublic",
+    "ProvincesPublic",
+    "OrganizationCityInput",
+    "RankingCategory",
+    "RankingCategoryCreate",
+    "RankingCategoryPublic",
+    "RankingCategoriesPublic",
+    "RankingCategoryUpdate",
+    "RankingCategoryLabel",
+    "RankingEntryPublic",
+    "RankingOptionCategory",
+    "RankingOptionsPublic",
+    "RankingPublic",
+    "RankingZone",
+    "RankingZonePublic",
+    "PersonRankingPlace",
+    "PersonRankingPublic",
     "get_datetime_utc",
 ]

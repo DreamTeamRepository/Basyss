@@ -6,6 +6,7 @@ import { type PublicGame, PublicService, type SponsorPublic } from "@/client"
 import { PlayerLinePlacaButton } from "@/components/Placas"
 import { lineSide } from "@/components/Placas/PlayerLinePlaca"
 import { AchievementCards } from "@/components/Public/Achievements"
+import { FollowButton } from "@/components/Public/FollowButton"
 import {
   publicKey,
   publicTournamentQueryOptions,
@@ -20,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useFavorites } from "@/hooks/useFavorites"
 
 export const Route = createFileRoute(
   "/$orgSlug/torneos/$tournamentId_/jugadores/$personId",
@@ -143,10 +145,13 @@ function PublicPlayerPage() {
           },
         })
       ).data,
+    // Sin página del jugador (sin partidos u oculta, E13.4) da 404: no se reintenta.
+    retry: false,
   })
   const { data: tournament } = useQuery(
     publicTournamentQueryOptions(orgSlug, tournamentId),
   )
+  const favorites = useFavorites(orgSlug)
   // Los logros de la persona en todas sus organizaciones (E12.1); un menor no tiene.
   const achievements = useQuery({
     queryKey: ["public", "people", personId, "achievements"],
@@ -162,7 +167,7 @@ function PublicPlayerPage() {
   if (isError || !data)
     return (
       <p className="text-muted-foreground">
-        Este jugador todavía no tiene partidos en el torneo.
+        No hay una página de este jugador en el torneo.
       </p>
     )
   const per = (total: number) =>
@@ -188,12 +193,38 @@ function PublicPlayerPage() {
       >
         ← {data.team_name}
       </Link>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{data.name}</h1>
-        <p className="text-muted-foreground">
-          {data.team_name} · {data.games}{" "}
-          {data.games === 1 ? "partido" : "partidos"}
-        </p>
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-bold tracking-tight">{data.name}</h1>
+          <p className="text-muted-foreground">
+            {data.team_name} · {data.games}{" "}
+            {data.games === 1 ? "partido" : "partidos"}
+          </p>
+          {/* Su perfil de carrera por el link propio (E13.2); un menor no tiene. */}
+          {data.link && (
+            <Link
+              to="/j/$link"
+              params={{ link: data.link }}
+              className="mt-1 inline-block text-sm font-medium text-primary hover:underline"
+            >
+              Ver su carrera →
+            </Link>
+          )}
+        </div>
+        {/* Favoritos (E13.5): a un menor no se lo sigue (a su equipo, sí). */}
+        {!data.is_minor && (
+          <FollowButton
+            name={data.name}
+            following={favorites.followsPlayer(personId)}
+            onToggle={() =>
+              favorites.togglePlayer({
+                id: personId,
+                name: data.name,
+                tournamentId,
+              })
+            }
+          />
+        )}
       </div>
       <section
         aria-label="Estadísticas"

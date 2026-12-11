@@ -57,7 +57,17 @@ def test_create_organization_invites_first_admin(
 
 @pytest.mark.parametrize(
     "slug",
-    ["Liga", "liga empresarial", "-liga", "liga-", "a", "login", "admin", "mesa"],
+    [
+        "Liga",
+        "liga empresarial",
+        "-liga",
+        "liga-",
+        "a",
+        "login",
+        "admin",
+        "mesa",
+        "ranking",
+    ],
 )
 def test_invalid_or_reserved_slug(
     client: TestClient, superuser_token_headers: dict[str, str], slug: str

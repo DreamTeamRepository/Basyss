@@ -12,6 +12,7 @@ Reglas que sostiene este módulo (la detección está en `app/domain/achievement
 - Orden: fecha y hora del partido; un partido sin fecha usa la de su creación (cuando se
   armó el fixture), que no cambia al cargar o corregir la planilla.
 - Solo mayores: un menor no tiene logros públicos (ni en su página ni en la del partido).
+  Tampoco quien ocultó su perfil de carrera (E13.4).
 - Para sumar una fuente de logros que no sale de la línea de la persona sola (MVP del
   partido, de la fecha, equipo ideal, MVP del público), se suma en `_detect`.
 - Premios (E12.3): el MVP del partido, el MVP de la fecha y el equipo ideal de la fecha
@@ -71,14 +72,22 @@ DETAILED = (DetailLevel.BOX_SCORE, DetailLevel.PLAY_BY_PLAY)
 
 
 def career_organizations(
-    session: Session, organizations: Iterable[Organization]
+    session: Session,
+    organizations: Iterable[Organization],
+    plans: dict[uuid.UUID, Plan | None] | None = None,
 ) -> set[uuid.UUID]:
     """Las organizaciones (activas) de una persona que cuentan para su carrera y sus
     logros. Primero sin mezclar demo con reales (E11.1) y después las que publican: quien
-    jugó en una real nunca ve su carrera armada con la demo, aunque la real no publique."""
+    jugó en una real nunca ve su carrera armada con la demo, aunque la real no publique.
+
+    `plans`: los planes ya leídos, para quien la llama por muchas personas (el sitemap
+    de perfiles, la asignación de links): se comparten entre llamadas y cada plan se lee
+    una vez. El mapa de identidad de la sesión no alcanza: guarda referencias débiles y
+    el plan se vuelve a pedir en cada llamada."""
     unique = {org.id: org for org in organizations if org.is_active}
     counted = without_demo_mix(unique.values(), lambda org: org.is_demo)
-    plans: dict[uuid.UUID, Plan | None] = {}
+    if plans is None:
+        plans = {}
     shown = set()
     for org in counted:
         if org.plan_id not in plans:
@@ -279,8 +288,8 @@ def people_achievements(
     person_ids: Collection[uuid.UUID],
     persons: Collection[Person] | None = None,
 ) -> dict[uuid.UUID, list[PublicAchievement]]:
-    """Los logros públicos de cada persona (mayor), del más viejo al más nuevo. Con
-    `persons`, las personas ya leídas (no se vuelven a pedir)."""
+    """Los logros públicos de cada persona (mayor y con el perfil sin ocultar), del más
+    viejo al más nuevo. Con `persons`, las personas ya leídas (no se vuelven a pedir)."""
     found = (
         persons
         if persons is not None
@@ -289,7 +298,7 @@ def people_achievements(
     adults = {
         person.id: person
         for person in found
-        if person.id in person_ids and not people.is_minor(person)
+        if person.id in person_ids and people.has_public_profile(person)
     }
     by_person: dict[uuid.UUID, list[PlayedGame]] = defaultdict(list)
     for p in _played(session, list(adults)):
@@ -303,8 +312,9 @@ def _achievements(
     by_person: dict[uuid.UUID, list[PlayedGame]],
 ) -> dict[uuid.UUID, list[PublicAchievement]]:
     counted: dict[uuid.UUID, list[PlayedGame]] = {}
+    plans: dict[uuid.UUID, Plan | None] = {}
     for person_id, played in by_person.items():
-        shown = career_organizations(session, (p.organization for p in played))
+        shown = career_organizations(session, (p.organization for p in played), plans)
         counted[person_id] = [p for p in played if p.organization.id in shown]
     opponents = _opponents(session, [p for ps in counted.values() for p in ps])
     awards = _awards(session, (p for ps in counted.values() for p in ps))
@@ -323,11 +333,11 @@ def _achievements(
 def person_history(
     session: Session, person: Person
 ) -> tuple[list[PublicAchievement], list[PlayedGame]]:
-    """Los logros de la persona (vacíos si es menor) y sus partidos que cuentan, de todas
+    """Los logros de la persona (vacíos si es menor o lo ocultó) y sus partidos que cuentan, de todas
     sus organizaciones (sin la regla de la carrera): el resumen de temporada saca de ahí
     su mejor partido sin volver a pedir las planillas (#262)."""
     played = _played(session, [person.id])
-    if people.is_minor(person):
+    if not people.has_public_profile(person):
         return [], played
     found = _achievements(
         session, {person.id: person}, {person.id: played} if played else {}

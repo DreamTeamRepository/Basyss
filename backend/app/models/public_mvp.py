@@ -77,6 +77,8 @@ class PublicMvpPlayer(SQLModel):
     # Un menor va con la inicial del apellido.
     last_name: str
     is_minor: bool = False
+    # Ocultó su perfil de carrera (E13.4): se lo puede votar, pero no tiene placa.
+    profile_hidden: bool = False
     jersey_number: int | None
     side: Literal["home", "away"]
     team_name: str

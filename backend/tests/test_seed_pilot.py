@@ -9,7 +9,7 @@ from sqlmodel import Session, func, select
 
 from app import seed_pilot
 from app.core.config import settings
-from app.models import Membership, Organization, User
+from app.models import Category, Membership, Organization, User
 
 API = settings.API_V1_STR
 
@@ -25,6 +25,16 @@ def test_pilot_league(client: TestClient, db: Session) -> None:
     assert db.exec(select(func.count()).select_from(User)).one() == users_before
     # La liga piloto es real: no es organización de demo (E11.1).
     assert not organization.is_demo
+    # En Villa María, Córdoba; su Masters, sin categoría de ranking hasta confirmarla
+    # con la liga (E13.1).
+    assert (organization.city_name, organization.province_name) == (
+        "Villa María",
+        "Córdoba",
+    )
+    [category] = db.exec(
+        select(Category).where(Category.organization_id == organization.id)
+    ).all()
+    assert category.ranking_category_id is None
     members = db.exec(
         select(Membership).where(Membership.organization_id == organization.id)
     ).all()

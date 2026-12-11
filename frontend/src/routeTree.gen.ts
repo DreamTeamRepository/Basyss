@@ -14,6 +14,7 @@ import { Route as OrgSlugRouteImport } from './routes/$orgSlug'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as OrgSlugIndexRouteImport } from './routes/$orgSlug/index'
@@ -21,14 +22,17 @@ import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutInicioRouteImport } from './routes/_layout/inicio'
 import { Route as LayoutPlataformaRouteRouteImport } from './routes/_layout/plataforma/route'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as JLinkRouteImport } from './routes/j.$link'
 import { Route as OrgSlugTorneosTournamentIdRouteImport } from './routes/$orgSlug/torneos/$tournamentId'
 import { Route as LayoutOrgSlugAdminRouteImport } from './routes/_layout/$orgSlug/admin'
 import { Route as LayoutPlataformaIndexRouteImport } from './routes/_layout/plataforma/index'
+import { Route as LayoutPlataformaCategoriasRankingRouteImport } from './routes/_layout/plataforma/categorias-ranking'
 import { Route as LayoutPlataformaCorreccionesRouteImport } from './routes/_layout/plataforma/correcciones'
 import { Route as LayoutPlataformaPersonasRouteImport } from './routes/_layout/plataforma/personas'
 import { Route as LayoutPlataformaPlanesRouteImport } from './routes/_layout/plataforma/planes'
 import { Route as LayoutOrgSlugAdminIndexRouteImport } from './routes/_layout/$orgSlug/admin/index'
 import { Route as LayoutOrgSlugAdminCategoriasRouteImport } from './routes/_layout/$orgSlug/admin/categorias'
+import { Route as LayoutOrgSlugAdminDatosRouteImport } from './routes/_layout/$orgSlug/admin/datos'
 import { Route as LayoutOrgSlugAdminEquiposRouteImport } from './routes/_layout/$orgSlug/admin/equipos'
 import { Route as LayoutOrgSlugAdminMiembrosRouteImport } from './routes/_layout/$orgSlug/admin/miembros'
 import { Route as LayoutOrgSlugAdminSedesRouteImport } from './routes/_layout/$orgSlug/admin/sedes'
@@ -73,6 +77,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RankingRoute = RankingRouteImport.update({
+  id: '/ranking',
+  path: '/ranking',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecoverPasswordRoute = RecoverPasswordRouteImport.update({
   id: '/recover-password',
   path: '/recover-password',
@@ -108,6 +117,11 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const JLinkRoute = JLinkRouteImport.update({
+  id: '/j/$link',
+  path: '/j/$link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrgSlugTorneosTournamentIdRoute =
   OrgSlugTorneosTournamentIdRouteImport.update({
     id: '/torneos/$tournamentId',
@@ -124,6 +138,12 @@ const LayoutPlataformaIndexRoute = LayoutPlataformaIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutPlataformaRouteRoute,
 } as any)
+const LayoutPlataformaCategoriasRankingRoute =
+  LayoutPlataformaCategoriasRankingRouteImport.update({
+    id: '/categorias-ranking',
+    path: '/categorias-ranking',
+    getParentRoute: () => LayoutPlataformaRouteRoute,
+  } as any)
 const LayoutPlataformaCorreccionesRoute =
   LayoutPlataformaCorreccionesRouteImport.update({
     id: '/correcciones',
@@ -152,6 +172,11 @@ const LayoutOrgSlugAdminCategoriasRoute =
     path: '/categorias',
     getParentRoute: () => LayoutOrgSlugAdminRoute,
   } as any)
+const LayoutOrgSlugAdminDatosRoute = LayoutOrgSlugAdminDatosRouteImport.update({
+  id: '/datos',
+  path: '/datos',
+  getParentRoute: () => LayoutOrgSlugAdminRoute,
+} as any)
 const LayoutOrgSlugAdminEquiposRoute =
   LayoutOrgSlugAdminEquiposRouteImport.update({
     id: '/equipos',
@@ -271,20 +296,24 @@ export interface FileRoutesByFullPath {
   '/$orgSlug': typeof OrgSlugRouteWithChildren
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
+  '/ranking': typeof RankingRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/plataforma': typeof LayoutPlataformaRouteRouteWithChildren
   '/admin': typeof LayoutAdminRoute
   '/inicio': typeof LayoutInicioRoute
   '/settings': typeof LayoutSettingsRoute
+  '/j/$link': typeof JLinkRoute
   '/$orgSlug/': typeof OrgSlugIndexRoute
   '/$orgSlug/torneos/$tournamentId': typeof OrgSlugTorneosTournamentIdRoute
   '/$orgSlug/admin': typeof LayoutOrgSlugAdminRouteWithChildren
+  '/plataforma/categorias-ranking': typeof LayoutPlataformaCategoriasRankingRoute
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/plataforma/': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/admin/categorias': typeof LayoutOrgSlugAdminCategoriasRoute
+  '/$orgSlug/admin/datos': typeof LayoutOrgSlugAdminDatosRoute
   '/$orgSlug/admin/equipos': typeof LayoutOrgSlugAdminEquiposRoute
   '/$orgSlug/admin/miembros': typeof LayoutOrgSlugAdminMiembrosRoute
   '/$orgSlug/admin/sedes': typeof LayoutOrgSlugAdminSedesRoute
@@ -310,18 +339,22 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
+  '/ranking': typeof RankingRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof LayoutAdminRoute
   '/inicio': typeof LayoutInicioRoute
   '/settings': typeof LayoutSettingsRoute
+  '/j/$link': typeof JLinkRoute
   '/$orgSlug': typeof OrgSlugIndexRoute
   '/$orgSlug/torneos/$tournamentId': typeof OrgSlugTorneosTournamentIdRoute
+  '/plataforma/categorias-ranking': typeof LayoutPlataformaCategoriasRankingRoute
   '/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/plataforma': typeof LayoutPlataformaIndexRoute
   '/$orgSlug/admin/categorias': typeof LayoutOrgSlugAdminCategoriasRoute
+  '/$orgSlug/admin/datos': typeof LayoutOrgSlugAdminDatosRoute
   '/$orgSlug/admin/equipos': typeof LayoutOrgSlugAdminEquiposRoute
   '/$orgSlug/admin/miembros': typeof LayoutOrgSlugAdminMiembrosRoute
   '/$orgSlug/admin/sedes': typeof LayoutOrgSlugAdminSedesRoute
@@ -349,20 +382,24 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/invitacion': typeof InvitacionRoute
   '/login': typeof LoginRoute
+  '/ranking': typeof RankingRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_layout/plataforma': typeof LayoutPlataformaRouteRouteWithChildren
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/inicio': typeof LayoutInicioRoute
   '/_layout/settings': typeof LayoutSettingsRoute
+  '/j/$link': typeof JLinkRoute
   '/$orgSlug/': typeof OrgSlugIndexRoute
   '/$orgSlug/torneos/$tournamentId': typeof OrgSlugTorneosTournamentIdRoute
   '/_layout/$orgSlug/admin': typeof LayoutOrgSlugAdminRouteWithChildren
+  '/_layout/plataforma/categorias-ranking': typeof LayoutPlataformaCategoriasRankingRoute
   '/_layout/plataforma/correcciones': typeof LayoutPlataformaCorreccionesRoute
   '/_layout/plataforma/personas': typeof LayoutPlataformaPersonasRoute
   '/_layout/plataforma/planes': typeof LayoutPlataformaPlanesRoute
   '/_layout/plataforma/': typeof LayoutPlataformaIndexRoute
   '/_layout/$orgSlug/admin/categorias': typeof LayoutOrgSlugAdminCategoriasRoute
+  '/_layout/$orgSlug/admin/datos': typeof LayoutOrgSlugAdminDatosRoute
   '/_layout/$orgSlug/admin/equipos': typeof LayoutOrgSlugAdminEquiposRoute
   '/_layout/$orgSlug/admin/miembros': typeof LayoutOrgSlugAdminMiembrosRoute
   '/_layout/$orgSlug/admin/sedes': typeof LayoutOrgSlugAdminSedesRoute
@@ -391,20 +428,24 @@ export interface FileRouteTypes {
     | '/$orgSlug'
     | '/invitacion'
     | '/login'
+    | '/ranking'
     | '/recover-password'
     | '/reset-password'
     | '/plataforma'
     | '/admin'
     | '/inicio'
     | '/settings'
+    | '/j/$link'
     | '/$orgSlug/'
     | '/$orgSlug/torneos/$tournamentId'
     | '/$orgSlug/admin'
+    | '/plataforma/categorias-ranking'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
     | '/plataforma/planes'
     | '/plataforma/'
     | '/$orgSlug/admin/categorias'
+    | '/$orgSlug/admin/datos'
     | '/$orgSlug/admin/equipos'
     | '/$orgSlug/admin/miembros'
     | '/$orgSlug/admin/sedes'
@@ -430,18 +471,22 @@ export interface FileRouteTypes {
     | '/'
     | '/invitacion'
     | '/login'
+    | '/ranking'
     | '/recover-password'
     | '/reset-password'
     | '/admin'
     | '/inicio'
     | '/settings'
+    | '/j/$link'
     | '/$orgSlug'
     | '/$orgSlug/torneos/$tournamentId'
+    | '/plataforma/categorias-ranking'
     | '/plataforma/correcciones'
     | '/plataforma/personas'
     | '/plataforma/planes'
     | '/plataforma'
     | '/$orgSlug/admin/categorias'
+    | '/$orgSlug/admin/datos'
     | '/$orgSlug/admin/equipos'
     | '/$orgSlug/admin/miembros'
     | '/$orgSlug/admin/sedes'
@@ -468,20 +513,24 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/invitacion'
     | '/login'
+    | '/ranking'
     | '/recover-password'
     | '/reset-password'
     | '/_layout/plataforma'
     | '/_layout/admin'
     | '/_layout/inicio'
     | '/_layout/settings'
+    | '/j/$link'
     | '/$orgSlug/'
     | '/$orgSlug/torneos/$tournamentId'
     | '/_layout/$orgSlug/admin'
+    | '/_layout/plataforma/categorias-ranking'
     | '/_layout/plataforma/correcciones'
     | '/_layout/plataforma/personas'
     | '/_layout/plataforma/planes'
     | '/_layout/plataforma/'
     | '/_layout/$orgSlug/admin/categorias'
+    | '/_layout/$orgSlug/admin/datos'
     | '/_layout/$orgSlug/admin/equipos'
     | '/_layout/$orgSlug/admin/miembros'
     | '/_layout/$orgSlug/admin/sedes'
@@ -510,8 +559,10 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   InvitacionRoute: typeof InvitacionRoute
   LoginRoute: typeof LoginRoute
+  RankingRoute: typeof RankingRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  JLinkRoute: typeof JLinkRoute
   MesaOrgSlugTournamentIdGameIdRoute: typeof MesaOrgSlugTournamentIdGameIdRoute
 }
 
@@ -550,6 +601,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ranking': {
+      id: '/ranking'
+      path: '/ranking'
+      fullPath: '/ranking'
+      preLoaderRoute: typeof RankingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recover-password': {
@@ -601,6 +659,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/j/$link': {
+      id: '/j/$link'
+      path: '/j/$link'
+      fullPath: '/j/$link'
+      preLoaderRoute: typeof JLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$orgSlug/torneos/$tournamentId': {
       id: '/$orgSlug/torneos/$tournamentId'
       path: '/torneos/$tournamentId'
@@ -620,6 +685,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/plataforma/'
       preLoaderRoute: typeof LayoutPlataformaIndexRouteImport
+      parentRoute: typeof LayoutPlataformaRouteRoute
+    }
+    '/_layout/plataforma/categorias-ranking': {
+      id: '/_layout/plataforma/categorias-ranking'
+      path: '/categorias-ranking'
+      fullPath: '/plataforma/categorias-ranking'
+      preLoaderRoute: typeof LayoutPlataformaCategoriasRankingRouteImport
       parentRoute: typeof LayoutPlataformaRouteRoute
     }
     '/_layout/plataforma/correcciones': {
@@ -655,6 +727,13 @@ declare module '@tanstack/react-router' {
       path: '/categorias'
       fullPath: '/$orgSlug/admin/categorias'
       preLoaderRoute: typeof LayoutOrgSlugAdminCategoriasRouteImport
+      parentRoute: typeof LayoutOrgSlugAdminRoute
+    }
+    '/_layout/$orgSlug/admin/datos': {
+      id: '/_layout/$orgSlug/admin/datos'
+      path: '/datos'
+      fullPath: '/$orgSlug/admin/datos'
+      preLoaderRoute: typeof LayoutOrgSlugAdminDatosRouteImport
       parentRoute: typeof LayoutOrgSlugAdminRoute
     }
     '/_layout/$orgSlug/admin/equipos': {
@@ -816,6 +895,7 @@ const OrgSlugRouteWithChildren =
   OrgSlugRoute._addFileChildren(OrgSlugRouteChildren)
 
 interface LayoutPlataformaRouteRouteChildren {
+  LayoutPlataformaCategoriasRankingRoute: typeof LayoutPlataformaCategoriasRankingRoute
   LayoutPlataformaCorreccionesRoute: typeof LayoutPlataformaCorreccionesRoute
   LayoutPlataformaPersonasRoute: typeof LayoutPlataformaPersonasRoute
   LayoutPlataformaPlanesRoute: typeof LayoutPlataformaPlanesRoute
@@ -823,6 +903,8 @@ interface LayoutPlataformaRouteRouteChildren {
 }
 
 const LayoutPlataformaRouteRouteChildren: LayoutPlataformaRouteRouteChildren = {
+  LayoutPlataformaCategoriasRankingRoute:
+    LayoutPlataformaCategoriasRankingRoute,
   LayoutPlataformaCorreccionesRoute: LayoutPlataformaCorreccionesRoute,
   LayoutPlataformaPersonasRoute: LayoutPlataformaPersonasRoute,
   LayoutPlataformaPlanesRoute: LayoutPlataformaPlanesRoute,
@@ -869,6 +951,7 @@ const LayoutOrgSlugAdminTorneosTournamentIdRouteWithChildren =
 
 interface LayoutOrgSlugAdminRouteChildren {
   LayoutOrgSlugAdminCategoriasRoute: typeof LayoutOrgSlugAdminCategoriasRoute
+  LayoutOrgSlugAdminDatosRoute: typeof LayoutOrgSlugAdminDatosRoute
   LayoutOrgSlugAdminEquiposRoute: typeof LayoutOrgSlugAdminEquiposRoute
   LayoutOrgSlugAdminMiembrosRoute: typeof LayoutOrgSlugAdminMiembrosRoute
   LayoutOrgSlugAdminSedesRoute: typeof LayoutOrgSlugAdminSedesRoute
@@ -882,6 +965,7 @@ interface LayoutOrgSlugAdminRouteChildren {
 
 const LayoutOrgSlugAdminRouteChildren: LayoutOrgSlugAdminRouteChildren = {
   LayoutOrgSlugAdminCategoriasRoute: LayoutOrgSlugAdminCategoriasRoute,
+  LayoutOrgSlugAdminDatosRoute: LayoutOrgSlugAdminDatosRoute,
   LayoutOrgSlugAdminEquiposRoute: LayoutOrgSlugAdminEquiposRoute,
   LayoutOrgSlugAdminMiembrosRoute: LayoutOrgSlugAdminMiembrosRoute,
   LayoutOrgSlugAdminSedesRoute: LayoutOrgSlugAdminSedesRoute,
@@ -923,8 +1007,10 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   InvitacionRoute: InvitacionRoute,
   LoginRoute: LoginRoute,
+  RankingRoute: RankingRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  JLinkRoute: JLinkRoute,
   MesaOrgSlugTournamentIdGameIdRoute: MesaOrgSlugTournamentIdGameIdRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,7 +1,6 @@
 """Páginas públicas de equipo y jugador (E6.6): plantel, partidos y estadísticas, la
 valoración explicada y los menores con nombre e inicial."""
 
-import random
 from typing import Any
 
 import pytest
@@ -12,6 +11,7 @@ from app.core.config import settings
 from tests.api.routes.test_box_scores import box, finish, lines
 from tests.api.routes.test_lineups import Alineacion
 from tests.utils.liga import Liga
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 
@@ -28,7 +28,7 @@ def a(client: TestClient, db: Session) -> Alineacion:
             "last_name": "Pequeño",
             "birth_date": "2012-05-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 77,
         },
     )
@@ -93,7 +93,7 @@ def test_player_line_for_the_placa(a: Alineacion) -> None:
             "last_name": "Chiquita",
             "birth_date": "2013-03-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 88,
         },
     )
@@ -138,7 +138,7 @@ def test_leaders_with_brand_and_minor(a: Alineacion) -> None:
             "last_name": "Pérez",
             "birth_date": "2011-03-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 78,
         },
     )
@@ -175,3 +175,23 @@ def test_leaders_with_brand_and_minor(a: Alineacion) -> None:
     assert first["team_brand"]["crest_url"] is None
     # Los mayores, con el nombre completo.
     assert any(p["name"] == "Jugador 1 Prueba" for p in points[1:])
+
+
+def test_team_id_to_follow_the_team(a: Alineacion) -> None:
+    """Favoritos (E13.5): el equipo se sigue por su id, el mismo en todos sus torneos,
+    así que la página del equipo y cada partido lo dicen (no solo la inscripción)."""
+    team_of = {reg["id"]: reg["team"]["id"] for reg in a.liga.registrations}
+    r = public(a, f"teams/{a.home}")
+    assert r.status_code == 200, r.text
+    assert r.json()["team_id"] == team_of[a.home]
+    game = public(a, f"games/{a.game['id']}").json()
+    assert game["home_team_id"] == team_of[a.home]
+    assert game["away_team_id"] == team_of[a.away]
+    detail = a.client.get(
+        f"{API}/public/orgs/{a.liga.organization.slug}/tournaments/{a.liga.tournament}"
+    ).json()
+    played = next(g for g in detail["games"] if g["id"] == a.game["id"])
+    assert (played["home_team_id"], played["away_team_id"]) == (
+        team_of[a.home],
+        team_of[a.away],
+    )

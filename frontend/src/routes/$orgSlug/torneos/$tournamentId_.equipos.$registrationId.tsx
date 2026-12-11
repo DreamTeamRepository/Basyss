@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-
 import { PublicService } from "@/client"
+import { FollowButton } from "@/components/Public/FollowButton"
+import { PlayerPageLink } from "@/components/Public/PlayerPageLink"
 import PublicGameRow from "@/components/Public/PublicGameRow"
 import { publicKey } from "@/components/Public/queries"
 import ShotMap from "@/components/Public/ShotMap"
 import TeamCrest from "@/components/Public/TeamCrest"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useFavorites } from "@/hooks/useFavorites"
 
 export const Route = createFileRoute(
   "/$orgSlug/torneos/$tournamentId_/equipos/$registrationId",
@@ -41,6 +43,7 @@ function PublicTeamPage() {
     queryFn: async () =>
       (await PublicService.readPublicTeamAdvanced({ path })).data,
   })
+  const favorites = useFavorites(orgSlug)
   const shots = useQuery({
     queryKey: [...publicKey(orgSlug), tournamentId, "shots", registrationId],
     queryFn: async () =>
@@ -64,7 +67,7 @@ function PublicTeamPage() {
           brand={data.brand}
           size="lg"
         />
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight">{data.name}</h1>
           {data.points !== null && (
             <p className="text-muted-foreground">
@@ -72,6 +75,19 @@ function PublicTeamPage() {
             </p>
           )}
         </div>
+        {/* Favoritos (E13.5): se sigue el equipo, no la inscripción. */}
+        <FollowButton
+          name={data.name}
+          following={favorites.followsTeam(data.team_id)}
+          onToggle={() =>
+            favorites.toggleTeam({
+              id: data.team_id,
+              name: data.name,
+              tournamentId,
+              registrationId: data.registration_id,
+            })
+          }
+        />
       </div>
       <section aria-label="Plantel" className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Plantel</h2>
@@ -82,13 +98,14 @@ function PublicTeamPage() {
                 {p.jersey_number ?? "–"}
               </span>{" "}
               {data.player_stats ? (
-                <Link
-                  to="/$orgSlug/torneos/$tournamentId/jugadores/$personId"
-                  params={{ orgSlug, tournamentId, personId: p.person_id }}
-                  className="hover:underline"
+                <PlayerPageLink
+                  orgSlug={orgSlug}
+                  tournamentId={tournamentId}
+                  personId={p.person_id}
+                  hidden={p.profile_hidden}
                 >
                   {p.name}
-                </Link>
+                </PlayerPageLink>
               ) : (
                 p.name
               )}

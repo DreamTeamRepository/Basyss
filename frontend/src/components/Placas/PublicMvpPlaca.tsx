@@ -265,7 +265,7 @@ interface PublicMvpPlacaButtonProps {
 }
 
 /** El botón "Compartir placa del MVP del público", con la votación cerrada. Nunca de un
- * menor (no tiene placa individual). */
+ * menor ni de quien ocultó su perfil de carrera (E13.4): no tienen placa individual. */
 export function PublicMvpPlacaButton({
   tournamentName,
   game,
@@ -273,7 +273,7 @@ export function PublicMvpPlacaButton({
   totalVotes,
   sponsor,
 }: PublicMvpPlacaButtonProps) {
-  if (winner.is_minor) return null
+  if (winner.is_minor || winner.profile_hidden) return null
   return (
     <SharePlacaButton
       label="Compartir placa del MVP del público"

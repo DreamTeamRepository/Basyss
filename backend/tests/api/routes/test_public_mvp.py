@@ -18,6 +18,7 @@ from app.domain.scheduling import ARGENTINA
 from app.main import app
 from app.models import Game, Organization, Person, Plan, PublicMvpVote
 from tests.api.routes.test_lineups import Alineacion
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 USER_AGENT = "Celular de prueba"
@@ -267,7 +268,7 @@ def test_a_minor_can_win_without_achievement(client: TestClient, db: Session) ->
             "last_name": "Pequeño",
             "birth_date": f"{datetime.now().year - 15}-05-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 77,
         },
     )

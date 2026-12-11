@@ -114,3 +114,45 @@ def test_public_pages_have_their_own_preview(client: TestClient, db: Session) ->
     game = title(f"/{slug}/torneos/{t}/partidos/{tabla.games[0]['id']}")
     assert "70 - 61" in game
     assert "fixture, tabla y resultados" in title("/no-existe-esta-liga")
+
+
+def test_ranking_has_its_own_preview(client: TestClient) -> None:
+    """E13.3: el link del ranking lleva la categoría y la zona en el título."""
+
+    def page(query: str) -> str:
+        r = client.get(
+            f"/ranking{query}", headers={"user-agent": WHATSAPP, "accept": "*/*"}
+        )
+        assert r.status_code == 200
+        return r.text
+
+    def title(text: str) -> str:
+        return text.split("<title>")[1].split("</title>")[0]
+
+    catalog = client.get(f"{settings.API_V1_STR}/ranking-categories").json()["data"]
+    maxi = next(
+        c["id"] for c in catalog if c["name"] == "Maxi +35" and c["gender"] == "male"
+    )
+    city = page(f"?categoria={maxi}&ciudad=14042170")
+    assert title(city) == "Ranking Maxi +35 masculino · Villa María"
+    base = settings.FRONTEND_HOST.rstrip("/")
+    assert (
+        f'<meta property="og:url" content="{base}/ranking?categoria={maxi}'
+        "&amp;ciudad=14042170" in city
+    )
+    assert (
+        f'<meta property="og:image" content="{base}/assets/images/og-basyss.png" />'
+        in city
+    )
+    assert title(page(f"?categoria={maxi}&provincia=14")) == (
+        "Ranking Maxi +35 masculino · Córdoba"
+    )
+    assert title(page(f"?categoria={maxi}")) == "Ranking Maxi +35 masculino"
+    general = f"{previews.RANKING_TITLE} · {settings.PROJECT_NAME}"
+    assert title(page("")) == general
+    assert title(page("?categoria=no-es-un-id&ciudad=1")) == general
+    assert title(page(f"?categoria={maxi}&ciudad=no-existe")) == general
+    assert (
+        title(page("?categoria=00000000-0000-0000-0000-000000000000&ciudad=1"))
+        == general
+    )

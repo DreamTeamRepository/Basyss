@@ -2,7 +2,6 @@
 compara con el torneo anterior de la persona aunque sea de otra organización, un menor
 no tiene resumen, la demo no se compara con lo real y acceso cruzado."""
 
-import random
 import uuid
 from typing import Any
 
@@ -13,6 +12,7 @@ from app.core.config import settings
 from app.models import Person, Plan
 from tests.api.routes.test_career import mark_demo
 from tests.utils.liga import Liga, regular_season
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 # Cuatro equipos: seis partidos en tres fechas, tres de cada equipo.
@@ -64,8 +64,7 @@ class Torneo:
                 "last_name": last_name,
                 "birth_date": birth_date,
                 "document_type": "dni",
-                "document_number": document_number
-                or str(random.randint(10_000_000, 99_999_999)),
+                "document_number": document_number or unique_document(),
                 "jersey_number": len(self.roster[self.home]) + 1,
             },
         )

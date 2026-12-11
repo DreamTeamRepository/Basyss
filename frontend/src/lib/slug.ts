@@ -12,6 +12,7 @@ export const RESERVED_SLUGS = new Set([
   "login",
   "mesa",
   "plataforma",
+  "ranking",
   "recover-password",
   "reset-password",
   "settings",

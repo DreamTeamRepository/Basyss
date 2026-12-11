@@ -4,6 +4,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router"
 import { Logo } from "@/components/Common/Logo"
 import { publicOrganizationQueryOptions } from "@/components/Public/queries"
 import { Skeleton } from "@/components/ui/skeleton"
+import { formatCity } from "@/lib/geo"
 
 /** Las páginas públicas de una organización (E4.6): sin iniciar sesión. La
  * administración está en /<organización>/admin. */
@@ -20,13 +21,21 @@ function PublicLayout() {
     <div className="flex min-h-dvh flex-col">
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <Link
-            to="/$orgSlug"
-            params={{ orgSlug }}
-            className="text-lg font-semibold tracking-tight"
-          >
-            {isPending ? <Skeleton className="h-6 w-48" /> : data?.name}
-          </Link>
+          <div className="flex min-w-0 flex-col">
+            <Link
+              to="/$orgSlug"
+              params={{ orgSlug }}
+              className="text-lg font-semibold tracking-tight"
+            >
+              {isPending ? <Skeleton className="h-6 w-48" /> : data?.name}
+            </Link>
+            {/* La ciudad (E13.1), si la organización la cargó. */}
+            {data && formatCity(data) && (
+              <p className="text-sm text-muted-foreground">
+                {formatCity(data)}
+              </p>
+            )}
+          </div>
           <Logo variant="full" className="h-5 opacity-70" asLink={false} />
         </div>
       </header>

@@ -275,6 +275,10 @@ export type BoxScoreLinePublic = {
      * Is Minor
      */
     is_minor?: boolean;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
 };
 
 /**
@@ -352,6 +356,10 @@ export type CategoryCreate = {
      * Max Age
      */
     max_age?: number | null;
+    /**
+     * Ranking Category Id
+     */
+    ranking_category_id?: string | null;
 };
 
 /**
@@ -383,6 +391,10 @@ export type CategoryPublic = {
      */
     max_age: number | null;
     /**
+     * Ranking Category Id
+     */
+    ranking_category_id?: string | null;
+    /**
      * Created At
      */
     created_at: string;
@@ -391,7 +403,8 @@ export type CategoryPublic = {
 /**
  * CategoryUpdate
  *
- * Solo cambia lo que se manda. Las edades se borran mandándolas en null.
+ * Solo cambia lo que se manda. Las edades y la categoría de ranking se borran
+ * mandándolas en null.
  */
 export type CategoryUpdate = {
     /**
@@ -407,6 +420,10 @@ export type CategoryUpdate = {
      * Max Age
      */
     max_age?: number | null;
+    /**
+     * Ranking Category Id
+     */
+    ranking_category_id?: string | null;
 };
 
 /**
@@ -1471,6 +1488,10 @@ export type LeaderPublic = {
      */
     team_short_name?: string | null;
     team_brand?: TeamBrand | null;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
 };
 
 /**
@@ -1633,6 +1654,38 @@ export type LineupUpdate = {
 };
 
 /**
+ * LocalitiesPublic
+ */
+export type LocalitiesPublic = {
+    /**
+     * Data
+     */
+    data: Array<LocalityPublic>;
+};
+
+/**
+ * LocalityPublic
+ */
+export type LocalityPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Province Id
+     */
+    province_id: string;
+    /**
+     * Department
+     */
+    department: string;
+};
+
+/**
  * MatchupPublic
  */
 export type MatchupPublic = {
@@ -1763,6 +1816,22 @@ export type MyOrganization = {
      * Is Demo
      */
     is_demo: boolean;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
+     * City Name
+     */
+    city_name?: string | null;
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * Province Name
+     */
+    province_name?: string | null;
     /**
      * Created At
      */
@@ -2001,6 +2070,14 @@ export type OrgSearch = {
  */
 export type OrganizationCreate = {
     /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
      * Name
      */
     name: string;
@@ -2026,6 +2103,14 @@ export type OrganizationCreate = {
  * OrganizationPlatformUpdate
  */
 export type OrganizationPlatformUpdate = {
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
     /**
      * Name
      */
@@ -2069,6 +2154,22 @@ export type OrganizationPublic = {
      */
     is_demo: boolean;
     /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
+     * City Name
+     */
+    city_name?: string | null;
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * Province Name
+     */
+    province_name?: string | null;
+    /**
      * Created At
      */
     created_at: string;
@@ -2077,8 +2178,19 @@ export type OrganizationPublic = {
 
 /**
  * OrganizationUpdate
+ *
+ * Solo cambia lo que se manda. La ciudad cambia si se manda la provincia o la
+ * localidad, y se valida con las dos.
  */
 export type OrganizationUpdate = {
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * City Code
+     */
+    city_code?: string | null;
     /**
      * Name
      */
@@ -2192,6 +2304,55 @@ export type PersonPublic = {
      * Created At
      */
     created_at: string;
+    /**
+     * Profile Link
+     */
+    profile_link?: string | null;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
+};
+
+/**
+ * PersonRankingPlace
+ *
+ * El lugar de una persona en un ranking: "2° en Villa María · Maxi +35
+ * masculino".
+ */
+export type PersonRankingPlace = {
+    ranking_category: RankingCategoryLabel;
+    zone: RankingZonePublic;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Efficiency Average
+     */
+    efficiency_average: number;
+};
+
+/**
+ * PersonRankingPublic
+ */
+export type PersonRankingPublic = {
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Places
+     */
+    places: Array<PersonRankingPlace>;
 };
 
 /**
@@ -2690,6 +2851,170 @@ export type PrivateUserCreate = {
 };
 
 /**
+ * ProfileGame
+ *
+ * Un partido que cuenta, para el partido a partido.
+ */
+export type ProfileGame = {
+    /**
+     * Game Id
+     */
+    game_id: string;
+    /**
+     * Played At
+     */
+    played_at: string | null;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Round Name
+     */
+    round_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    /**
+     * Opponent Name
+     */
+    opponent_name: string | null;
+    /**
+     * Team Score
+     */
+    team_score: number | null;
+    /**
+     * Opponent Score
+     */
+    opponent_score: number | null;
+    line: AchievementLine;
+};
+
+/**
+ * ProfileSeason
+ *
+ * La temporada actual: su último torneo, con su lugar entre los líderes.
+ */
+export type ProfileSeason = {
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    totals: SeasonTotals;
+    /**
+     * Jersey Number
+     */
+    jersey_number?: number | null;
+    /**
+     * Team Short Name
+     */
+    team_short_name?: string | null;
+    team_brand?: TeamBrand | null;
+    /**
+     * Leaders
+     */
+    leaders?: Array<SeasonLeaderPlace>;
+};
+
+/**
+ * ProfileTournament
+ *
+ * Un torneo de la carrera, con sus números (sumando sus inscripciones).
+ */
+export type ProfileTournament = {
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Tournament Id
+     */
+    tournament_id: string;
+    /**
+     * Tournament Name
+     */
+    tournament_name: string;
+    /**
+     * Season Name
+     */
+    season_name: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+    totals: SeasonTotals;
+};
+
+/**
+ * ProfileVisibilityUpdate
+ *
+ * Ocultar o volver a mostrar el perfil de carrera (E13.4).
+ */
+export type ProfileVisibilityUpdate = {
+    /**
+     * Hidden
+     */
+    hidden: boolean;
+};
+
+/**
+ * ProvincePublic
+ */
+export type ProvincePublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * ProvincesPublic
+ */
+export type ProvincesPublic = {
+    /**
+     * Data
+     */
+    data: Array<ProvincePublic>;
+};
+
+/**
  * PublicAchievement
  */
 export type PublicAchievement = {
@@ -2803,6 +3128,10 @@ export type PublicCareer = {
      */
     person_id: string;
     /**
+     * Link
+     */
+    link?: string | null;
+    /**
      * Is Demo
      */
     is_demo?: boolean;
@@ -2900,6 +3229,14 @@ export type PublicGame = {
      * Away Short Name
      */
     away_short_name?: string | null;
+    /**
+     * Home Team Id
+     */
+    home_team_id?: string | null;
+    /**
+     * Away Team Id
+     */
+    away_team_id?: string | null;
 };
 
 /**
@@ -3014,6 +3351,10 @@ export type PublicMvpPlayer = {
      */
     is_minor?: boolean;
     /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
+    /**
      * Jersey Number
      */
     jersey_number: number | null;
@@ -3113,6 +3454,22 @@ export type PublicOrganization = {
      */
     is_demo?: boolean;
     /**
+     * City Code
+     */
+    city_code?: string | null;
+    /**
+     * City Name
+     */
+    city_name?: string | null;
+    /**
+     * Province Code
+     */
+    province_code?: string | null;
+    /**
+     * Province Name
+     */
+    province_name?: string | null;
+    /**
      * Tournaments
      */
     tournaments: Array<PublicTournament>;
@@ -3190,6 +3547,68 @@ export type PublicPlayer = {
      * Game Ids
      */
     game_ids: Array<string>;
+    /**
+     * Link
+     */
+    link?: string | null;
+};
+
+/**
+ * PublicProfile
+ *
+ * El perfil de carrera de una persona mayor por su link propio (E13.2): su carrera
+ * en todas las organizaciones que cuentan (las mismas que sus logros), su temporada
+ * actual, sus logros y el partido a partido.
+ *
+ * Si se pidió con un link viejo, `link` es el vigente: la página pasa a ese.
+ */
+export type PublicProfile = {
+    /**
+     * Link
+     */
+    link: string;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * First Name
+     */
+    first_name: string;
+    /**
+     * Last Name
+     */
+    last_name: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Is Demo
+     */
+    is_demo?: boolean;
+    /**
+     * Claimed
+     */
+    claimed?: boolean;
+    /**
+     * Organizations
+     */
+    organizations: number;
+    totals: SeasonTotals;
+    current: ProfileSeason;
+    /**
+     * Achievements
+     */
+    achievements: Array<PublicAchievement>;
+    /**
+     * Games
+     */
+    games: Array<ProfileGame>;
+    /**
+     * Tournaments
+     */
+    tournaments: Array<ProfileTournament>;
 };
 
 /**
@@ -3215,6 +3634,10 @@ export type PublicRoundAwardPlayer = {
      * Is Minor
      */
     is_minor?: boolean;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
     /**
      * Registration Id
      */
@@ -3385,6 +3808,10 @@ export type PublicTeam = {
      */
     registration_id: string;
     /**
+     * Team Id
+     */
+    team_id: string;
+    /**
      * Name
      */
     name: string;
@@ -3451,6 +3878,10 @@ export type PublicTeamPlayer = {
      * Jersey Number
      */
     jersey_number: number | null;
+    /**
+     * Profile Hidden
+     */
+    profile_hidden?: boolean;
 };
 
 /**
@@ -3546,6 +3977,232 @@ export type PublicTournamentRoundAwards = {
      * Rounds
      */
     rounds: Array<PublicRoundAwards>;
+};
+
+/**
+ * RankingCategoriesPublic
+ */
+export type RankingCategoriesPublic = {
+    /**
+     * Data
+     */
+    data: Array<RankingCategoryPublic>;
+};
+
+/**
+ * RankingCategoryCreate
+ */
+export type RankingCategoryCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age?: number | null;
+};
+
+/**
+ * RankingCategoryLabel
+ */
+export type RankingCategoryLabel = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age: number | null;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
+ * RankingCategoryPublic
+ */
+export type RankingCategoryPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age: number | null;
+};
+
+/**
+ * RankingCategoryUpdate
+ *
+ * Solo cambia lo que se manda. La edad mínima se borra mandándola en null.
+ */
+export type RankingCategoryUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    gender?: CategoryGender | null;
+    /**
+     * Min Age
+     */
+    min_age?: number | null;
+};
+
+/**
+ * RankingEntryPublic
+ */
+export type RankingEntryPublic = {
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Person Id
+     */
+    person_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Profile Link
+     */
+    profile_link?: string | null;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Efficiency Average
+     */
+    efficiency_average: number;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Team Name
+     */
+    team_name: string;
+};
+
+/**
+ * RankingOptionCategory
+ *
+ * Una categoría de ranking con partidos que cuentan, y dónde los hay.
+ */
+export type RankingOptionCategory = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    gender: CategoryGender;
+    /**
+     * Min Age
+     */
+    min_age: number | null;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Cities
+     */
+    cities: Array<RankingZonePublic>;
+    /**
+     * Provinces
+     */
+    provinces: Array<RankingZonePublic>;
+};
+
+/**
+ * RankingOptionsPublic
+ *
+ * Lo que hay para elegir en la página del ranking: solo lo que tiene partidos que
+ * cuentan en la ventana (puede que nadie llegue todavía al mínimo).
+ */
+export type RankingOptionsPublic = {
+    /**
+     * Categories
+     */
+    categories: Array<RankingOptionCategory>;
+    /**
+     * Min Games
+     */
+    min_games: number;
+};
+
+/**
+ * RankingPublic
+ */
+export type RankingPublic = {
+    ranking_category: RankingCategoryLabel;
+    zone: RankingZonePublic;
+    /**
+     * Since
+     */
+    since: string;
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Min Games
+     */
+    min_games: number;
+    /**
+     * Entries
+     */
+    entries: Array<RankingEntryPublic>;
+};
+
+/**
+ * RankingZone
+ *
+ * Dónde se compara: la ciudad de la organización o su provincia.
+ */
+export type RankingZone = 'city' | 'province';
+
+/**
+ * RankingZonePublic
+ */
+export type RankingZonePublic = {
+    kind: RankingZone;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Province Name
+     */
+    province_name?: string | null;
 };
 
 /**
@@ -6505,6 +7162,250 @@ export type publicReadPublicAchievementsResponses = {
 
 export type publicReadPublicAchievementsResponse = publicReadPublicAchievementsResponses[keyof publicReadPublicAchievementsResponses];
 
+export type publicReadPublicProfilesSitemapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/profiles/sitemap.xml';
+};
+
+export type publicReadPublicProfilesSitemapResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type publicReadPublicProfileData = {
+    body?: never;
+    path: {
+        /**
+         * Link
+         */
+        link: string;
+    };
+    query?: never;
+    url: '/api/v1/public/profiles/{link}';
+};
+
+export type publicReadPublicProfileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type publicReadPublicProfileError = publicReadPublicProfileErrors[keyof publicReadPublicProfileErrors];
+
+export type publicReadPublicProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicProfile;
+};
+
+export type publicReadPublicProfileResponse = publicReadPublicProfileResponses[keyof publicReadPublicProfileResponses];
+
+export type geoReadProvincesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/geo/provinces';
+};
+
+export type geoReadProvincesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProvincesPublic;
+};
+
+export type geoReadProvincesResponse = geoReadProvincesResponses[keyof geoReadProvincesResponses];
+
+export type geoReadLocalitiesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Province
+         *
+         * Código de la provincia
+         */
+        province: string;
+    };
+    url: '/api/v1/geo/localities';
+};
+
+export type geoReadLocalitiesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type geoReadLocalitiesError = geoReadLocalitiesErrors[keyof geoReadLocalitiesErrors];
+
+export type geoReadLocalitiesResponses = {
+    /**
+     * Successful Response
+     */
+    200: LocalitiesPublic;
+};
+
+export type geoReadLocalitiesResponse = geoReadLocalitiesResponses[keyof geoReadLocalitiesResponses];
+
+export type rankingReadRankingCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ranking-categories';
+};
+
+export type rankingReadRankingCategoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingCategoriesPublic;
+};
+
+export type rankingReadRankingCategoriesResponse = rankingReadRankingCategoriesResponses[keyof rankingReadRankingCategoriesResponses];
+
+export type rankingCreateRankingCategoryData = {
+    body: RankingCategoryCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ranking-categories';
+};
+
+export type rankingCreateRankingCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rankingCreateRankingCategoryError = rankingCreateRankingCategoryErrors[keyof rankingCreateRankingCategoryErrors];
+
+export type rankingCreateRankingCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingCategoryPublic;
+};
+
+export type rankingCreateRankingCategoryResponse = rankingCreateRankingCategoryResponses[keyof rankingCreateRankingCategoryResponses];
+
+export type rankingUpdateRankingCategoryData = {
+    body: RankingCategoryUpdate;
+    path: {
+        /**
+         * Ranking Category Id
+         */
+        ranking_category_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ranking-categories/{ranking_category_id}';
+};
+
+export type rankingUpdateRankingCategoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rankingUpdateRankingCategoryError = rankingUpdateRankingCategoryErrors[keyof rankingUpdateRankingCategoryErrors];
+
+export type rankingUpdateRankingCategoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingCategoryPublic;
+};
+
+export type rankingUpdateRankingCategoryResponse = rankingUpdateRankingCategoryResponses[keyof rankingUpdateRankingCategoryResponses];
+
+export type rankingReadPublicRankingData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Ranking Category Id
+         */
+        ranking_category_id: string;
+        zone: RankingZone;
+        /**
+         * Code
+         */
+        code: string;
+    };
+    url: '/api/v1/public/rankings';
+};
+
+export type rankingReadPublicRankingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rankingReadPublicRankingError = rankingReadPublicRankingErrors[keyof rankingReadPublicRankingErrors];
+
+export type rankingReadPublicRankingResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingPublic;
+};
+
+export type rankingReadPublicRankingResponse = rankingReadPublicRankingResponses[keyof rankingReadPublicRankingResponses];
+
+export type rankingReadPublicRankingOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/public/rankings/options';
+};
+
+export type rankingReadPublicRankingOptionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RankingOptionsPublic;
+};
+
+export type rankingReadPublicRankingOptionsResponse = rankingReadPublicRankingOptionsResponses[keyof rankingReadPublicRankingOptionsResponses];
+
+export type rankingReadPublicPersonRankingData = {
+    body?: never;
+    path: {
+        /**
+         * Person Id
+         */
+        person_id: string;
+    };
+    query?: never;
+    url: '/api/v1/public/rankings/people/{person_id}';
+};
+
+export type rankingReadPublicPersonRankingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type rankingReadPublicPersonRankingError = rankingReadPublicPersonRankingErrors[keyof rankingReadPublicPersonRankingErrors];
+
+export type rankingReadPublicPersonRankingResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonRankingPublic;
+};
+
+export type rankingReadPublicPersonRankingResponse = rankingReadPublicPersonRankingResponses[keyof rankingReadPublicPersonRankingResponses];
+
 export type usersReadMyOrganizationsData = {
     body?: never;
     path?: never;
@@ -6563,6 +7464,31 @@ export type usersUpdateMyPersonResponses = {
 };
 
 export type usersUpdateMyPersonResponse = usersUpdateMyPersonResponses[keyof usersUpdateMyPersonResponses];
+
+export type usersUpdateMyProfileVisibilityData = {
+    body: ProfileVisibilityUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/person/profile-visibility';
+};
+
+export type usersUpdateMyProfileVisibilityErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersUpdateMyProfileVisibilityError = usersUpdateMyProfileVisibilityErrors[keyof usersUpdateMyProfileVisibilityErrors];
+
+export type usersUpdateMyProfileVisibilityResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonPublic;
+};
+
+export type usersUpdateMyProfileVisibilityResponse = usersUpdateMyProfileVisibilityResponses[keyof usersUpdateMyProfileVisibilityResponses];
 
 export type usersReadUsersData = {
     body?: never;

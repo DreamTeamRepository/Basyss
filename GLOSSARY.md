@@ -246,9 +246,18 @@ reglamento.
 _Evitar_: rankings, top
 
 **Ranking**:
-El orden de los jugadores mayores de una categoría por su valoración promedio en los últimos 12 meses, sumando todas
-las organizaciones de una ciudad o una provincia, entre los que alcanzan un mínimo de partidos.
+El orden de los jugadores mayores de una categoría de ranking por su valoración promedio en los últimos 12 meses,
+sumando todas las organizaciones de una ciudad o una provincia, entre los que alcanzan un mínimo de partidos.
 _Evitar_: leaderboard, tabla de jugadores
+
+**Categoría de ranking**:
+La categoría de la plataforma que junta las categorías equivalentes de distintas organizaciones para comparar a sus
+jugadores, por ejemplo Maxi +35 masculino. Cada organización dice a cuál corresponde cada una de sus categorías.
+_Evitar_: categoría general, división
+
+**Ciudad**:
+La localidad donde está una organización, según el listado oficial de localidades de Argentina, con su provincia.
+_Evitar_: zona, localidad (en la interfaz), municipio
 
 ## Reconocimiento
 
@@ -298,8 +307,14 @@ se muestra en público.
 _Evitar_: DNI (como nombre genérico), identificación
 
 **Perfil de carrera**:
-Las estadísticas de una persona sumando todas las organizaciones y torneos en los que jugó.
+Las estadísticas de una persona sumando todas las organizaciones y torneos en los que jugó, en su link propio. Quien
+reclamó a la persona puede ocultarlo.
 _Evitar_: historial, trayectoria
+
+**Link propio**:
+La dirección corta y estable del perfil de carrera de una persona mayor (`/j/nombre-apellido`). No cambia aunque la
+persona cambie de equipo u organización.
+_Evitar_: URL, slug (en la interfaz), usuario
 
 **Menor**:
 Una persona menor de 18 años. En público se muestra con nombre e inicial del apellido, sin fecha de nacimiento, sin

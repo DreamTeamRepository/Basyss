@@ -1,13 +1,12 @@
 """Sitemap por organización (E10.3): torneos, equipos, partidos y jugadores mayores."""
 
-import random
-
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
 from tests.api.routes.test_box_scores import box, finish, lines
 from tests.api.routes.test_lineups import Alineacion
+from tests.utils.utils import unique_document
 
 API = settings.API_V1_STR
 
@@ -22,7 +21,7 @@ def test_sitemap(client: TestClient, db: Session) -> None:
             "last_name": "Pequeño",
             "birth_date": "2012-05-01",
             "document_type": "dni",
-            "document_number": str(random.randint(10_000_000, 99_999_999)),
+            "document_number": unique_document(),
             "jersey_number": 77,
         },
     )
