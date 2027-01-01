@@ -19,7 +19,7 @@ ARG VITE_API_URL=
 RUN pnpm build
 
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1
 
